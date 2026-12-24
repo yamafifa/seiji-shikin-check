@@ -23,6 +23,12 @@ FONT = ImageFont.load_default(size=42)
 SECRET = "甲野乙郎"  # 作り物の名前
 
 
+@pytest.fixture(autouse=True)
+def confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """作り物の PDF は仕分けの一覧に無いので、入口の検査を外す（入口は test_sorting.py で試す）。"""
+    monkeypatch.setattr(income, "require_readable", lambda *_: None)
+
+
 @pytest.mark.parametrize(
     ("text", "word"),
     [
@@ -161,8 +167,7 @@ def run(
         ]
         return {"p-text": [word(w, i) for i, w in enumerate(words)], "p-digits": packed}
 
-    monkeypatch.setattr(reading, "require_readable", lambda *_: None)
-    monkeypatch.setattr(reading, "render_table_page", render)
+    monkeypatch.setattr(income, "render_ocr_page", render)
     monkeypatch.setattr(reading, "read_images", read)
     source = PageId(Path("x.pdf"), 1, Form.INCOME)
     return read_pages({"p": source}, Method("packed", 150, packed=True))["p"], given

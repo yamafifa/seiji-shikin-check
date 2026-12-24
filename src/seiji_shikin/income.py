@@ -26,6 +26,7 @@ from seiji_shikin.pages import (
     DEFAULT_DPI,
     LayoutError,
     output_path,
+    refuse_donation,
     render_page,
     save_image,
 )
@@ -160,6 +161,7 @@ def hide_notes(image: Image.Image, right: float) -> None:
 
 def render_income_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Image:
     """金額の欄だけを残した画像。摘要と備考は写らない。"""
+    require_readable(pdf, page, OTHER_INCOME)
     whole = render_page(pdf, page, tables.DPI)
     ink = tables.ink_of(whole)
     blocks = tables.find_blocks(ink)
@@ -174,6 +176,14 @@ def render_income_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Im
     return image.resize((round(image.width * scale), round(image.height * scale)))
 
 
+def render_ocr_page(pdf: Path, page: int, dpi: int) -> Image.Image:
+    """PC の中の文字読み取りにだけ渡す、摘要も写った画像。人にも会話にも見せない。"""
+    require_readable(pdf, page, OTHER_INCOME)
+    image = render_page(pdf, page, dpi)
+    refuse_donation(image)
+    return image
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="その他の収入のページを、金額の欄だけの画像にする")
     parser.add_argument("pdf", type=Path)
@@ -183,7 +193,6 @@ def main() -> int:
     args = parser.parse_args()
     args.output.unlink(missing_ok=True)
     try:
-        require_readable(args.pdf, args.page, OTHER_INCOME)
         image = render_income_page(args.pdf, args.page, args.dpi)
     except (LayoutError, NotConfirmedError, ValueError) as error:
         print(f"画像を出さずに止めた: {error}", file=sys.stderr)

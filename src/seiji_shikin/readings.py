@@ -1,0 +1,467 @@
+"""総括表（その2）と支出の総括表（その13）の読みを集め、突き合わせて、画面に出す数字にする。
+
+python -m seiji_shikin.readings add <talk1|talk2>   会話の読みを標準入力から足す。1行に1ページ：
+                                                    PDF、ページ、有効か取り消し、金額（空白で区切る）
+python -m seiji_shikin.readings soft                ソフトで全部読む（照らし合わせにだけ使う）
+python -m seiji_shikin.readings compare             読みの違う所を、ページと行の位置だけで出す。
+                                                    どの読みの値も見せない（つられて読まないため）
+python -m seiji_shikin.readings build               data/figures.tsv を作る
+
+会話の2回の読みが同じならその値、違えば data/readings/decided.tsv（拡大した画像の3回目の読み）の値、
+それも無ければ「読めない」。ソフトの読みで値を決めることはない。
+"""
+
+import argparse
+import csv
+import io
+import sys
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from enum import StrEnum
+from pathlib import Path
+
+from seiji_shikin.check import EXPENSE_FORMULAS, SUMMARY_FORMULAS, Result, compare
+from seiji_shikin.collect import LOCAL, MANIFEST_FILE
+from seiji_shikin.fetch import FetchError, Store, write_whole
+from seiji_shikin.figures import (
+    FIGURES_FILE,
+    ITEMS,
+    Checked,
+    Figure,
+    FigureError,
+    Method,
+    State,
+    Status,
+    Value,
+    load_figures,
+    parse_value,
+    save_figures,
+)
+from seiji_shikin.lines import Kind, Line
+from seiji_shikin.measure import METHODS, check_page
+from seiji_shikin.ocr import OcrError, stop_cleanly
+from seiji_shikin.pages import LayoutError, render_table_page
+from seiji_shikin.reading import Form, PageId, read_pages
+from seiji_shikin.sorting import PDFS, NotConfirmedError, load_all
+
+FOLDER = Path("data/readings")
+DECIDED_FILE = FOLDER / "decided.tsv"
+TALKS = ("talk1", "talk2")
+SOFT = "soft"
+FORMULAS = {Form.SUMMARY: SUMMARY_FORMULAS, Form.EXPENSE: EXPENSE_FORMULAS}
+
+
+class Mark(StrEnum):
+    """訂正で取り消したページ（全体に×印がある）も、報告書の PDF に残っている。"""
+
+    LIVE = "有効"
+    CANCELLED = "取り消し"
+    UNSEEN = "見ていない"  # ソフトは見分けない
+
+
+@dataclass(frozen=True)
+class Place:
+    year: str
+    org: str
+    form: Form
+    pdf: str
+    page: int
+    sha256: str = ""  # 今の PDF の中身の指紋
+
+    def __str__(self) -> str:
+        return f"{self.pdf} の {self.page} ページ（その{self.form}）"
+
+
+@dataclass(frozen=True)
+class Reading:
+    """1ページの読み。values は様式の項目の順。stopped は、ソフトが読めなかったわけ。"""
+
+    mark: Mark
+    values: tuple[Value, ...] = ()
+    stopped: str = ""
+    sha256: str = ""  # 読んだときの PDF の中身の指紋
+
+
+Readings = dict[tuple[str, int], Reading]
+_COLUMNS = ("pdf", "page", "mark", "values", "stopped", "sha256")
+_DECIDED_COLUMNS = ("pdf", "page", "item", "value")
+# ソフトが読めなかったわけは、この2つだけ
+SHAPE = "形が分からない"
+GUARDED = "守りで断られた"
+
+
+def all_groups() -> list[tuple[str, str]]:
+    """数字があるはずの、年と団体。"""
+    return list(load_all())
+
+
+def all_places() -> list[Place]:
+    records = Store(LOCAL, MANIFEST_FILE).records
+    return [
+        Place(year, org, Form(str(p.form)), p.pdf, p.page, records[p.pdf].sha256)
+        for (year, org), pages in load_all().items()
+        for p in pages
+        if p.form in (2, 13)
+    ]
+
+
+def _rows(path: Path, columns: tuple[str, ...]) -> list[dict[str, str]]:
+    """列が決めたとおりの表。書き足したメモなど、決めていない欄があれば止める。"""
+    with path.open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file, delimiter="\t")
+        rows = list(reader)
+    if tuple(reader.fieldnames or ()) != columns:
+        raise FigureError(f"{path} の列が違う")
+    for number, row in enumerate(rows, start=2):
+        if None in row or None in row.values():
+            raise FigureError(f"{path} の {number} 行目の欄の数が違う")
+    return rows
+
+
+def load_readings(name: str, folder: Path = FOLDER) -> Readings:
+    path = folder / f"{name}.tsv"
+    if not path.exists():
+        return {}
+    result: Readings = {}
+    for row in _rows(path, _COLUMNS):
+        key = row["pdf"], int(row["page"])
+        if key in result:
+            raise FigureError(f"{path} に同じページが2つある: {key}")
+        if row["stopped"] not in ("", SHAPE, GUARDED):
+            raise FigureError(f"{path} に決めていない言葉がある: {key}")
+        values = tuple(map(parse_value, row["values"].split()))
+        result[key] = Reading(Mark(row["mark"]), values, row["stopped"], row["sha256"])
+    return result
+
+
+def save_readings(name: str, readings: Readings, folder: Path = FOLDER) -> None:
+    file = io.StringIO()
+    writer = csv.writer(file, delimiter="\t", lineterminator="\n")
+    writer.writerow(_COLUMNS)
+    for (pdf, page), r in sorted(readings.items()):
+        writer.writerow([pdf, page, r.mark, " ".join(map(str, r.values)), r.stopped, r.sha256])
+    folder.mkdir(parents=True, exist_ok=True)
+    write_whole(folder / f"{name}.tsv", file.getvalue().encode())
+
+
+def load_decided(path: Path) -> dict[tuple[str, int, str], Value]:
+    if not path.exists():
+        return {}
+    result = {}
+    for row in _rows(path, _DECIDED_COLUMNS):
+        key = row["pdf"], int(row["page"]), row["item"]
+        if not any(row["item"] in items for items in ITEMS.values()):
+            raise FigureError(f"{path} に決めていない項目がある")
+        if key in result:
+            raise FigureError(f"{path} に同じ項目が2つある: {key}")
+        result[key] = parse_value(row["value"])
+    return result
+
+
+def add_talk(name: str, lines: Iterable[str], places: list[Place], folder: Path = FOLDER) -> int:
+    """1行でも合わなければ、1つも足さない。前に読んだページは上書きしない。"""
+    known = {(p.pdf, p.page): p for p in places}
+    readings = load_readings(name, folder)
+    count = 0
+    for line in lines:
+        if not line.strip():
+            continue
+        pdf, page, mark, values = line.rstrip("\n").split("\t")
+        key = pdf, int(page)
+        place = known.get(key)
+        if place is None:
+            raise FigureError(f"総括表か支出の総括表ではない: {pdf} の {page} ページ")
+        if key in readings:
+            raise FigureError(f"もう読んである: {place}")
+        reading = Reading(Mark(mark), tuple(map(parse_value, values.split())), sha256=place.sha256)
+        if len(reading.values) != len(ITEMS[place.form]):
+            raise FigureError(f"金額の数が違う（{len(reading.values)} 個）: {place}")
+        readings[key] = reading
+        count += 1
+    save_readings(name, readings, folder)
+    return count
+
+
+def read_soft(places: list[Place]) -> Readings:
+    """全部のページを、どれかの結果にする。黙って飛ばさない。"""
+    pages = {str(i): PageId(PDFS / p.pdf, p.page, p.form) for i, p in enumerate(places)}
+    results = read_pages(pages, METHODS["packed"])
+    readings: Readings = {}
+    for i, place in enumerate(places):
+        found = results[str(i)]
+        if isinstance(found, LayoutError):
+            reading = Reading(Mark.UNSEEN, (), GUARDED if _is_guard(place) else SHAPE)
+        else:
+            amounts = [State.UNREADABLE if x.amount is None else x.amount for x in found]
+            reading = Reading(Mark.UNSEEN, tuple(amounts))
+        readings[place.pdf, place.page] = replace(reading, sha256=place.sha256)
+    return readings
+
+
+def _is_guard(place: Place) -> bool:
+    """寄附の明細かもしれないと見て、画像にする前に断ったページか。"""
+    try:
+        render_table_page(PDFS / place.pdf, place.page)
+    except LayoutError:
+        return True
+    return False
+
+
+def soft_result(place: Place, reading: Reading | None) -> str:
+    if reading is None:
+        return "読んでいない"
+    if reading.stopped:
+        return reading.stopped
+    lines = as_lines(place.form, reading.values)
+    return str(check_page(place.form, lines).result)
+
+
+def as_lines(form: Form, values: tuple[Value, ...]) -> list[Line]:
+    names = ITEMS[form]
+    if len(names) != len(values):
+        return []
+    return [Line(Kind.ITEM, n, _number(v)) for n, v in zip(names, values, strict=True)]
+
+
+def _number(value: Value) -> int | None:
+    """式に入れる数。空欄は、何も無かったものとして 0 で足す。"""
+    if value is State.BLANK:
+        return 0
+    return None if isinstance(value, State) else value
+
+
+def differences(place: Place, first: Reading | None, second: Reading | None) -> str:
+    """2つの読みの違い。値は出さず、行の位置（上から数えた番号）だけを返す。同じなら空。"""
+    if first is None or second is None:
+        return "読みが無い"
+    if first.stopped or second.stopped:
+        return "ソフトが読めない"
+    count = len(ITEMS[place.form])
+    if len(first.values) != count or len(second.values) != count:
+        return "行の数が違う"
+    if Mark.UNSEEN not in (first.mark, second.mark) and first.mark is not second.mark:
+        return "有効か取り消しかが違う"
+    pairs = enumerate(zip(first.values, second.values, strict=True), start=1)
+    rows = [str(row) for row, (a, b) in pairs if a != b]
+    return f"違う行 {','.join(rows)}" if rows else ""
+
+
+def print_comparison(places: list[Place], folder: Path = FOLDER) -> int:
+    talk1, talk2, soft = (load_readings(n, folder) for n in (*TALKS, SOFT))
+    count: Counter[str] = Counter()
+    for place in places:
+        key = place.pdf, place.page
+        talks = differences(place, talk1.get(key), talk2.get(key))
+        machine = differences(place, talk1.get(key), soft.get(key))
+        count["会話の2回が一致" if not talks else "会話の2回が一致しない"] += 1
+        if not machine:
+            count["ソフトとも一致"] += 1
+        if talks:
+            print(f"{place}: 会話の2回：{talks}")
+        if machine and machine != "ソフトが読めない":
+            print(f"{place}: 会話とソフト：{machine}")
+    print(f"{len(places)} ページ：" + "、".join(f"{k} {v}" for k, v in count.items()))
+    return count["会話の2回が一致しない"]
+
+
+def checked_items(form: Form, values: dict[str, Value]) -> dict[str, Checked]:
+    """項目ごとの、その項目が入る式の結果。1つでも合わなければ「合わない」。
+
+    式の無い項目も、読めていなければ「計算できない」にする。
+    空欄は0として足すが、足す数があるのに合計が空欄のときと、全部が空欄のときは「計算できない」。
+    """
+    if all(value is State.BLANK for value in values.values()):
+        return dict.fromkeys(values, Checked.UNKNOWN)
+    found: dict[str, set[Result]] = {name: set() for name in values}
+    for whole, parts in FORMULAS[form]:
+        amounts = {name: _number(values[name]) for name in (whole, *parts)}
+        result = compare(whole, [amounts[p] for p in parts], amounts[whole]).result
+        if values[whole] is State.BLANK and any(type(values[p]) is int for p in parts):
+            result = Result.UNKNOWN
+        for name in amounts:
+            found[name].add(result)
+    for name, results in found.items():
+        if not results and _number(values[name]) is None:
+            results.add(Result.UNKNOWN)
+    order = (Result.MISMATCH, Result.UNKNOWN, Result.MATCH)
+    return {
+        name: next((Checked(str(r)) for r in order if r in results), Checked.NO_FORMULA)
+        for name, results in found.items()
+    }
+
+
+def build(places: list[Place], folder: Path = FOLDER) -> tuple[list[Figure], list[str]]:
+    """画面に出す数字と、数字にできなかったわけの一覧。"""
+    talk1, talk2 = (load_readings(n, folder) for n in TALKS)
+    decided = load_decided(folder / DECIDED_FILE.name)
+    unused = set(decided)
+    figures: list[Figure] = []
+    problems: list[str] = []
+    live: dict[tuple[str, str, Form], list[Place]] = {}
+    for place in places:
+        pair = [talks.get((place.pdf, place.page)) for talks in (talk1, talk2)]
+        marks = {reading.mark for reading in pair if reading}
+        if None in pair or len(marks) != 1:
+            problems.append(f"会話の読みがそろっていない: {place}")
+            marks = {Mark.LIVE}  # 有効かもしれないので、ほかのページを使わせない
+        # 取り消しのページも、差し替わったあとの中身は分からない
+        if any(reading and reading.sha256 != place.sha256 for reading in pair):
+            problems.append(
+                f"読んだあとに PDF が替わっている（古い読みの行を消して読み直す）: {place}"
+            )
+            marks = {Mark.LIVE}
+        if marks == {Mark.LIVE}:
+            live.setdefault((place.year, place.org, place.form), []).append(place)
+    for year, org in dict.fromkeys((p.year, p.org) for p in places):
+        for form in ITEMS:
+            pages = live.get((year, org, form), [])
+            if len(pages) > 1:
+                problems.append(f"どちらか決まらない（有効なページが {len(pages)}）: {pages[0]}")
+            if len(pages) != 1:
+                if form is Form.SUMMARY and not pages:
+                    problems.append(f"有効な総括表が無い: {year} {org}")
+                if form is Form.EXPENSE and not pages:
+                    zeros = _without_page(figures, year, org)
+                    if any(f.value is State.NO_PAGE for f in zeros):
+                        problems.append(f"支出が0円でないのに、支出の総括表が無い: {year} {org}")
+                    figures += zeros
+                continue
+            place = pages[0]
+            key = place.pdf, place.page
+            if key not in talk1 or key not in talk2 or talk1[key].mark is not talk2[key].mark:
+                continue
+            if {talk1[key].sha256, talk2[key].sha256} != {place.sha256}:
+                continue
+            if {len(talk1[key].values), len(talk2[key].values)} != {len(ITEMS[form])}:
+                problems.append(f"金額の数が違う: {place}")
+                continue
+            values: dict[str, Value] = {}
+            methods: dict[str, Method] = {}
+            for i, item in enumerate(ITEMS[form]):
+                first, second = talk1[key].values[i], talk2[key].values[i]
+                values[item] = first if first == second else State.UNREADABLE
+                methods[item] = Method.TALK
+                if first != second and (*key, item) in decided:
+                    values[item] = decided[*key, item]
+                    methods[item] = Method.THIRD_LOOK
+                    unused.discard((*key, item))
+            checks = checked_items(form, values)
+            for i, item in enumerate(ITEMS[form]):
+                reads = talk1[key].values[i], talk2[key].values[i]
+                before = dict.fromkeys(
+                    x for x in reads if x != values[item] and x is not State.UNREADABLE
+                )
+                figures.append(
+                    Figure(
+                        year,
+                        org,
+                        form,
+                        item,
+                        values[item],
+                        place.pdf,
+                        place.page,
+                        methods[item],
+                        Status.UNCONFIRMED,
+                        checks[item],
+                        tuple(before),
+                    )
+                )
+    problems += [f"使われなかった3回目の読み: {key}" for key in sorted(unused)]
+    return figures, problems
+
+
+def _without_page(figures: list[Figure], year: str, org: str) -> list[Figure]:
+    """支出の総括表が無いとき。総括表の支出が0円と読めたときだけ、どの項目も0円とする。"""
+    totals = [f for f in figures if f.key == (year, org, Form.SUMMARY, "支出総額")]
+    if not totals:
+        return []
+    source = totals[0]
+    zero = source.value == 0
+    return [
+        Figure(
+            year,
+            org,
+            Form.EXPENSE,
+            item,
+            0 if zero else State.NO_PAGE,
+            source.pdf,
+            source.page,
+            Method.ZERO_TOTAL if zero else source.method,
+            Status.UNCONFIRMED,
+            Checked.NO_FORMULA,
+        )
+        for item in ITEMS[Form.EXPENSE]
+    ]
+
+
+def keep_status(figures: list[Figure], old: list[Figure]) -> tuple[list[Figure], list[str]]:
+    """人が確認した印を引き継ぐ。値か出典が変わった数字は「未確認」に戻し、知らせる。"""
+    before = {f.key: f for f in old if f.status is not Status.UNCONFIRMED}
+    kept, notes = [], []
+    for f in figures:
+        same = before.pop(f.key, None)
+        if same and (same.value, same.pdf, same.page) == (f.value, f.pdf, f.page):
+            f = replace(f, status=same.status)
+        elif same:
+            notes.append(f"確認したあとに変わったので、未確認に戻した: {f.year} {f.org} {f.item}")
+        kept.append(f)
+    return kept, notes
+
+
+def _run(args: argparse.Namespace) -> int:
+    places = all_places()
+    if args.command == "add":
+        print(f"{add_talk(args.name, sys.stdin, places)} ページ足した")
+        return 0
+    if args.command == SOFT:
+        soft = read_soft(places)
+        save_readings(SOFT, soft)
+        count: Counter[str] = Counter()
+        for place in places:
+            result = soft_result(place, soft.get((place.pdf, place.page)))
+            count[result] += 1
+            print(f"{result}\t{place}")
+        print(f"{len(places)} ページ：" + "、".join(f"{k} {v}" for k, v in count.items()))
+        same = Counter((p.year, p.org, p.form) for p in places)
+        for (year, org, form), pages in same.items():
+            if pages > 1:
+                print(f"要確認 同じ様式が {pages} ページある: {year} {org} その{form}")
+        return 0
+    if args.command == "compare":
+        return 1 if print_comparison(places) else 0
+    figures, problems = build(places)
+    for problem in problems:
+        print(f"要確認 {problem}")
+    found = {(f.year, f.org, f.form) for f in figures}
+    missing = [(*group, form) for group in all_groups() for form in ITEMS]
+    if missing := [m for m in missing if m not in found]:
+        for year, org, form in missing:
+            print(f"要確認 数字が1つも無い: {year} {org} その{form}")
+        print("抜けた団体が画面から消えないよう、前の数字を残して、書かずに止めた")
+        return 1
+    figures, notes = keep_status(figures, load_figures() if FIGURES_FILE.exists() else [])
+    for note in notes:
+        print(note)
+    save_figures(figures)
+    print(f"{len(figures)} 個の数字を書いた。要確認 {len(problems)}")
+    return 1 if problems else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="総括表と支出の総括表の読みを集める")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("add").add_argument("name", choices=TALKS)
+    for name in (SOFT, "compare", "build"):
+        commands.add_parser(name)
+    args = parser.parse_args()
+    stop_cleanly()
+    try:
+        return _run(args)
+    except (FetchError, FigureError, NotConfirmedError, OcrError, ValueError) as error:
+        print(f"止めた: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
