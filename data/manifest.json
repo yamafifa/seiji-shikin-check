@@ -1,0 +1,58 @@
+{
+  "R7/一般財団法人国民政治協会/収支報告書_18-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192818.pdf",
+    "contents": "収入(18)",
+    "fetched_on": "2026-12-24",
+    "sha256": "466b5fbd658873c5f9e062d8c4f6ca5b7404af3166a93a909d2a56c904900102",
+    "size": 4174165
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_20-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192820.pdf",
+    "contents": "収入(20)、支出、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "e2f869ea64340cf49c16b11bfb7b392b7b641787a2a8fe465718d3bd2af8c067",
+    "size": 6556900
+  },
+  "R7/公明党/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000010_029501.pdf",
+    "contents": "表紙、収支の総括表、収入",
+    "fetched_on": "2026-12-24",
+    "sha256": "2e8fc4bc2d1e0fd9f1ed07caf5ddae5ac19269c687a40ca8cefbf702d4255f36",
+    "size": 968473
+  },
+  "R7/公明党/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000010_029502.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "263e329105686c3fa050f189b6b9d87f82b2cae79da2301411304e46c13738a3",
+    "size": 3642221
+  },
+  "R7/日本共産党中央委員会/収支報告書_01-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228001.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "fa58a8a0ec038b6e2c7afa72e21b2f4ad5cd0e69a68fa024a89ae9b139e10e52",
+    "size": 3947082
+  },
+  "R7/日本共産党中央委員会/収支報告書_19-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228019.pdf",
+    "contents": "支出(19)",
+    "fetched_on": "2026-12-24",
+    "sha256": "720a64a9d579a4c93b9c0895b48ad35a94c2fd4a1b5e1267cde73b0f861e18eb",
+    "size": 5123301
+  },
+  "R7/自由民主党本部/収支報告書_01-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113701.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cff380f63e2b3f8cfc31ba18b1320b16e2bf83bbac209da2eb06d412a7b2ed18",
+    "size": 3377021
+  },
+  "R7/自由民主党本部/収支報告書_05-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113705.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3a25024d4b1d7eaa59166f977959a0d5cf5b895e2e842e5174ad3a524961bf07",
+    "size": 4745238
+  }
+}
