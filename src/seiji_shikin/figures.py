@@ -72,6 +72,7 @@ class Figure:
     method: Method
     status: Status
     checked: Checked
+    sha256: str  # 読んだときの PDF の中身の指紋
     previous: tuple[Value, ...] = ()
 
     def __post_init__(self) -> None:
@@ -148,6 +149,7 @@ def _figure(path: Path, number: int, row: dict[str, str]) -> Figure:
             Method(row["method"]),
             Status(row["status"]),
             Checked(row["checked"]),
+            row["sha256"],
             tuple(map(parse_value, row["previous"].split())),
         )
     except ValueError as error:

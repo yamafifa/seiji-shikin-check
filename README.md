@@ -192,7 +192,8 @@ uv run python -m seiji_shikin.readings compare            # 違う所を、ペ�
 uv run python -m seiji_shikin.readings build              # data/figures.tsv を作る
 ```
 
-- 2回の読みが違えば、拡大した画像の3回目の読みを `data/readings/decided.tsv`（pdf・page・item・value）に書きます。
+- 2回の読みが違えば、拡大した画像の3回目の読みを `data/readings/decided.tsv`（pdf・page・item・value・sha256）に
+  書きます。sha256 は `data/manifest.json` にある、その PDF の中身の指紋です。
   2回が同じ項目には使いません。無ければ「読めない」になります。ソフトの読みで値を決めることはありません
 - `data/figures.tsv` の数字は、1つずつ出典の PDF とページ・読み方・確認の状態・検算の結果を持ちます
 - 金額の代わりの言葉：「空欄」は報告書に何も書いていない、「不明」は報告書に「不明」と書いてある、「読めない」は
@@ -200,9 +201,10 @@ uv run python -m seiji_shikin.readings build              # data/figures.tsv を
 - 訂正のために、同じ様式が2〜3ページ残っている報告書があります。全体に×印のあるページは「取り消し」とし、
   残った1ページを使います。残りが2ページ以上なら、選ばずに知らせます
 - `build` は、数字が1つも無い団体があれば、前の `data/figures.tsv` を残して止まります。人が付けた「確認済み」は、
-  値と出典が同じなら引き継ぎます
-- PDF の中身が替わると、`build` が知らせます。`data/readings/` の `talk1.tsv`・`talk2.tsv` （あれば `decided.tsv` も）
-  から、そのページの行を消して読み直し、`soft` も動かし直します。値が同じだと「確認済み」が残るので、人も新しい PDF を見直します
+  値・出典・PDF の中身が同じなら引き継ぎます
+- PDF の中身が替わると、`build` と画面のデータ作りが止まって知らせます。`data/readings/` の `talk1.tsv`・`talk2.tsv`
+  （あれば `decided.tsv` も）から、そのページの行を消して読み直し、`soft` も動かし直します。値が同じでも「確認済み」は
+  「未確認」に戻るので、人も新しい PDF を見直します。前に作った画像は使わず、作り直してから読みます
 - 画像にする前の守りに断られたページは、`python -m seiji_shikin.amounts` で金額の欄だけの画像にします
 
 ## 使っているもの

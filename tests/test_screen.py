@@ -40,6 +40,7 @@ def figures(year: str = "R7", **values: Value) -> list[Figure]:
             Method.TALK,
             Status.UNCONFIRMED,
             Checked.MATCH,
+            "a1",
         )
         for form, numbers in ((Form.SUMMARY, IN), (Form.EXPENSE, OUT))
         for item, value in zip(ITEMS[form], numbers, strict=True)
@@ -148,6 +149,13 @@ def test_the_real_file_has_every_group_and_no_words_of_blame() -> None:
     assert {(g["year"], g["org"]) for g in made["groups"]} == groups
     for word in ("違" + "反", "不" + "正", "local/"):
         assert word not in text
+
+
+def test_numbers_of_a_replaced_pdf_are_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    old, *rest = load_figures()
+    monkeypatch.setattr(screen, "load_figures", lambda: [replace(old, sha256="0" * 64), *rest])
+    with pytest.raises(FigureError, match="PDF が替わっている"):
+        screen.make_from_files()
 
 
 def test_a_missing_table_is_not_called_a_match() -> None:

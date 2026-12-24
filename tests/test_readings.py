@@ -141,6 +141,14 @@ def test_a_page_that_cannot_be_compared_is_never_a_match(second: Reading | None)
     assert differences(SUMMARY, second, Reading(Mark.LIVE, IN))
 
 
+def test_readings_of_a_replaced_pdf_are_not_compared() -> None:
+    old, new = Reading(Mark.LIVE, IN, sha256="old"), Reading(Mark.LIVE, IN, sha256="new")
+    place = replace(SUMMARY, sha256="new")
+    assert differences(place, new, new) == ""
+    for pair in ((old, old), (old, new), (new, old), (new, replace(old, stopped=SHAPE))):
+        assert "PDF が替わっている" in differences(place, *pair)
+
+
 def test_comparison_shows_places_but_no_values(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -202,16 +210,22 @@ def test_two_different_readings_are_unreadable_until_a_third_look(tmp_path: Path
     assert figures[0].checked is Checked.UNKNOWN
     assert figures[0].previous == (900, 901)
 
-    header = "pdf\tpage\titem\tvalue\n"
+    header = "pdf\tpage\titem\tvalue\tsha256\n"
     decided = tmp_path / "decided.tsv"
-    decided.write_text(f"{header}{PDF}\t2\t収入総額\t900\n", encoding="utf-8")
+    decided.write_text(f"{header}{PDF}\t2\t収入総額\t900\t\n", encoding="utf-8")
     figures, problems = build([SUMMARY, EXPENSE], tmp_path)
     assert (figures[0].value, figures[0].method) == (900, Method.THIRD_LOOK)
     assert figures[0].previous == (901,)
     assert problems == []
 
-    decided.write_text(f"{header}{PDF}\t3\t収入総額\t900\n", encoding="utf-8")
+    decided.write_text(f"{header}{PDF}\t3\t収入総額\t900\t\n", encoding="utf-8")
     assert "使われなかった" in build([SUMMARY, EXPENSE], tmp_path)[1][0]
+
+    # 前の PDF を見た3回目の読みは使わない
+    decided.write_text(f"{header}{PDF}\t2\t収入総額\t900\told\n", encoding="utf-8")
+    figures, problems = build([SUMMARY, EXPENSE], tmp_path)
+    assert figures[0].value is State.UNREADABLE
+    assert "使われなかった" in problems[0]
 
 
 def test_the_software_never_decides_a_value(tmp_path: Path) -> None:
@@ -285,7 +299,7 @@ def test_a_saved_page_with_a_wrong_count_makes_no_numbers(
 def test_a_third_look_does_not_replace_two_equal_readings(tmp_path: Path) -> None:
     save(tmp_path, LIVE, LIVE)
     (tmp_path / "decided.tsv").write_text(
-        f"pdf\tpage\titem\tvalue\n{PDF}\t2\t本年の収入額\t7\n", encoding="utf-8"
+        f"pdf\tpage\titem\tvalue\tsha256\n{PDF}\t2\t本年の収入額\t7\t\n", encoding="utf-8"
     )
     figures, problems = build(list(LIVE), tmp_path)
     assert next(f.value for f in figures if f.item == "本年の収入額") == 600
@@ -294,8 +308,10 @@ def test_a_third_look_does_not_replace_two_equal_readings(tmp_path: Path) -> Non
 
 def test_a_third_look_written_twice_or_an_unknown_word_stops(tmp_path: Path) -> None:
     save(tmp_path, LIVE, LIVE)
-    row = f"{PDF}\t2\t本年の収入額\t7\n"
-    (tmp_path / "decided.tsv").write_text(f"pdf\tpage\titem\tvalue\n{row}{row}", encoding="utf-8")
+    row = f"{PDF}\t2\t本年の収入額\t7\t\n"
+    (tmp_path / "decided.tsv").write_text(
+        f"pdf\tpage\titem\tvalue\tsha256\n{row}{row}", encoding="utf-8"
+    )
     with pytest.raises(FigureError, match="2つある"):
         build(list(LIVE), tmp_path)
     save_readings("soft", {(PDF, 2): Reading(Mark.UNSEEN, (), "ほかのわけ")}, tmp_path)
@@ -392,6 +408,33 @@ def test_a_confirmed_number_stays_confirmed_until_it_changes(
     assert "未確認に戻した" in capsys.readouterr().out
 
 
+def test_a_confirmed_number_is_unconfirmed_when_the_pdf_is_replaced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder, path = tmp_path / readings.FOLDER, tmp_path / FIGURES_FILE
+    save(folder, LIVE, LIVE)
+    run(monkeypatch, tmp_path, list(LIVE), "build")
+    save_figures([replace(f, status=Status.CONFIRMED) for f in load_figures(path)], path)
+    # 総括表のページだけ、中身の替わった PDF で読み直した。値は同じ
+    again = {
+        replace(SUMMARY, sha256="new"): Reading(Mark.LIVE, IN, sha256="new"),
+        EXPENSE: LIVE[EXPENSE],
+    }
+    save(folder, again, again)
+    run(monkeypatch, tmp_path, list(again), "build")
+    after = {(f.form, f.status) for f in load_figures(path)}
+    assert after == {(Form.SUMMARY, Status.UNCONFIRMED), (Form.EXPENSE, Status.CONFIRMED)}
+    assert "未確認に戻した" in capsys.readouterr().out
+
+
+def test_confirmed_numbers_never_vanish_silently(tmp_path: Path) -> None:
+    figures, _ = both(tmp_path, LIVE)
+    old = [replace(figures[0], status=Status.CONFIRMED), *figures[1:]]
+    assert readings.keep_status(figures[1:], old)[1] == [
+        f"確認した数字が無くなった: R7 みほん党 {figures[0].item}"
+    ]
+
+
 def test_readings_of_a_replaced_pdf_are_not_used(tmp_path: Path) -> None:
     save(tmp_path, LIVE, LIVE)
     figures, problems = build([replace(SUMMARY, sha256="new"), EXPENSE], tmp_path)
@@ -447,7 +490,7 @@ def test_notes_cannot_be_hidden_in_the_tables(tmp_path: Path, extra: str) -> Non
     with pytest.raises(FigureError, match=r"列が違う|欄の数が違う"):
         load_readings("talk1", tmp_path)
     decided = tmp_path / "decided.tsv"
-    decided.write_text(f"pdf\tpage\titem\tvalue\n{PDF}\t2\tメモ\t7\n", encoding="utf-8")
+    decided.write_text(f"pdf\tpage\titem\tvalue\tsha256\n{PDF}\t2\tメモ\t7\t\n", encoding="utf-8")
     with pytest.raises(FigureError, match="決めていない項目"):
         readings.load_decided(decided)
 
