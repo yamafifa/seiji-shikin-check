@@ -2,18 +2,27 @@
 
 import json
 import sys
-import threading
 from collections.abc import Iterator
 from dataclasses import replace
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
+from fakes import FakeSite, make_pdf, quick, serve
 from seiji_shikin import fetch
-from seiji_shikin.fetch import Client, FetchError, Group, Store, fetch_group, parse_links
+from seiji_shikin.fetch import (
+    Client,
+    FetchError,
+    Group,
+    NetworkError,
+    NotFoundError,
+    RefusedError,
+    Store,
+    fetch_group,
+    parse_links,
+)
 
-PDF = b"%PD" + b"F-1.4\nbody\n%%EOF\n"
+PDF = make_pdf(2)
 PAGE_PATH = "/senkyo/seiji_s/seijishikin/reports/SS1/SF/000050.html"
 PAGE = """<html><head><meta charset="Shift_JIS"></head><body>
 <a href="/top.html">戻る</a>
@@ -23,61 +32,20 @@ PAGE = """<html><head><meta charset="Shift_JIS"></head><body>
 GROUP = Group("R7", "SS1", "収支報告書", "自由民主党本部", "SF/000050", [1, 5])
 
 
-class FakeSite:
-    def __init__(self) -> None:
-        self.pages: dict[str, bytes] = {PAGE_PATH: PAGE, "/c/1.pdf": PDF, "/c/5.pdf": PDF + b"5"}
-        self.statuses: dict[str, list[int]] = {}
-        self.redirects: dict[str, str] = {}
-        self.truncated: set[str] = set()
-        self.requests: list[str] = []
-        site = self
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(self) -> None:
-                site.requests.append(self.path)
-                planned = site.statuses.get(self.path)
-                if planned:
-                    self.send_error(planned.pop(0))
-                    return
-                if self.path in site.redirects:
-                    self.send_response(302)
-                    self.send_header("Location", site.redirects[self.path])
-                    self.end_headers()
-                    return
-                body = site.pages.get(self.path)
-                if body is None:
-                    self.send_error(404)
-                    return
-                self.send_response(200)
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body[:-3] if self.path in site.truncated else body)
-
-            def log_message(self, format: str, *args: object) -> None:
-                pass
-
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.origin = f"http://127.0.0.1:{self.server.server_port}"
+def page_bytes(name: str) -> bytes:
+    return f'<a href="/c/1.pdf">{name}</a>'.encode("cp932")
 
 
 @pytest.fixture
 def site() -> Iterator[FakeSite]:
-    fake = FakeSite()
-    thread = threading.Thread(target=fake.server.serve_forever, args=(0.01,))
-    thread.start()
-    yield fake
-    fake.server.shutdown()
-    thread.join()
-    fake.server.server_close()
+    with serve() as fake:
+        fake.pages = {PAGE_PATH: PAGE, "/c/1.pdf": PDF, "/c/5.pdf": PDF + b"5"}
+        yield fake
 
 
 @pytest.fixture
 def store(tmp_path: Path) -> Store:
     return Store(tmp_path / "local", tmp_path / "manifest.json")
-
-
-def quick(site: FakeSite) -> Client:
-    return Client(site.origin, sleep=lambda _: None)
 
 
 def pdfs(store: Store) -> list[str]:
@@ -106,6 +74,7 @@ def test_fetch_saves_file_and_record(site: FakeSite, store: Store, tmp_path: Pat
     record = json.loads((tmp_path / "manifest.json").read_text("utf-8"))[names[0]]
     assert record["url"] == f"{site.origin}/c/1.pdf"
     assert record["size"] == len(PDF)
+    assert record["pages"] == 2
     assert len(record["sha256"]) == 64
     assert len(record["fetched_on"]) == 10
 
@@ -199,10 +168,32 @@ def test_error_page_is_not_saved_as_pdf(site: FakeSite, store: Store) -> None:
     assert pdfs(store) == []
 
 
+def test_unreadable_pdf_is_not_saved(site: FakeSite, store: Store) -> None:
+    site.pages["/c/1.pdf"] = PDF[:9] + b"broken\n%%EOF\n"
+    with pytest.raises(FetchError, match="開けない"):
+        fetch_group(quick(site), store, GROUP)
+    assert pdfs(store) == []
+    assert store.records == {}
+
+
+def test_pdf_without_pages_is_not_saved(site: FakeSite, store: Store) -> None:
+    site.pages["/c/1.pdf"] = make_pdf(0)
+    with pytest.raises(FetchError, match=r"ページが無い|開けない"):
+        fetch_group(quick(site), store, GROUP)
+    assert pdfs(store) == []
+
+
+@pytest.mark.parametrize("code", [404, 410])
+def test_gone_page_is_told_apart(site: FakeSite, code: int) -> None:
+    site.statuses["/c/1.pdf"] = [code]
+    with pytest.raises(NotFoundError):
+        quick(site).get("/c/1.pdf")
+
+
 def test_changed_content_is_not_accepted(site: FakeSite, store: Store) -> None:
     (name, *_) = fetch_group(quick(site), store, GROUP)
     (store.local / "pdf" / name).unlink()
-    site.pages["/c/1.pdf"] = PDF.replace(b"body", b"diff")
+    site.pages["/c/1.pdf"] = PDF + b"diff"
     with pytest.raises(FetchError, match="記録と違う"):
         fetch_group(quick(site), store, GROUP)
     assert not (store.local / "pdf" / name).exists()
@@ -266,11 +257,75 @@ def test_maintenance_page_is_not_kept(site: FakeSite, store: Store) -> None:
     assert len(fetch_group(quick(site), store, GROUP)) == 2
 
 
-def test_retries_too_many_requests_and_lost_connection(site: FakeSite) -> None:
-    site.statuses["/c/1.pdf"] = [429]
+@pytest.mark.parametrize("code", [403, 429])
+def test_refusal_is_not_retried(site: FakeSite, code: int) -> None:
+    site.statuses["/c/1.pdf"] = [code]
+    with pytest.raises(RefusedError):
+        quick(site).get("/c/1.pdf")
+    assert len(site.requests) == 1
+
+
+def test_too_large_file_is_not_read(site: FakeSite, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(fetch, "MAX_BYTES", len(PDF) - 1)
+    with pytest.raises(FetchError, match="大きすぎる"):
+        quick(site).get("/c/1.pdf")
+
+
+def test_too_large_file_without_length_is_not_kept(
+    site: FakeSite, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    site.no_length.add("/c/1.pdf")
     assert quick(site).get("/c/1.pdf") == PDF
+    monkeypatch.setattr(fetch, "MAX_BYTES", len(PDF) - 1)
+    with pytest.raises(FetchError, match="大きすぎる"):
+        quick(site).get("/c/1.pdf")
+
+
+@pytest.mark.parametrize(
+    "url", ["/c/日本語.pdf", "/c/a b.pdf", "http://[broken/a.pdf", "/c/\x1b[31m.pdf"]
+)
+def test_strange_url_stops(site: FakeSite, url: str) -> None:
+    with pytest.raises(FetchError) as error:
+        quick(site).get(url)
+    assert not isinstance(error.value, NetworkError)
+    assert site.requests == []
+
+
+@pytest.mark.parametrize("contents", ["山田　太郎", "支出(1)、山田", "表紙(YAMADA)"])
+def test_person_name_in_contents_is_not_saved(site: FakeSite, store: Store, contents: str) -> None:
+    with pytest.raises(FetchError, match="知らない言葉") as error:
+        fetch.fetch_file(quick(site), store, "R7/a.pdf", "/c/1.pdf", contents)
+    assert "山田" not in str(error.value)
+    assert store.records == {}
+
+
+def test_real_contents_are_known() -> None:
+    raw = json.loads((Path(__file__).parents[1] / "data/files.json").read_text("utf-8"))
+    contents = {f["contents"] for year in raw.values() for item in year for f in item["files"]}
+    assert contents
+    for text in contents:
+        fetch.check_contents(text, "")
+
+
+def test_person_name_is_not_shown_in_errors(site: FakeSite, store: Store) -> None:
+    site.pages[PAGE_PATH] = page_bytes("公明党（山田　太郎）")
+    with pytest.raises(FetchError, match=r"公明党$"):
+        fetch_group(quick(site), store, replace(GROUP, parts=[1]))
+
+
+def test_second_command_is_stopped(tmp_path: Path) -> None:
+    with (
+        fetch.only_one(tmp_path),
+        pytest.raises(FetchError, match="ほかの取る命令"),
+        fetch.only_one(tmp_path),
+    ):
+        pass
+    with fetch.only_one(tmp_path):
+        pass
+
+
+def test_retries_lost_connection(site: FakeSite) -> None:
     site.truncated.add("/c/5.pdf")
-    site.requests.clear()
     with pytest.raises(FetchError):
         quick(site).get("/c/5.pdf")
     assert len(site.requests) == 3
