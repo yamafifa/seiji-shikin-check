@@ -68,9 +68,14 @@ def _open(ink: Marks, height: int, width: int) -> Marks:
     return cv2.morphologyEx(ink, cv2.MORPH_OPEN, kernel).astype(np.uint8)
 
 
+def vertical_rules(ink: Marks) -> Marks:
+    """縦の実線だけの絵。紙のわずかな傾きで横にずれても残る。"""
+    return _open(cv2.dilate(ink, np.ones((1, 3), np.uint8)).astype(np.uint8), 110, 1)
+
+
 def find_blocks(ink: Marks) -> list[Block]:
     """左の外枠の線ごとに、1つの表とみなす。"""
-    solid = _open(cv2.dilate(ink, np.ones((1, 3), np.uint8)).astype(np.uint8), 110, 1)
+    solid = vertical_rules(ink)
     _, _, stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
     rules = sorted((int(x + w / 2), int(y), int(y + h)) for x, y, w, h, _ in stats[1:] if w < 40)
     if len(rules) < 3:
@@ -166,13 +171,15 @@ def drop_headings(
     return rows[start:]
 
 
-def complete_rows(rows: list[DigitRow], right: int) -> list[bool]:
+def complete_rows(rows: list[DigitRow], right: int, *, commas: bool = False) -> list[bool]:
     """けたの抜けが無い行は True。right は金額の欄の右の線（画素）。
 
     数字は決まった列に1けたずつ入る。線やすじに触れた数字を拾い落とすと、けたの少ない
     別の金額に見えるので、間のあき方・右端の位置・ほかの行の列・先頭の数字の1つ左にある
     線やインクの4つで見つける。
     左端のけたが、跡を残さず白く消えたものは分からない。
+
+    commas は、3けたごとに「,」が入って、そこだけ間が2けた分ほどある様式。
     """
     centers = [[glyph.center for glyph in row.glyphs] for row in rows]
     gaps = [after - before for row in centers for before, after in pairwise(row)]
@@ -195,11 +202,22 @@ def complete_rows(rows: list[DigitRow], right: int) -> list[bool]:
         if len(members := {index for _, index in column}) >= 2
     ]
 
+    def comma(digits: int) -> bool:
+        """右から数えて digits けたの左に「,」が入るか。"""
+        return commas and digits % 3 == 0
+
+    def gapped(row: list[float]) -> bool:
+        return any(
+            after - before > cell * (2.4 if comma(len(row) - 1 - i) else 1.8)
+            for i, (before, after) in enumerate(pairwise(row))
+        )
+
     def complete(index: int, row: list[float]) -> bool:
+        limit = cell * 2.4 if comma(len(row)) else farthest
         if (
             right - row[-1] > cell * 1.1
-            or any(after - before > cell * 1.8 for before, after in pairwise(row))
-            or any(nearest < row[0] - x < farthest for x in rows[index].stains)
+            or gapped(row)
+            or any(nearest < row[0] - x < limit for x in rows[index].stains)
         ):
             return False
         return all(index in members for x, members in needed if x > row[0] + _SAME_COLUMN)

@@ -508,7 +508,7 @@ def _state(store: Store, file: File) -> str:
     return "ある" if same else "違う"
 
 
-def _pad(text: str, width: int) -> str:
+def pad(text: str, width: int) -> str:
     wide = sum(unicodedata.east_asian_width(char) in "WFA" for char in text)
     return text + " " * (width - len(text) - wide)
 
@@ -517,7 +517,7 @@ def status(store: Store, sources: Sources, years: dict[str, list[Listing]]) -> i
     """年と団体ごとの表を出す。全部そろっていれば 0。"""
     widths = (4, 26, 24, 12, 8, 12, 8, 8)
     titles = ("年", "団体", "党", REPORT, "ページ", GRANT, "ページ", "MB")
-    print("  ".join(_pad(t, w) for t, w in zip(titles, widths, strict=True)) + "  元の PDF")
+    print("  ".join(pad(t, w) for t, w in zip(titles, widths, strict=True)) + "  元の PDF")
     complete = True
     pdfs = pages = size = 0
     for year in sources.years:
@@ -532,12 +532,12 @@ def status(store: Store, sources: Sources, years: dict[str, list[Listing]]) -> i
             kinds[listing.kind] = listing
         if not rows:
             complete = False
-            print(f"{_pad(year.year, 4)}  一覧がまだ無い")
+            print(f"{pad(year.year, 4)}  一覧がまだ無い")
         elif lines := count_problems(year, years[year.year]):
             # 一覧から欠けた団体やファイルは下の表に出ないので、ここで知らせる
             complete = False
             for line in lines:
-                print(f"{_pad(year.year, 4)}  一覧が欠けているかもしれない：{line}")
+                print(f"{pad(year.year, 4)}  一覧が欠けているかもしれない：{line}")
         for kinds in rows.values():
             first = next(iter(kinds.values()))
             party = party_of(sources, first.role, first.org)
@@ -567,7 +567,7 @@ def status(store: Store, sources: Sources, years: dict[str, list[Listing]]) -> i
                 if bad[state]
             )
             values = (year.year, first.org, party, *cells, f"{row_size / 1e6:.1f}")
-            line = "  ".join(_pad(v, w) for v, w in zip(values, widths, strict=True))
+            line = "  ".join(pad(v, w) for v, w in zip(values, widths, strict=True))
             print(f"{line}  {result or 'そろっている'}")
     print(f"合計 {pdfs} ファイル、{pages} ページ、{size / 1e6:.0f}MB")
     return 0 if complete else 1

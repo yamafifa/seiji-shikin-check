@@ -3,17 +3,19 @@
 import re
 import statistics
 import unicodedata
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from itertools import pairwise
 from pathlib import Path
 
 from PIL import Image
 
-from seiji_shikin import tables
+from seiji_shikin import income, tables
 from seiji_shikin.lines import DITTO, Kind, Line
 from seiji_shikin.ocr import Token, read_images
 from seiji_shikin.pages import LayoutError, render_donation_page, render_table_page
+from seiji_shikin.sorting import require_readable
 from seiji_shikin.tables import DigitRow
 
 
@@ -22,6 +24,7 @@ class Form(StrEnum):
 
     SUMMARY = "2"
     BUSINESS = "3"
+    INCOME = "6"
     DONATION = "7"
     EXPENSE = "13"
 
@@ -98,9 +101,64 @@ class _Layout:
 
 
 def _render(page: PageId, dpi: int) -> Image.Image:
+    # 仕分けで「読む」と確かめたページだけを、文字読み取りに渡す
+    require_readable(page.pdf, page.page, int(page.form))
     if page.form is Form.DONATION:
         return render_donation_page(page.pdf, page.page, dpi)
     return render_table_page(page.pdf, page.page, dpi)
+
+
+def _footer(
+    ink: tables.Marks,
+    left: int,
+    right: int,
+    top: int,
+    bottom: int,
+    lines: Sequence[int] = (),
+    tiers: int = 3,
+) -> list[_Row]:
+    """表の下の枠：この頁の小計・その他（10万円未満）・合計。2段なら、後ろの2つ。"""
+    height = (bottom - top) / tiers
+    ends = []
+    for index in range(tiers):
+        start = round(top + height * index)
+        found = tables.digit_rows(ink, left + 4, right - 3, start, round(start + height), lines)
+        if len(found) > 1:
+            raise LayoutError("表の下の枠に、数字の行が2つ以上ある")
+        ends.append(found[0] if found else None)
+    kinds = (Kind.PAGE_TOTAL, Kind.OTHER, Kind.TOTAL)[-tiers:]
+    rows = [_Row(kind, "", end) for kind, end in zip(kinds, ends, strict=True)]
+    # 3段の様式では、下の2つは最後のページにだけある。片方だけ見つかったら、もう片方は「読めない」
+    return rows if tiers == 2 or ends[1] or ends[2] else rows[:1]
+
+
+def _income_layout(page: PageId) -> tuple[Image.Image, _Layout]:
+    """その他の収入は、数字の大きさが様式で違う。2つの大きさの画像から、多く
+    拾えたほうを使う。使わないほうの同じ行に数字が多くあれば、けたが落ちているので「読めない」。
+    """
+    found = []
+    for dpi in (tables.DPI, 240):
+        image = _render(page, dpi)
+        layout = _table_layout(image, page.form)
+        found.append((sum(len(r.amount.glyphs) for r in layout.rows if r.amount), image, layout))
+    _, image, layout = max(found, key=lambda one: one[0])
+    others = [r.amount for _, _, other in found if other is not layout for r in other.rows]
+    for row in layout.rows:
+        if row.amount and any(
+            abs(other.y - row.amount.y) < layout.pitch / 3
+            and len(other.glyphs) > len(row.amount.glyphs)
+            for other in others
+            if other
+        ):
+            row.complete = False
+    # 下の欄が片方の画像でしか見つからなければ、あることだけを残す
+    kinds = {row.kind for row in layout.rows}
+    layout.rows += [
+        _Row(kind, label, None)
+        for kind, label in zip((Kind.OTHER, Kind.TOTAL), income.FOOTER[1:], strict=True)
+        if kind not in kinds and any(r.kind is kind for _, _, other in found for r in other.rows)
+    ]
+    return image, layout
 
 
 def _donation_layout(image: Image.Image) -> _Layout:
@@ -122,21 +180,9 @@ def _donation_layout(image: Image.Image) -> _Layout:
         date = [other for other in dates if abs(other.y - row.y) < pitch / 3]
         rows.append(_Row(Kind.ROW, "", row, date[0] if len(date) == 1 else None))
 
-    # 表の下の3つの枠：この頁の小計・その他の寄附・合計
-    third = (columns.bottom - columns.body_bottom) / 3
-    ends = []
-    for index in range(3):
-        top = round(columns.body_bottom + third * index)
-        found = tables.digit_rows(
-            ink, columns.name_right + 4, columns.amount_right - 3, top, round(top + third)
-        )
-        if len(found) > 1:
-            raise LayoutError("表の下の枠に、数字の行が2つ以上ある")
-        ends.append(found[0] if found else None)
-    rows.append(_Row(Kind.PAGE_TOTAL, "", ends[0]))
-    # 下の2つは最後のページにだけある。片方だけ見つかったら、もう片方は「読めない」
-    if ends[1] or ends[2]:
-        rows += [_Row(Kind.OTHER, "", ends[1]), _Row(Kind.TOTAL, "", ends[2])]
+    rows += _footer(
+        ink, columns.name_right, columns.amount_right, columns.body_bottom, columns.bottom
+    )
     _mark_incomplete(rows, columns.amount_right)
     return _Layout(
         rows,
@@ -166,6 +212,9 @@ def _table_layout(image: Image.Image, form: Form) -> _Layout:
         widths = [after - before for before, after in pairwise(lines)]
         if len(widths) not in (1, 4) or max(widths) - min(widths) > 0.1 * max(widths):
             raise LayoutError("金額の欄に余分な線がある")
+        commas = False
+        if form is Form.INCOME:
+            commas = income.amount_column(block)[2]  # 知らない表の形なら、ここで止まる
         found = tables.digit_rows(ink, left + 4, right - 3, block.top, block.bottom, lines)
         names: tuple[str, ...] | None = None
         if form is Form.SUMMARY:
@@ -186,8 +235,19 @@ def _table_layout(image: Image.Image, form: Form) -> _Layout:
             for i, row in enumerate(found)
             if not (names and names[i] == "員数")
         ]
-        _mark_incomplete(block_rows, right)
-        rows += block_rows
+        parts = [block_rows]
+        end, tiers = income.footer(ink, block) if form is Form.INCOME else (0, 0)
+        if tiers:
+            # 表の下の欄は、けたの列が欄ごとに少し横にずれているので、ほかの行と比べない
+            footer = _footer(ink, left, right, block.bottom, end, lines, tiers)
+            for row, label in zip(footer, income.FOOTER[-tiers:], strict=False):
+                row.label = label
+                parts.append([row])
+        for part in parts:
+            if form is Form.INCOME and len(widths) == 4:
+                _drop_divider_stains(part, lines)
+            _mark_incomplete(part, right, commas=commas)
+            rows += part
         ranges.append((left / width, right / width))
     if form is Form.BUSINESS and len(rows) >= 2:
         rows[-2].label, rows[-1].label = "この頁の小計", "合計"
@@ -195,9 +255,20 @@ def _table_layout(image: Image.Image, form: Form) -> _Layout:
     return _Layout(rows, pitch, (blocks[0].left / width, ranges[0][0]), ranges)
 
 
-def _mark_incomplete(rows: list[_Row], right: int) -> None:
+def _drop_divider_stains(rows: list[_Row], lines: list[int]) -> None:
+    """けたの区切りの線のにじみは、数字の跡ではない。数字は、線と線のまん中に入る。"""
+    dividers = [
+        before + (after - before) * i / 3 for before, after in pairwise(lines) for i in range(4)
+    ]
+    for row in rows:
+        if row.amount:
+            stains = [x for x in row.amount.stains if min(abs(x - d) for d in dividers) > 12]
+            row.amount = replace(row.amount, stains=tuple(stains))
+
+
+def _mark_incomplete(rows: list[_Row], right: int, *, commas: bool = False) -> None:
     found = [row for row in rows if row.amount]
-    flags = tables.complete_rows([row.amount for row in found if row.amount], right)
+    flags = tables.complete_rows([row.amount for row in found if row.amount], right, commas=commas)
     for row, complete in zip(found, flags, strict=True):
         row.complete = complete
 
@@ -277,18 +348,23 @@ def read_pages(pages: dict[str, PageId], method: Method) -> dict[str, list[Line]
     images: dict[str, Image.Image] = {}
     widths: dict[str, int] = {}
     for key, page in pages.items():
-        needs_text = page.form in (Form.DONATION, Form.BUSINESS) or not method.packed
+        named = (Form.DONATION, Form.BUSINESS, Form.INCOME)
+        needs_text = page.form in named or not method.packed
         try:
-            image = _render(page, tables.DPI)
-            layout = (
-                _donation_layout(image)
-                if page.form is Form.DONATION
-                else _table_layout(image, page.form)
-            )
-            if needs_text:
-                images[f"{key}-text"] = (
-                    image if method.text_dpi == tables.DPI else _render(page, method.text_dpi)
+            if page.form is Form.INCOME:
+                image, layout = _income_layout(page)
+            else:
+                image = _render(page, tables.DPI)
+                layout = (
+                    _donation_layout(image)
+                    if page.form is Form.DONATION
+                    else _table_layout(image, page.form)
                 )
+            if needs_text:
+                text = image if method.text_dpi == tables.DPI else _render(page, method.text_dpi)
+                if page.form is Form.INCOME:
+                    income.hide_notes(text, layout.amount_ranges[0][1])
+                images[f"{key}-text"] = text
         except LayoutError as error:
             results[key] = error
             continue
@@ -299,7 +375,14 @@ def read_pages(pages: dict[str, PageId], method: Method) -> dict[str, list[Line]
             images[f"{key}-digits"] = tables.compose(pairs)
     tokens = read_images(images)
     for key, layout in layouts.items():
-        results[key] = _assemble(layout, key, tokens, widths[key])
+        lines = _assemble(layout, key, tokens, widths[key])
+        if pages[key].form is Form.INCOME:
+            # 摘要には個人の名前があるかもしれない。決まった言葉のほかは、ここで捨てる
+            lines = [
+                Line(*income.classify(line.name), line.amount) if line.kind is Kind.ITEM else line
+                for line in lines
+            ]
+        results[key] = lines
     return {key: results[key] for key in pages}
 
 

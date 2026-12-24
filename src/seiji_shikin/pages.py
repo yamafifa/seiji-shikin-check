@@ -14,6 +14,8 @@ import pypdfium2 as pdfium
 from numpy.typing import NDArray
 from PIL import Image, ImageDraw
 
+from seiji_shikin.sorting import DONATION, WHOLE, NotConfirmedError, require_readable
+
 LOCAL = Path("local")
 DEFAULT_DPI = 150
 
@@ -195,11 +197,32 @@ def render_table_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Ima
     return image
 
 
+def output_path(text: str) -> Path:
+    """画像の書き先。local/ の中の .png だけ。"""
+    path = Path(text)
+    if not path.resolve().is_relative_to(LOCAL.resolve()):
+        raise argparse.ArgumentTypeError("画像は local/ の中にだけ書ける")
+    if path.suffix != ".png":
+        raise argparse.ArgumentTypeError("出力の名前は .png にする")
+    return path
+
+
+def save_image(image: Image.Image, output: Path) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output.with_name(output.name + ".part")
+    temporary.unlink(missing_ok=True)  # 前の残りがリンクなら、その先に書いてしまう
+    try:
+        image.save(temporary, "PNG")
+        temporary.replace(output)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="PDF の1ページを画像にする")
     parser.add_argument("pdf", type=Path)
     parser.add_argument("page", type=int, help="1から数えたページ番号")
-    parser.add_argument("output", type=Path, help="local/ の中の画像ファイル")
+    parser.add_argument("output", type=output_path, help="local/ の中の画像ファイル")
     parser.add_argument("--dpi", type=int, default=DEFAULT_DPI)
     parser.add_argument(
         "--kind",
@@ -209,29 +232,23 @@ def main() -> int:
         "table=集計表 band=右下の番号だけ",
     )
     args = parser.parse_args()
-    if not args.output.resolve().is_relative_to(LOCAL.resolve()):
-        parser.error("画像は local/ の中にだけ書ける")
-    if args.output.suffix != ".png":
-        parser.error("出力の名前は .png にする")
     # 止まったときに、前に作った画像を今回のものと取り違えないようにする
     args.output.unlink(missing_ok=True)
     try:
+        if args.kind == "donation":
+            require_readable(args.pdf, args.page, DONATION)
+        else:
+            require_readable(args.pdf, args.page, *WHOLE)
         if args.kind == "donation":
             image = render_donation_page(args.pdf, args.page, args.dpi)
         elif args.kind == "table":
             image = render_table_page(args.pdf, args.page, args.dpi)
         else:
             image = number_band(render_page(args.pdf, args.page, args.dpi))
-    except (LayoutError, ValueError) as error:
+    except (LayoutError, NotConfirmedError, ValueError) as error:
         print(f"画像を出さずに止めた: {error}", file=sys.stderr)
         return 1
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = args.output.with_name(args.output.name + ".part")
-    try:
-        image.save(temporary, "PNG")
-        temporary.replace(args.output)
-    finally:
-        temporary.unlink(missing_ok=True)
+    save_image(image, args.output)
     return 0
 
 

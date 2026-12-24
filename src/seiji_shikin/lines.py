@@ -5,6 +5,7 @@ from enum import StrEnum
 from pathlib import Path
 
 DITTO = "〃"
+PAGE_TOTAL = "この頁の小計"
 
 
 class Kind(StrEnum):
