@@ -1,0 +1,21 @@
+# 手元だけに置くもの（PDF・ページ画像・OCR の生の出力・モデル）。
+# 個人の名前・住所が載っているため、git に入れない
+/local/
+*.[pP][dD][fF]
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[wW][eE][bB][pP]
+*.[bB][mM][pP]
+*.[jJ][pP]2
+*.[gG][iI][fF]
+*.[oO][nN][nN][xX]
+
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.code-review-graph/
