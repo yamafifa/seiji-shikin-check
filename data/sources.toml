@@ -1,0 +1,99 @@
+# どの年に、総務省のどのページから集めるか。どの名前がどの党のものか。
+# 数は 2026-12-24 に総務省のページで数えたもの。ページの数と違えば「要確認」と出し、一覧を保存しない
+
+[[year]]
+year = "R7"
+reports = "SS20261127"      # 収支報告書（定期公表）
+grants = "SK20260925/TK"    # 政党交付金使途等報告書（定期公表）
+headquarters = 12           # 収支報告書の「政党本部」の数
+funds = 3                   # 収支報告書の「政治資金団体」の数
+report_files = 88           # 収支報告書の PDF の数
+grant_files = 100           # 使途等報告書の PDF の数（本部の分と、党ごとの総括文書。支部の分は除く）
+
+[[year]]
+year = "R6"
+reports = "SS20251128"
+grants = "SK20250926/TK"
+headquarters = 11
+funds = 3
+report_files = 69
+grant_files = 99
+
+[[year]]
+year = "R5"
+reports = "SS20241129"
+grants = "SK20240927/TK"
+headquarters = 11
+funds = 3
+report_files = 62
+grant_files = 86
+
+# names：総務省のページでの書き方。former：前の名前（出し直しを探すときに、似た名前として知らせる）
+[[party]]
+name = "公明党"
+names = ["公明党"]
+
+[[party]]
+name = "国民民主党"
+names = ["国民民主党"]
+
+[[party]]
+name = "参政党"
+names = ["参政党"]
+
+[[party]]
+name = "社会民主党"
+names = ["社会民主党"]
+
+[[party]]
+name = "自由民主党"
+names = ["自由民主党本部", "自由民主党"]
+
+[[party]]
+name = "チームみらい"
+names = ["チームみらい"]
+
+[[party]]
+name = "日本維新の会"
+names = ["日本維新の会"]
+
+[[party]]
+name = "日本保守党"
+names = ["日本保守党"]
+
+[[party]]
+name = "日本共産党"
+names = ["日本共産党中央委員会"]
+
+# 令和5年11月6日に「政治家女子４８党」から、同年3月に「ＮＨＫ党」から名前が変わった
+# 出典：https://www.soumu.go.jp/main_content/000967629.pdf
+[[party]]
+name = "みんなでつくる党"
+names = ["みんなでつくる党"]
+former = ["政治家女子48党", "NHK党"]
+
+[[party]]
+name = "立憲民主党"
+names = ["立憲民主党"]
+
+[[party]]
+name = "れいわ新選組"
+names = ["れいわ新選組"]
+
+[[party]]
+name = "教育無償化を実現する会"
+names = ["教育無償化を実現する会"]
+
+# どの党の政治資金団体か
+# 出典：https://www.soumu.go.jp/main_content/000788845.pdf （政党・政治資金団体一覧、令和8年10月8日現在）
+[[fund]]
+name = "一般財団法人国民政治協会"
+party = "自由民主党"
+
+[[fund]]
+name = "国民改革懇話会"
+party = "国民民主党"
+
+[[fund]]
+name = "未来創造党"
+party = "みんなでつくる党"
