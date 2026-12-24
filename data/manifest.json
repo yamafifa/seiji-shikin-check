@@ -1,58 +1,4034 @@
 {
+  "R5/みんなでつくる党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0700000000055.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "47dd57bf61bf3f92926433d5acfb5b16d4b75c2b303f79c747b4c08a98887ead",
+    "size": 219853,
+    "pages": 3
+  },
+  "R5/みんなでつくる党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0700000000056.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "4056346dcc98dcde3bdbc81e74314d56571cae3428e7c5b1c75167e43ba9c882",
+    "size": 165035,
+    "pages": 2
+  },
+  "R5/みんなでつくる党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0700000000057.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "fb5abce7ab12bfdc8d9a70dfb91798c02456cfa6fbfd2ac986c53e8fc190113b",
+    "size": 256499,
+    "pages": 4
+  },
+  "R5/みんなでつくる党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0700000000058.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "68ec953202efa71b911389305c65312bc88f17f3ac9811f08407c243aebcfc7d",
+    "size": 495530,
+    "pages": 8
+  },
+  "R5/みんなでつくる党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0700000000059.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "6afa4ecde0bcdbe671686b9a9ceb4ef0ee4f2e4d1b742bd108a47450e644ac5d",
+    "size": 351589,
+    "pages": 6
+  },
+  "R5/みんなでつくる党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0799B0000007.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7228d1303e1865a0065feb8fc9dc461540130fce096618844f843dca495b9ae6",
+    "size": 646014,
+    "pages": 3
+  },
+  "R5/みんなでつくる党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000090_0054.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "0750dc4e3199b1f2367e0545e1167b79a56f854a68f58d3bd1d5d611577ed937",
+    "size": 3773525,
+    "pages": 54
+  },
+  "R5/れいわ新選組/使途等報告書_01-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000070.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "18472cd81bbbb6be3e1bf7eeccd2fe4b64129d9f2b41ac5b958ddc3986e51633",
+    "size": 96756,
+    "pages": 2
+  },
+  "R5/れいわ新選組/使途等報告書_02-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000071.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "fb471b5f00052c6c6b0b008156289d57c9bb836515ccf1c07ff17d1a0d317c4d",
+    "size": 74338,
+    "pages": 1
+  },
+  "R5/れいわ新選組/使途等報告書_03-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000072.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "b21ea111fac5147e474b7b196b524620a4831554895febb4cfe1555f1c4a2f6a",
+    "size": 815891,
+    "pages": 9
+  },
+  "R5/れいわ新選組/使途等報告書_04-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000075.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "fa7952875691f4998e7e7e9423a461504ea203e2c1c80819aa92928fb58e7321",
+    "size": 1500803,
+    "pages": 20
+  },
+  "R5/れいわ新選組/使途等報告書_05-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000073.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a1995d42bf886e2a8c6cdc8f9a963f2958ba5a668de3fd8d5ba1432fd2a8041d",
+    "size": 3859702,
+    "pages": 50
+  },
+  "R5/れいわ新選組/使途等報告書_06-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000074.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8221ada85f80a5bb8a0973f903fcb609de607e8f438603b55d0ff4e634bcacaf",
+    "size": 995844,
+    "pages": 13
+  },
+  "R5/れいわ新選組/使途等報告書_07-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000076.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "fade04a0dfe99f7c7e93bf4fb00c29b26d67bc234bd274ad6dc0e2ab84ddb601",
+    "size": 744341,
+    "pages": 8
+  },
+  "R5/れいわ新選組/使途等報告書_08-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0900000000077.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "0eb295446dc387cb4b02af7139f912f8febbbd04dd778ceea90152eec27e8842",
+    "size": 871139,
+    "pages": 10
+  },
+  "R5/れいわ新選組/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0999B0000009.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a448e5c17928c68ed786ea7cc1a7d7249b8c180d7eee921ee731493e0b2087ef",
+    "size": 1750255,
+    "pages": 6
+  },
+  "R5/れいわ新選組/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000110_022701.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "77c9b0a782473144f163a50481cd06c97adf8828808836248f58f5ea16cf886a",
+    "size": 18806798,
+    "pages": 30
+  },
+  "R5/れいわ新選組/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000110_022702.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b587940cf16c0d68989957157e626187787277b5daf02e9260c946d7ea07ca3d",
+    "size": 18806937,
+    "pages": 32
+  },
+  "R5/れいわ新選組/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000110_022703.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "26b15049d14bf68b35a7862645a629a53846224eb3d95a89a56c4368bce3b050",
+    "size": 18807583,
+    "pages": 33
+  },
+  "R5/れいわ新選組/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000110_022704.pdf",
+    "contents": "収入(4)、支出、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "17a19b61224080300238ec23ffa1f7e45db0bfdfbecf745da84c570b8d553c95",
+    "size": 9380944,
+    "pages": 109
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_01-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215001.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "80b56d3217f8290d75013c01d7f41115b08c97654d6c2c4d2b0bd71505c78f32",
+    "size": 8874126,
+    "pages": 112
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_02-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215002.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8c21826032b143138335f51ad4bf5516df15c11173d0f94dc28cccfeadb0987b",
+    "size": 9006746,
+    "pages": 115
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_03-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215003.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "344fc48da16cb2c241729cf13acede8c65285abda12b18ea85083dd6d34e3a97",
+    "size": 8019194,
+    "pages": 103
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_04-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215004.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "25f9b2913cc6a902d55043e7f806667b41a8ca6c9d420bda35ea96829108c29e",
+    "size": 8578347,
+    "pages": 111
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_05-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215005.pdf",
+    "contents": "収入(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8fc530a3f882073799108d6ab05fdcb108d4b80bda79993a0d9b18a52a3fedb6",
+    "size": 8919022,
+    "pages": 114
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_06-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215006.pdf",
+    "contents": "収入(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7d325e578068ad37d086621837421ba71f73456cd466f9fc7e8b186571a54519",
+    "size": 8026004,
+    "pages": 105
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_07-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215007.pdf",
+    "contents": "収入(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "88c250add6adb023a1e28862759ab20e31614e7f5902cc8f58758e7cf7137d91",
+    "size": 8751004,
+    "pages": 111
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_08-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215008.pdf",
+    "contents": "収入(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "24e1bc7b52e45ae03b584753e1acc86c166dde68747704affbe58c335316a6ba",
+    "size": 8020501,
+    "pages": 103
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_09-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215009.pdf",
+    "contents": "収入(9)",
+    "fetched_on": "2026-12-24",
+    "sha256": "10669fd73ca53d35f70b4fbeaf70cb2580357ed0defec31bddd297bc06940ad3",
+    "size": 8666247,
+    "pages": 111
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_10-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215010.pdf",
+    "contents": "収入(10)",
+    "fetched_on": "2026-12-24",
+    "sha256": "323acf8e0f094d6abaf7009894b0b9b7d420fbf9e3571fbae0e5028007f595c2",
+    "size": 8808795,
+    "pages": 112
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_11-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215011.pdf",
+    "contents": "収入(11)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9ff3ddff16fe72c451f9eb9b50f6425be6596dad45a2e63ca89f97f24313d191",
+    "size": 9007016,
+    "pages": 115
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_12-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215012.pdf",
+    "contents": "収入(12)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1dda911aa2a79e45a91f14a88b43bf38555ca939810eec9a2d5422e5ee79b4f6",
+    "size": 9331319,
+    "pages": 120
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_13-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215013.pdf",
+    "contents": "収入(13)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7385fadb512c4e71f96e36c5975f0c928ba63aa14c5a21da2f57023ebf6f1621",
+    "size": 9156153,
+    "pages": 116
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_14-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215014.pdf",
+    "contents": "収入(14)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3c2cd4ddb2ae5268c7248f5a570d4b83e41566617d6bd65e8da17367c6d9fe68",
+    "size": 8951131,
+    "pages": 115
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_15-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215015.pdf",
+    "contents": "収入(15)",
+    "fetched_on": "2026-12-24",
+    "sha256": "84cd042446376e13d164c57cb1bffba45839dd33738958802bf4d99780ffc2e7",
+    "size": 8466352,
+    "pages": 108
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_16-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215016.pdf",
+    "contents": "収入(16)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a22a51b894d84ff6871e1a6d62c5f8fdd9e02f4714f166bab863009d5a5b6cbf",
+    "size": 8680545,
+    "pages": 111
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_17-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215017.pdf",
+    "contents": "収入(17)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a0597cc6a737b0d091be2c63c57870e599d3f65aa411bfa1661bce5994c8132b",
+    "size": 9212652,
+    "pages": 112
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_18-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215018.pdf",
+    "contents": "収入(18)",
+    "fetched_on": "2026-12-24",
+    "sha256": "e8871ed2cb62729ec8a8c01028c3da2f797a6f65972abfb8dc4dcf757f11c8fe",
+    "size": 8774932,
+    "pages": 103
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_19-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215019.pdf",
+    "contents": "収入(19)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1cbab3a0077cb53e59e7bd2b36d32eb74de186632a9d9020179452ea8224a71f",
+    "size": 8906561,
+    "pages": 107
+  },
+  "R5/一般財団法人国民政治協会/収支報告書_20-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215020.pdf",
+    "contents": "収入(20)、支出、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "853d9a94f1c850a79153d77bbf48642fd09a8ec81ce95412f60da193003b4d74",
+    "size": 3516489,
+    "pages": 46
+  },
+  "R5/公明党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0100000000001.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "785d3240f91ea611f5f67b3ec6071bda3eb75848b3cee42d3e66de49cad02f95",
+    "size": 120340,
+    "pages": 2
+  },
+  "R5/公明党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0100000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "5f2455a4ba81cedee3260e6950a31dbab514152d181632eccff47ec875324e64",
+    "size": 100268,
+    "pages": 1
+  },
+  "R5/公明党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0100000000003.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "63bf227b82e9a5924b990aa912ff90d54a096148b777814aabce060996bb6628",
+    "size": 2724884,
+    "pages": 24
+  },
+  "R5/公明党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0100000000004.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "211232e187fcfc52474d64e49f6e707ff63eb0687e95f163d2d20941a5439760",
+    "size": 1227911,
+    "pages": 12
+  },
+  "R5/公明党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0100000000005.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "74d545a6821e01edcedfa8c567f343ea8e0ce3f48c0fd5eedadbd4d93da81f0c",
+    "size": 331989,
+    "pages": 5
+  },
+  "R5/公明党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0199B0000001.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "60bc451927e022ab43a63062feefa3443b7f4a9a4fc6f6a694384cad3abb00af",
+    "size": 174072,
+    "pages": 3
+  },
+  "R5/公明党/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000020_030401.pdf",
+    "contents": "表紙、収支の総括表、収入",
+    "fetched_on": "2026-12-24",
+    "sha256": "e99fba44de298d6a3e3f1f23768c336fe544a58bd929cca8aef5be02417446f7",
+    "size": 28056835,
+    "pages": 32
+  },
+  "R5/公明党/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000020_030402.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "fabb7316fbab79b5c46a94d469948f28fa03ceea678559769bd9c022dd2b9286",
+    "size": 28056696,
+    "pages": 86
+  },
+  "R5/公明党/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000020_030403.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7b20cb79d5b1d816a5d18dab37eb368e59fed59487af259b9fbd6ff8f5b4b0fb",
+    "size": 28056770,
+    "pages": 94
+  },
+  "R5/公明党/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000020_030404.pdf",
+    "contents": "支出(3)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "55f29444f51fd5d0796739e71cc66df511bb909709b9180c667d1ab2ae399f09",
+    "size": 28056448,
+    "pages": 92
+  },
+  "R5/参政党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0300000000013.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "9dd796304717671373adc6079c4f08da218dd57d3338319a5b0533713f888052",
+    "size": 97653,
+    "pages": 2
+  },
+  "R5/参政党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0300000000014.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "769691b436bbfe084daa783bf21dfeb2c63653d57ad85b765f4b052112194dbf",
+    "size": 67102,
+    "pages": 1
+  },
+  "R5/参政党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0300000000015.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "55af0048b3dffc9d3758d5f6d7a84604d6121add31c55ae60f001681a08ffbc3",
+    "size": 180761,
+    "pages": 4
+  },
+  "R5/参政党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0300000000016.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "cd23ccab9c74f13a17a3c9c4d853fe2df72c75f1bb4da4b24e231606a0b1ab12",
+    "size": 72673,
+    "pages": 1
+  },
+  "R5/参政党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0300000000017.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "963f2160f7681066dda708bfffec6234e78da515076298bf98d60994d97d6420",
+    "size": 227404,
+    "pages": 5
+  },
+  "R5/参政党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0399B0000003.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "aec8898688503c7f96780e54d43e5f4d085cf36ff45e304a91cd5473b2d702f9",
+    "size": 1332448,
+    "pages": 3
+  },
+  "R5/参政党/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000040_030901.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "60a0d14cb7f886c6b4f522a3567171f55c36b280d13f7843e6abcfc3461a7d27",
+    "size": 32860049,
+    "pages": 57
+  },
+  "R5/参政党/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000040_030902.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1e1898b7f1fd170c875987da2382d3fe4b7389af92889a0c5c31bb99868c5bd0",
+    "size": 32860275,
+    "pages": 57
+  },
+  "R5/参政党/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000040_030903.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8bc69fcb9d15dbbb23ed406f3836ff13e062b469be1083b484647d852e7fc250",
+    "size": 32860739,
+    "pages": 60
+  },
+  "R5/参政党/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000040_030904.pdf",
+    "contents": "支出、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "403c4bb6f964f64dd682fe1a96259d6e617fd6efc485e5bf6257757c5c2f760f",
+    "size": 32859594,
+    "pages": 135
+  },
+  "R5/国民改革懇話会/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006720_0006.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "748fe2c71a1cb14dbfefa79b5858981def5ce39c69192f079731a66b445abcd7",
+    "size": 172105,
+    "pages": 6
+  },
+  "R5/国民民主党/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0200000000006.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "062e3bbe22437d49a5ab7a2a0c5e2eda9b2b5f5063ee63ddf7f99cec4a85f8ba",
+    "size": 125312,
+    "pages": 2
+  },
+  "R5/国民民主党/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0200000000007.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "2635b712e4ceb93844e7c85f5ec43e799c24dd9a1dcc19e664bf4fefa27eed1d",
+    "size": 130380,
+    "pages": 1
+  },
+  "R5/国民民主党/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0200000000008.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "484ef271be24a295e5253dd12eaf278cafb06a6670347e1136eb871af5c53d6e",
+    "size": 3752340,
+    "pages": 27
+  },
+  "R5/国民民主党/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0200000000009.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "5e44ff3954c23ae5e39ca553aac83541a4cf936d058af65f2dafdef21fecc9d7",
+    "size": 1818022,
+    "pages": 15
+  },
+  "R5/国民民主党/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0200000000010.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "3c92725ab5c99c069cfb893e7817c54a0ba45d96cab2f459ce7c2ec6293a0624",
+    "size": 3439879,
+    "pages": 30
+  },
+  "R5/国民民主党/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0200000000011.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "a7aa14d2d43cc5465085844619c4ddb89e1d6411df2657e3f2977a8bb16409ca",
+    "size": 3335974,
+    "pages": 25
+  },
+  "R5/国民民主党/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0300000000012.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "e4da6c9cf20331c905da358a6c90410f1a1837dd35f418b59b28a51bb0f1f7df",
+    "size": 206645,
+    "pages": 4
+  },
+  "R5/国民民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0299B0000002.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a6485d435027590db60d6312bef15c4faf3b7677b2bc29b48cda3ab789e5f43e",
+    "size": 1480713,
+    "pages": 3
+  },
+  "R5/国民民主党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000030_0145.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "ebd9ea449426443dcdba064f1a995b81fa0acbe864fd2305c834da919fc5f8d8",
+    "size": 13213414,
+    "pages": 145
+  },
+  "R5/教育無償化を実現する会/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000010_0012.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "17c3c43a72fb90658b14fc03e5456ae4a8aa7b6461afa1dd495fec9d2faa86bd",
+    "size": 758183,
+    "pages": 12
+  },
+  "R5/日本共産党中央委員会/収支報告書_01-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071601.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4f9f31bcc0b4532fdfca2ae1ec5a3e5cccf5096ebfcdca6808e9bed4c5f9a037",
+    "size": 71963126,
+    "pages": 72
+  },
+  "R5/日本共産党中央委員会/収支報告書_02-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071602.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9ab79a22998258ba8596e29553a51a6040648ddc1936f0196791b3b8ec31122d",
+    "size": 71963309,
+    "pages": 72
+  },
+  "R5/日本共産党中央委員会/収支報告書_03-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071603.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "5db71a41b17e6da887b4036c24d59a4b019cb692eb9843cd716b25a6e1584dcd",
+    "size": 71963842,
+    "pages": 72
+  },
+  "R5/日本共産党中央委員会/収支報告書_04-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071604.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6ccb006e9d3fcb38a5e9ed07ba20c86d6902d277fe4299c21c06b071c8fb23ab",
+    "size": 71963268,
+    "pages": 69
+  },
+  "R5/日本共産党中央委員会/収支報告書_05-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071605.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "e674a8413fba4434dd49dcdf19355ab6f3cdfa1339d46c707a45f434bfc9091d",
+    "size": 71963640,
+    "pages": 110
+  },
+  "R5/日本共産党中央委員会/収支報告書_06-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071606.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4201c6d8ac32b7d556608df22281d8f7e93e757a7c92f9a0ef8f655ae4e71225",
+    "size": 71963084,
+    "pages": 108
+  },
+  "R5/日本共産党中央委員会/収支報告書_07-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071607.pdf",
+    "contents": "支出(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "56e56a772ef437195db7ca5294731daf67f4c0c0cf3a40f07e5f955317c248ea",
+    "size": 71963016,
+    "pages": 104
+  },
+  "R5/日本共産党中央委員会/収支報告書_08-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000080_071608.pdf",
+    "contents": "支出(4)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "edbd6cfef6cc100e670db9da6f0f6a2a091126d2f0e88ea819a6595fa8a22df0",
+    "size": 71962701,
+    "pages": 109
+  },
+  "R5/日本維新の会/使途等報告書_01-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000047.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "ef861ef816c4b84e298ebdea1b87b826d3483610458b063107397420fa26fea3",
+    "size": 105710,
+    "pages": 2
+  },
+  "R5/日本維新の会/使途等報告書_02-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000048.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "a05bf50d132f180ac21a1c2d39ca8fe0738d822d002220c154e21e7585ccb7c8",
+    "size": 72107,
+    "pages": 1
+  },
+  "R5/日本維新の会/使途等報告書_03-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000049.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "52a2cc775186b1d8809206c2dabe5702a0413cd0efd1715604f09a6874991c32",
+    "size": 5109154,
+    "pages": 37
+  },
+  "R5/日本維新の会/使途等報告書_04-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000050.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "18d992dedbdd4f8f870780b782a13f1267a9766b4da54b065eb73781e4168700",
+    "size": 1270019,
+    "pages": 13
+  },
+  "R5/日本維新の会/使途等報告書_05-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000051.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "51c5b6a744f911f039b471be3c0dc13d93a3c485ef4cd0b1deca32e691953dd8",
+    "size": 2491137,
+    "pages": 29
+  },
+  "R5/日本維新の会/使途等報告書_06-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000052.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "bbe75e45f6e4566fd2f3d8757e17805fcb71da223577a090aee5726bc54cf0df",
+    "size": 4449070,
+    "pages": 50
+  },
+  "R5/日本維新の会/使途等報告書_07-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000053.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ca850e0cf51405d3436ca84e03fb27d84096123f683a648658c082fbf50113ec",
+    "size": 448449,
+    "pages": 6
+  },
+  "R5/日本維新の会/使途等報告書_08-08.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0600000000054.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "4171a1cd28fa6f2914308bb40ca4f603de0145e321bba725b35fd2858e072c89",
+    "size": 186551,
+    "pages": 4
+  },
+  "R5/日本維新の会/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0699B0000006.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "fa6f6209ab65676cd69dac7f49d01cf514ecab9188b07e6d8eee38db43f1cd27",
+    "size": 2943488,
+    "pages": 7
+  },
+  "R5/日本維新の会/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000070_0146.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "1ed10df6fbe3b4f62fc533201e2cb7a4c93559aa7b8dc40d42cc2a14470fc4ef",
+    "size": 16797982,
+    "pages": 146
+  },
+  "R5/未来創造党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006740_0005.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "c0b2527486f0cb21f3d858a67199d8d4361d8304ff2c57479938ee6df27a8514",
+    "size": 326016,
+    "pages": 5
+  },
+  "R5/社会民主党/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0400000000018.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "3fb8bff953519c1fb8b82cde4b3158f2b530a29158584efc72800e9fc21c0394",
+    "size": 128052,
+    "pages": 2
+  },
+  "R5/社会民主党/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0400000000019.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "f958272b2141d0e5a549266fbebd1dd66925d023d6d05a821619b9434311bbf4",
+    "size": 80173,
+    "pages": 1
+  },
+  "R5/社会民主党/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0400000000020.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "1a22714dbeb8eeb320a5ca063c9d793a08aad37e01906fff50035f40102e7633",
+    "size": 1982796,
+    "pages": 17
+  },
+  "R5/社会民主党/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0400000000021.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "edfcbaa71d500e6f4370d79cdeb9af1945155417ab287c42058d6b1f196bd1fe",
+    "size": 179667,
+    "pages": 2
+  },
+  "R5/社会民主党/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0400000000022.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "b50129e47b4121ba1b26c7025a9005bca16f067b65a64e81ec9fc501fb3b38b5",
+    "size": 358771,
+    "pages": 4
+  },
+  "R5/社会民主党/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0400000000023.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "0f38afd36d8353955e1a7ecc42db3bb201e840b0911b824bf505916569669165",
+    "size": 1760206,
+    "pages": 20
+  },
+  "R5/社会民主党/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0400000000024.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "08d73fe191a8a7f2d29db99540b737ccb8343f1ec8b0f34bcae0a661fc38e6b1",
+    "size": 189312,
+    "pages": 4
+  },
+  "R5/社会民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0499B0000004.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1a29e4cf93c345b10e60277bd57bc6ae6c28574f31869ef78aef7f8ebbf2dcd3",
+    "size": 303129,
+    "pages": 5
+  },
+  "R5/社会民主党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000050_0146.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "af26ded51bad2cad79f54712e460dfb82d5b253d5be632cdb9c45ec22c07f07a",
+    "size": 13802246,
+    "pages": 146
+  },
+  "R5/立憲民主党/使途等報告書_01-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000060.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "2efd6fb296293047f21dc75713c68631936c8f80367dcc33fe8a86c8fc5fc6e3",
+    "size": 123313,
+    "pages": 2
+  },
+  "R5/立憲民主党/使途等報告書_02-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000061.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "9cd6a845589cf69d94122010d646b36a7c8ac3a374bff1c5b5a239d335c7fbe8",
+    "size": 93775,
+    "pages": 1
+  },
+  "R5/立憲民主党/使途等報告書_03-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000062.pdf",
+    "contents": "その4支部政党交付金(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ab505a99f80158a38d9ba425416bd04575d4658929a3822bf752218c775daf82",
+    "size": 6211538,
+    "pages": 50
+  },
+  "R5/立憲民主党/使途等報告書_04-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000063.pdf",
+    "contents": "その4支部政党交付金(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "93e932144892fb769a8aee6f7d5547b3d9c5a048d8c6a086fc0a1a27ae0a4480",
+    "size": 3441705,
+    "pages": 29
+  },
+  "R5/立憲民主党/使途等報告書_05-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000064.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "dd423977d55d9b690701155afd3614a4ddd131734ea6a767cd0ef42e64026df0",
+    "size": 4293604,
+    "pages": 43
+  },
+  "R5/立憲民主党/使途等報告書_06-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000065.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a594635358132da236dcb99750f66341d1944117ca761cd383b875b9606e2a94",
+    "size": 5114102,
+    "pages": 50
+  },
+  "R5/立憲民主党/使途等報告書_07-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000066.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4ee99887a16da60e18ece32bc68c289bb4d068e95c928e36c3d75d992fcaafa2",
+    "size": 3769394,
+    "pages": 37
+  },
+  "R5/立憲民主党/使途等報告書_08-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000067.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a8a43c3368df331771f5f3442a6be4258471f5c921d6027ebc821c281edf74e3",
+    "size": 4453565,
+    "pages": 50
+  },
+  "R5/立憲民主党/使途等報告書_09-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000068.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1e05f3823f4bfc46e59ba35e6adb0e31062f79f7a5c2e21eda1aeb9ce8f700f8",
+    "size": 4327053,
+    "pages": 50
+  },
+  "R5/立憲民主党/使途等報告書_10-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0800000000069.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "5c7aa932f6e6f7cde1ad54cf336fcdf1c7a094dcad09d3a5234f9468b3c38019",
+    "size": 237562,
+    "pages": 4
+  },
+  "R5/立憲民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0899B0000008.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "dcff96bdc055ba07bf46c11a90ee00d6dcd63c0411e6087704220ec4bbecd68c",
+    "size": 370780,
+    "pages": 7
+  },
+  "R5/立憲民主党/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000100_037201.pdf",
+    "contents": "表紙、収支の総括表、収入",
+    "fetched_on": "2026-12-24",
+    "sha256": "417a128cf34b9a78208a02e26db0e2b8b8fe9aa43783838cf3fefd38d2121f8b",
+    "size": 42897134,
+    "pages": 40
+  },
+  "R5/立憲民主党/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000100_037202.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6848f6e2d93ffcc5ae9f3e46298a8ad6a75b623c1d0b01e7cab621acfcdb48ec",
+    "size": 42897336,
+    "pages": 124
+  },
+  "R5/立憲民主党/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000100_037203.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "75cb225a4d0438aee56d776d843a53967edbe66804c84f5a9de0a29469eb368d",
+    "size": 42897428,
+    "pages": 117
+  },
+  "R5/立憲民主党/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000100_037204.pdf",
+    "contents": "支出(3)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "6d5fabd2be18b549e2c1c9730643c7cfa11f75ee950ebb090b54c31356ee93ce",
+    "size": 42896751,
+    "pages": 91
+  },
+  "R5/自由民主党/使途等報告書_01-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000025.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "717227ae56da2155d1f3e63c851c8ae6d125815f63760e6fb928851c0d38de42",
+    "size": 144074,
+    "pages": 3
+  },
+  "R5/自由民主党/使途等報告書_02-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000026.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "c1f06bf8a057e43f681b3eb4fea4d1a1ca6449efb44b657b1d257057118af566",
+    "size": 85473,
+    "pages": 1
+  },
+  "R5/自由民主党/使途等報告書_03-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000027.pdf",
+    "contents": "その4支部政党交付金(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "5e02a178239331df27637ea5bc625a53e3fd6138db18cb16ffee52f59b22719c",
+    "size": 5747480,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_04-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000028.pdf",
+    "contents": "その4支部政党交付金(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ef467d2746295f1b9c45f1e13868952ceb033567c5379b012aeb1c6d77681ea6",
+    "size": 5829623,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_05-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000029.pdf",
+    "contents": "その4支部政党交付金(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "867c7a544873b3c88de2dc6b457620a23edc9c995a9a54f6086e30e43990ca7f",
+    "size": 5876356,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_06-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000030.pdf",
+    "contents": "その4支部政党交付金(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "751632acba0abb7d115fd91329a8fb1f6b25c916052d427b89f10bc293e9dfd0",
+    "size": 3919425,
+    "pages": 34
+  },
+  "R5/自由民主党/使途等報告書_07-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000031.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "77e1fe23622ed800025e82afc55c374553ee540d426e274361dc2445c748db50",
+    "size": 2532008,
+    "pages": 27
+  },
+  "R5/自由民主党/使途等報告書_08-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000032.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "689775490dbe4a3edad6cba342870c026c50e10f23414cec0fa80a72508cb698",
+    "size": 5037602,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_09-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000033.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "36214eb31a20d22f52f9fd1ecd58e7c7d17a8deb603273142809451ae2c547f1",
+    "size": 5078298,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_10-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000034.pdf",
+    "contents": "その4政治活動費(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "eaa0ff0761b73bd40d1a52e74e25e83fae04ee1c1dffa2bbac1352231bccc39f",
+    "size": 4735978,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_11-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000035.pdf",
+    "contents": "その4政治活動費(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a03618e7af9577a40ac26c23545af2839a2e43262a39d2af5189b533bcef1979",
+    "size": 73943,
+    "pages": 1
+  },
+  "R5/自由民主党/使途等報告書_12-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000036.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "60c4081488260ee4b7c53f1b73c3905646233fe53f7b2bceb1b3976b898a1961",
+    "size": 3151104,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_13-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000037.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8626f28b0900d42eaf10c90e1db68277640a92dbc40db033135791c81e987a06",
+    "size": 3235564,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_14-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000038.pdf",
+    "contents": "その5支部政党交付金の内訳(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7c8bce3b5dc4f28c8721d7be9c94f849ab7aa9a572863a005f2390d17aaa16d2",
+    "size": 3168357,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_15-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000039.pdf",
+    "contents": "その5支部政党交付金の内訳(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b110577b9553103930fda1d5eb5d6efacec9017760e9bfff5be63c8559d3c404",
+    "size": 3220442,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_16-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000040.pdf",
+    "contents": "その5支部政党交付金の内訳(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "82428fedb885395a7838adac0e07bfa54133caa33b6eac765bdce6d9ffdd455f",
+    "size": 3158829,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_17-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000041.pdf",
+    "contents": "その5支部政党交付金の内訳(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f388118de52c78fe0434d30df59736ac3b2ebf9a1452f182a4bb28eed4b2b2c9",
+    "size": 3215747,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_18-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000042.pdf",
+    "contents": "その5支部政党交付金の内訳(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8803a22953c366c10fe2aaf4c160c1644432ceec32adbe705616138041f24c4e",
+    "size": 3149833,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_19-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000043.pdf",
+    "contents": "その5支部政党交付金の内訳(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8a7f94ae2285a7f6a7d0b305a8c06dbacd6c372b631d3d9fd525ff2d88e57d7a",
+    "size": 3217362,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_20-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000044.pdf",
+    "contents": "その5支部政党交付金の内訳(9)",
+    "fetched_on": "2026-12-24",
+    "sha256": "36c7c05c7741538f86be7d09ed4e1387f008ea540189c95b775385b260317aa4",
+    "size": 3116536,
+    "pages": 50
+  },
+  "R5/自由民主党/使途等報告書_21-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000045.pdf",
+    "contents": "その5支部政党交付金の内訳(10)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2828978bf8b181e0f645d1a6862dc8006ee76c95b3ec04ee86ba92689f70590f",
+    "size": 2191095,
+    "pages": 34
+  },
+  "R5/自由民主党/使途等報告書_22-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0500000000046.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "7ed97ff83e38616080488193ba192a65c883cb88ac6aa39464f814fd29cf7361",
+    "size": 210662,
+    "pages": 4
+  },
+  "R5/自由民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20240927/TK/0599B0000005.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4ffd173cd227c38796b100b717ba58996e8f4d54f545321542c92cbfb2104b6e",
+    "size": 618937,
+    "pages": 6
+  },
+  "R5/自由民主党本部/収支報告書_01-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112901.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6db1058e069bf8bcbe4b9b192733e8020b0bcfc23aa80be1b4f9a88a547cb5df",
+    "size": 105058747,
+    "pages": 100
+  },
+  "R5/自由民主党本部/収支報告書_02-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112902.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "c2231a32fe45b63584fc469b547db6490dd1c1d34e27b35e73dc8afed1124075",
+    "size": 105058830,
+    "pages": 100
+  },
+  "R5/自由民主党本部/収支報告書_03-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112903.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3d9dfda2204014162f4103f28cae0b68b493b4e627210cc4b5aa6d9ea5c9fa7d",
+    "size": 105058917,
+    "pages": 100
+  },
+  "R5/自由民主党本部/収支報告書_04-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112904.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "af8f50e5ad30d1ba3620f0875e222ee7a56722635a14d72dbc057afb73e9e5da",
+    "size": 3379606,
+    "pages": 95
+  },
+  "R5/自由民主党本部/収支報告書_05-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112905.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "dadb93c4758fde071fe7bd4663e247cbecf2152cb671d61028a97c7b0ef305eb",
+    "size": 105058925,
+    "pages": 98
+  },
+  "R5/自由民主党本部/収支報告書_06-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112906.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "daa498723fc9fd9a177080b4da9df50b03b5a6247a413de07073d44a1fe9bb47",
+    "size": 105059008,
+    "pages": 100
+  },
+  "R5/自由民主党本部/収支報告書_07-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112907.pdf",
+    "contents": "支出(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "5de569d016e99a2562ce21c4fda1fc6595b34b7bfd8a587ea3f4280a1367fea3",
+    "size": 105059629,
+    "pages": 100
+  },
+  "R5/自由民主党本部/収支報告書_08-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112908.pdf",
+    "contents": "支出(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4e12facae2fd6f7b25ae897df951bb4af12a75aa18fd6b9b418b69d4c232696f",
+    "size": 105059603,
+    "pages": 100
+  },
+  "R5/自由民主党本部/収支報告書_09-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112909.pdf",
+    "contents": "支出(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9158dbcd0313cc7e8af1d482bd59b80fc157575c562e47e790ebdffbc325363a",
+    "size": 105059596,
+    "pages": 100
+  },
+  "R5/自由民主党本部/収支報告書_10-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112910.pdf",
+    "contents": "支出(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "e5be338bf04a764fc3fc8bdce7316f3e8d9bbb7991cdcb98b425e95eb0162e9e",
+    "size": 105059435,
+    "pages": 118
+  },
+  "R5/自由民主党本部/収支報告書_11-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/000060_112911.pdf",
+    "contents": "支出(7)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "1a9388532f1b35ad42fca5c31a9e02fd1a48eeaceda25f385a893888a1e9da87",
+    "size": 105058616,
+    "pages": 119
+  },
+  "R6/みんなでつくる党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/090000000064.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "5aa9b4a61be8314f83be9e4e3ec12803b331ced3f5c8d9d7ffce8adc4cbac051",
+    "size": 66580,
+    "pages": 3
+  },
+  "R6/みんなでつくる党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/090000000065.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "dad6c12d690ce9b7b21ad684fb006739d5d43612570504072a9a8bb242351c73",
+    "size": 59701,
+    "pages": 2
+  },
+  "R6/みんなでつくる党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/090000000066.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "4d76843d860c21f6a13727f5675ec5e5da507df4f646649836ba5048e00e3e47",
+    "size": 111970,
+    "pages": 4
+  },
+  "R6/みんなでつくる党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/090000000067.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "427b8af7c2008542efa2e0f07e48bf06cbe5cf0ec00dbd7cc3a38512e654e769",
+    "size": 325461,
+    "pages": 12
+  },
+  "R6/みんなでつくる党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/090000000068.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "5edbcb8d38b92dc07e773c61ee309914a744bbcb467647be08cf1f77181631b1",
+    "size": 167810,
+    "pages": 7
+  },
+  "R6/みんなでつくる党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0999B0000009.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "76d41f822046b91ba25dc89dfb7ae4534c9ef52b06c567fae2edf86d4b3e2677",
+    "size": 657254,
+    "pages": 6
+  },
+  "R6/みんなでつくる党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000090_0041.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "9687eeeb5793e76cf66dac19937dd8aef4002048e15bc3f09649ecd803636680",
+    "size": 3456034,
+    "pages": 51
+  },
+  "R6/れいわ新選組/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/110000000082.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "f024efc7b0ae6115c324b5595961aec83852fce9df2171536c2a967f8e73ffac",
+    "size": 45176,
+    "pages": 2
+  },
+  "R6/れいわ新選組/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/110000000083.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "2abb37e52764ab44d5f3d5b36e49d3520968a46959f51827f330d22f50820d1e",
+    "size": 56366,
+    "pages": 1
+  },
+  "R6/れいわ新選組/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/110000000084.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "58b246efeddfa92a86fc438597ba1dcbf345ec47ac5e758826b10fbd9045ff27",
+    "size": 904652,
+    "pages": 10
+  },
+  "R6/れいわ新選組/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/110000000085.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "01eb86285b8a70ce046599effe12fb50134d48754004466871e106000b6764a8",
+    "size": 4210836,
+    "pages": 49
+  },
+  "R6/れいわ新選組/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/110000000086.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "0d85c0776b06a10684fad5a9b2b9fbf7b6d1b24471b5fa9787dc5a36e5714103",
+    "size": 3126777,
+    "pages": 36
+  },
+  "R6/れいわ新選組/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/110000000087.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "bb2e9ea0611eb908a41d184e64f8caf97dfc04fdbbca45dc814d49248b259ebd",
+    "size": 834353,
+    "pages": 10
+  },
+  "R6/れいわ新選組/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/110000000088.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "5f05bac1deadcac26f10cf1e6cc421639c384a38b9dd35fd0a6300dff21c0ad4",
+    "size": 1662058,
+    "pages": 39
+  },
+  "R6/れいわ新選組/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/1199B0000011.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "00c2af6a5b96b8ff0d1f20faf9a0efd23ea646ff99ba1fa1a958d863dc4c8e14",
+    "size": 334021,
+    "pages": 3
+  },
+  "R6/れいわ新選組/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000110_031601.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a80c2d8f1b9704637bdb54160eeb68a013345b2b94145ae18adbd6ae98118cc5",
+    "size": 5205117,
+    "pages": 105
+  },
+  "R6/れいわ新選組/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000110_031602.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f4e51338a0978feaf325f922fba052a23761aa166df17be84524d50a5121064f",
+    "size": 4319044,
+    "pages": 87
+  },
+  "R6/れいわ新選組/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000110_031603.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "63b4e07ab7cf8ab295ec72b8c9d6159325cfad6908a65996780ecb3e8b1d42bb",
+    "size": 2529504,
+    "pages": 48
+  },
+  "R6/れいわ新選組/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000110_031604.pdf",
+    "contents": "支出、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "6b1fcbea19dd51d17229e1c9a72b5c785ec383bfc9b983a4452e3f0c7be3b7cf",
+    "size": 4021383,
+    "pages": 76
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_01-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209601.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "dce6a0fdfc6d444dcaef9ca4dbeb7d35b60cf7c9fdd7d45f46276cded4830ae1",
+    "size": 5687535,
+    "pages": 100
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_02-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209602.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8b13d584417512356e25da3a7f3dc2a81d68bcabb98ff0aa07fee371ef1aff81",
+    "size": 5741981,
+    "pages": 102
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_03-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209603.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6b614137c25bcd4eb2859ed64db5cf2c1864fb62d40b62dcb189c99996a85449",
+    "size": 6178136,
+    "pages": 113
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_04-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209604.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7c90b03a87fb2d7ac0b76fb32d4f78490050468011da324c8747d70909a0ca94",
+    "size": 5430659,
+    "pages": 101
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_05-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209605.pdf",
+    "contents": "収入(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2598bc004e002c2e13ea8a8b6628955cd30e682e5d0946421f08a27cbf5bec1c",
+    "size": 4939850,
+    "pages": 91
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_06-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209606.pdf",
+    "contents": "収入(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3598f6d5e321f8444a0d67e7a3953370c1abe95b56195d12a2dc2d1ab8171003",
+    "size": 6302937,
+    "pages": 116
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_07-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209607.pdf",
+    "contents": "収入(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7a88ab1b003c094927139efdc463bac87adbb89d9a25a8566dcedfe49a54abc7",
+    "size": 5897112,
+    "pages": 106
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_08-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209608.pdf",
+    "contents": "収入(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f2ac10e82aeca2238ebd697890c0ef2874dbb29d3c6348d7c4d4576d1834611c",
+    "size": 6016887,
+    "pages": 110
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_09-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209609.pdf",
+    "contents": "収入(9)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d01e0c2e07c84f54558ee22dc258b553c79ed4c331c034c4993998db93a739ee",
+    "size": 4993423,
+    "pages": 96
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_10-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209610.pdf",
+    "contents": "収入(10)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7f1c7db7790e35a94f3f9b95d5d5586c8f806675c0138e6929119142ab6b0013",
+    "size": 4232657,
+    "pages": 95
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_11-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209611.pdf",
+    "contents": "収入(11)",
+    "fetched_on": "2026-12-24",
+    "sha256": "482bed56d0086d746727b987bf216b63140e5dfdfb81916ad55a17adf2357a4b",
+    "size": 4700609,
+    "pages": 106
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_12-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209612.pdf",
+    "contents": "収入(12)",
+    "fetched_on": "2026-12-24",
+    "sha256": "79ec31e98b3c0c2e409ea2ff7ef5192bf19f05472b13680ccb76917c235dbe2f",
+    "size": 3821727,
+    "pages": 88
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_13-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209613.pdf",
+    "contents": "収入(13)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ec30e45c81e6a08056893677a5a3e6bae7ec0bf7e6ba00adba8e3ae0341aea64",
+    "size": 4795984,
+    "pages": 110
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_14-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209614.pdf",
+    "contents": "収入(14)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2c3fef4dbd641b191aa69768346aa67356fb55b4b870dd410d02ceae0dbbe408",
+    "size": 5024887,
+    "pages": 114
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_15-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209615.pdf",
+    "contents": "収入(15)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4876a6755a51ba8fe56dfc9b0f5674f4d36d355eef1adcf8f6735d6b8a7aa1da",
+    "size": 4431981,
+    "pages": 101
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_16-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209616.pdf",
+    "contents": "収入(16)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ed3ffe8be3872ee9152387a4078ffca51498383693222f4ada9d4c4bcd823b94",
+    "size": 5200236,
+    "pages": 119
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_17-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209617.pdf",
+    "contents": "収入(17)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d5d9e19453568126570680fc0eb97bcc7e3b4c9172a794e7d50799895d01fbd8",
+    "size": 3797572,
+    "pages": 87
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_18-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209618.pdf",
+    "contents": "収入(18)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9a55b8d3a4522b28dc5f53884def09dad6cdb0b45a19d0b0831d24753487b608",
+    "size": 4710813,
+    "pages": 99
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_19-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209619.pdf",
+    "contents": "収入(19)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d1228e24256c9f66215e35c74af305bd5b13f7697e7478ab3027aebd291caea5",
+    "size": 5498619,
+    "pages": 114
+  },
+  "R6/一般財団法人国民政治協会/収支報告書_20-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006710_209620.pdf",
+    "contents": "収入(20)、支出、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "66dabd225d59043c3eafdb785ffee12e66488a927b80249454fb5f0e5a6d7b78",
+    "size": 5784988,
+    "pages": 128
+  },
+  "R6/公明党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/020000000008.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "4ea208dff87019ac9e7594ca92379aefecf7a58369bf4d6ee861c5e55854cebc",
+    "size": 67017,
+    "pages": 2
+  },
+  "R6/公明党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/020000000010.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "3d2ade75f23532eb09c366db0aea675978869eab1374c14554ab1b424db1ab54",
+    "size": 47338,
+    "pages": 1
+  },
+  "R6/公明党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/020000000011.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "14740e634931c6d09d346e2b324b805538c0f24c995fd2343cec70867004b038",
+    "size": 871155,
+    "pages": 25
+  },
+  "R6/公明党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/020000000009.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "a1d4a5c6c22b6e8c137f6c760a50f1c60d92f4857c30de0919069ebec6e8162b",
+    "size": 460050,
+    "pages": 15
+  },
+  "R6/公明党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/020000000012.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "ee84c27933809fdeda11a066110efe8c8bb67871d441665a352dfb3c6d30a46a",
+    "size": 146606,
+    "pages": 5
+  },
+  "R6/公明党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0299B0000002.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cef11551564a67ffa339a252688745d19b398a9f5ec195485a06fc63a0d01ca1",
+    "size": 63373,
+    "pages": 3
+  },
+  "R6/公明党/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000010_030701.pdf",
+    "contents": "表紙、収支の総括表、収入",
+    "fetched_on": "2026-12-24",
+    "sha256": "dec6865ea76e36c5a8f9799d8e46dee1264e78c68acce5d0b0287c32cde23c17",
+    "size": 1304982,
+    "pages": 32
+  },
+  "R6/公明党/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000010_030702.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d2affda65e23ad84e9df818a270cd84129a96dcd4444ca5cfe9287f8fcc58ac7",
+    "size": 4534948,
+    "pages": 92
+  },
+  "R6/公明党/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000010_030703.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8efa9dd4bf655450cd6afb3b7ad0c12abe8c7428940799977307708cd2809768",
+    "size": 5196566,
+    "pages": 96
+  },
+  "R6/公明党/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000010_030704.pdf",
+    "contents": "支出(3)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "aa887dd42936b9d72f7a01092a6843812dc1b83e60b115bae312312a25d44914",
+    "size": 4702870,
+    "pages": 87
+  },
+  "R6/参政党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/040000000020.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "6710c625110f5e303ef0dc7a53f7fa8ee5a3617baf78ee82ce57803f2f1006be",
+    "size": 36569,
+    "pages": 2
+  },
+  "R6/参政党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/040000000021.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "fc256f18b3a84065ea8b3ca1bb5d64646b68ba92916b727b3c16e3189c45bcb5",
+    "size": 24438,
+    "pages": 1
+  },
+  "R6/参政党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/040000000022.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "8e1aed7f11229b0a75218c2fc138fd71f08da2610b770036abe6b91c502709ed",
+    "size": 73213,
+    "pages": 3
+  },
+  "R6/参政党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/040000000023.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "c1d9d75feec191b0f2d331d38c946ff353dc91e2192925ac6821125b2afe7b89",
+    "size": 56029,
+    "pages": 3
+  },
+  "R6/参政党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/040000000024.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "fde020a9f176219cfa5b32ad12117758721bb0d2eb498447b3cc430f930f617c",
+    "size": 89525,
+    "pages": 5
+  },
+  "R6/参政党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0499B0000004.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a469fa5bbec42c2c993daf33893c01d7c73b23f1343f0dfba972bdb8f12de22b",
+    "size": 304674,
+    "pages": 3
+  },
+  "R6/参政党/収支報告書_01-06.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000030_055901.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9788d93e606129fd92478de298b2d235680a0ad3f3c162d7a9581fde77f1a36c",
+    "size": 3954808,
+    "pages": 98
+  },
+  "R6/参政党/収支報告書_02-06.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000030_055902.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f4ba8fa2d0e2e83e772822e44f936c31616a7313e2357c0d7e81ed8a03358149",
+    "size": 3461450,
+    "pages": 93
+  },
+  "R6/参政党/収支報告書_03-06.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000030_055903.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "11769f1900a662a0d3da1a1e797e1f85a6426412d251dde5968af7787f858f43",
+    "size": 3676089,
+    "pages": 92
+  },
+  "R6/参政党/収支報告書_04-06.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000030_055904.pdf",
+    "contents": "収入(4)、支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "133554a9cd0bb09dc8a52303bcffdf8bfeb2810a8a467d3871f9b444ff3fbb49",
+    "size": 4796263,
+    "pages": 95
+  },
+  "R6/参政党/収支報告書_05-06.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000030_055905.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0d339536fa7eefb06b5894044785014d76babf0d18b30a23353482762faf3e9b",
+    "size": 4237900,
+    "pages": 99
+  },
+  "R6/参政党/収支報告書_06-06.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000030_055906.pdf",
+    "contents": "支出(3)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "fa07dabdc620073477574a9d9f731d62968a9a9eab6b962d6658469323d88467",
+    "size": 4348244,
+    "pages": 82
+  },
+  "R6/国民改革懇話会/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006720_0006.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "799cb59bb38aab99d0d614cde07a2dade92d5ae8e9a74919a80a014141d20ba9",
+    "size": 97234,
+    "pages": 6
+  },
+  "R6/国民民主党/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/030000000013.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "7245ab1406e4bd44c174e69dcc0f82ced5e0b2d8d9c79caf6508cc9f0f0390ed",
+    "size": 37247,
+    "pages": 2
+  },
+  "R6/国民民主党/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/030000000014.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "0ce63fdf7d4ed1679af11b4d2cc756457327870e788c79559a667af4ea356d58",
+    "size": 22677,
+    "pages": 1
+  },
+  "R6/国民民主党/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/030000000015.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "aa2f8fae58ca4c86485b513c2fe7ae42b38d51a204ee294fcb9a351c7276508b",
+    "size": 1401218,
+    "pages": 43
+  },
+  "R6/国民民主党/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/030000000016.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "9a9b03cc70b3d2f5adb8ecdf86e20bc5e5797d3ab97aab12187c20e245b71d2b",
+    "size": 321497,
+    "pages": 16
+  },
+  "R6/国民民主党/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/030000000017.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "1350ff6186b89691fde2a7c5594e061273e603885d95951a57b45c1157c61f26",
+    "size": 823208,
+    "pages": 34
+  },
+  "R6/国民民主党/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/030000000018.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "409307e9a39567535eaff0b78fae493f0203451cef9681474319f5a1c27a23c6",
+    "size": 966127,
+    "pages": 41
+  },
+  "R6/国民民主党/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/030000000019.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "e1f87cf6bdf9c3f97820a1b71fe38308e51dcf17fff12075a533f0571301046a",
+    "size": 60257,
+    "pages": 4
+  },
+  "R6/国民民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0399B0000003.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7204ed0181fa79c83fff3bbe50fd32beea12b5a6eeb0a79ef9da93ad2c3af46a",
+    "size": 273996,
+    "pages": 3
+  },
+  "R6/国民民主党/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000020_028901.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a2cef118b21d81431c8ced6a246c6ea4b75233e4517e6fa767eb9bf8ee6dd81d",
+    "size": 3668932,
+    "pages": 77
+  },
+  "R6/国民民主党/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000020_028902.pdf",
+    "contents": "収入(2)、支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "e19bf2c861d9ad706d0cdcafadbec1e79f7ab5e39c5a177e04f11ce2c7c40b1a",
+    "size": 2651019,
+    "pages": 66
+  },
+  "R6/国民民主党/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000020_028903.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a69706f61398ff3fb678b8f8b4334d084d65450a2d3236017da47a2c21b1c5c8",
+    "size": 2404898,
+    "pages": 69
+  },
+  "R6/国民民主党/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000020_028904.pdf",
+    "contents": "支出(3)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "793709155190f84920cec8b985e61adf194bfa5c5a7a8aab799f0284aac1ddc0",
+    "size": 3037744,
+    "pages": 77
+  },
+  "R6/教育無償化を実現する会/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/010000000001.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "ffbe9a5c53f1a2e710720b404c51c50b22c9bc3a166112e2f25ed96b59844918",
+    "size": 40178,
+    "pages": 3
+  },
+  "R6/教育無償化を実現する会/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/010000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "3973a432ad450a5d2aae53ae272de342048eb34c71c825103ed218df578a6a71",
+    "size": 22684,
+    "pages": 1
+  },
+  "R6/教育無償化を実現する会/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/010000000003.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "80c5d5b51d8fa503ea3ca3de88deeb56cdcc823d7e1e5f3869d95ffd3f6ce1c3",
+    "size": 93924,
+    "pages": 3
+  },
+  "R6/教育無償化を実現する会/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/010000000004.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "ec832f5a43739759a3bd2283812b4a6aa3f2ce3dbd742320307110552c1063e4",
+    "size": 93966,
+    "pages": 6
+  },
+  "R6/教育無償化を実現する会/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/010000000005.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "3948cb4a14e7eb9c2e1accf6c0261d130d6cb0b26c6e73b0ff30808679698808",
+    "size": 197492,
+    "pages": 8
+  },
+  "R6/教育無償化を実現する会/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/010000000006.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "3eac0d4751d2ea87ec1d1a7c5e8bdf8db0af96a5953cb6a0bb763507d0cf3b53",
+    "size": 98122,
+    "pages": 5
+  },
+  "R6/教育無償化を実現する会/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/010000000007.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "22ac06f8c4e95258da2a9e9ba8626fb799997227deba4672f108799caac7fc76",
+    "size": 81799,
+    "pages": 5
+  },
+  "R6/教育無償化を実現する会/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0199B0000001.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "26f27708228dce18eb6f3fbcda310fcc39ecd01c6f113b077ffcfbd967c995a0",
+    "size": 378084,
+    "pages": 4
+  },
+  "R6/日本保守党/使途等報告書_01-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/080000000061.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "b8bb23fdd54500629eed0b8a20f929ed16ee7542cb29b2581a44d62f29c5686a",
+    "size": 43752,
+    "pages": 2
+  },
+  "R6/日本保守党/使途等報告書_02-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/080000000062.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "351fb3961ca7cf9fddb390bff72a5d4c889a9677ae01d5960d383012827bfa35",
+    "size": 29165,
+    "pages": 1
+  },
+  "R6/日本保守党/使途等報告書_03-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/080000000063.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "20b75c673bd7e9d91954147e9ebbf2a23756bddf5d1b1b15de01981f51d7bc2b",
+    "size": 78401,
+    "pages": 4
+  },
+  "R6/日本保守党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0899B0000008.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2f2dddff76d6a922e2513e99aa03e2fd314c7a8faa3c8e3dfac241638893c875",
+    "size": 75988,
+    "pages": 3
+  },
+  "R6/日本保守党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "23891cc1e5fa6ae86fd54db9f50a3418519dacc59a73a33dde66122ba85b2f7c",
+    "size": 3921841,
+    "pages": 58
+  },
+  "R6/日本共産党中央委員会/収支報告書_01-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094501.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "fad0cfbd0087b54097d839c34e0614b5428286c0d89876a42dac95eeb5e3870f",
+    "size": 4200328,
+    "pages": 99
+  },
+  "R6/日本共産党中央委員会/収支報告書_02-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094502.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7b3eaae95e308e85fad9b96430ccbe99588f5ef2120a911036de9c62e218d6d6",
+    "size": 5022081,
+    "pages": 101
+  },
+  "R6/日本共産党中央委員会/収支報告書_03-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094503.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f156eb2d82035110727ccdcf85cf2b9f63f66d9d3b2fb145191be227a5965607",
+    "size": 5035673,
+    "pages": 100
+  },
+  "R6/日本共産党中央委員会/収支報告書_04-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094504.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8313f77508a7a6e9735b273c3e2573f3584ea2b4b22c60ce7667e91af2729f4d",
+    "size": 6331574,
+    "pages": 126
+  },
+  "R6/日本共産党中央委員会/収支報告書_05-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094505.pdf",
+    "contents": "収入(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3f8fe3c7ce754e867227ed7ebe16d1a9055747a9b92a5a0bc08f85065558fdd1",
+    "size": 5997288,
+    "pages": 122
+  },
+  "R6/日本共産党中央委員会/収支報告書_06-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094506.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f7d55f5544a98ead03d818353b47845a005353582012338895bd9a7e69023d08",
+    "size": 4457313,
+    "pages": 107
+  },
+  "R6/日本共産党中央委員会/収支報告書_07-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094507.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "315a2c538b01a1f9aa317135b7d610c836a6b7d6a2afd9bea1f1e92bf8c85ef8",
+    "size": 4195228,
+    "pages": 100
+  },
+  "R6/日本共産党中央委員会/収支報告書_08-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094508.pdf",
+    "contents": "支出(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1241c981f5a7fb27480154653ce733eb622250ac3760809ed4b07f4918000931",
+    "size": 3656410,
+    "pages": 87
+  },
+  "R6/日本共産党中央委員会/収支報告書_09-09.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000080_094509.pdf",
+    "contents": "支出(4)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "257ca494d33b4c1e57bb070a9f34c3d33a13ef8942a0e1762a7d633ceb07b905",
+    "size": 5058753,
+    "pages": 103
+  },
+  "R6/日本維新の会/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/070000000054.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "e1bfe31057f9c916c79ebdd1b7694d774eedd029e2164e25c9f65692a305fc1f",
+    "size": 39363,
+    "pages": 2
+  },
+  "R6/日本維新の会/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/070000000055.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "08bca787dff6a7e56931266ff36eaf18abf0ac101d78eac106ee69ec8c1d073d",
+    "size": 23471,
+    "pages": 1
+  },
+  "R6/日本維新の会/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/070000000057.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "1994fd215e5e115289291c020e8a1cad186837ca08cf85b9b1027958419aa648",
+    "size": 2158666,
+    "pages": 40
+  },
+  "R6/日本維新の会/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/070000000056.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "dae21d4d31fca7ce367b0840d8f87c3ffc17ce5dd0c0a8b7497b0b2cd4422ea5",
+    "size": 338467,
+    "pages": 10
+  },
+  "R6/日本維新の会/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/070000000058.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f66e117053c6e801d67842b906573ebad8fb554ff3c728298e1aeaefc220ec64",
+    "size": 1281206,
+    "pages": 45
+  },
+  "R6/日本維新の会/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/070000000059.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2a3f8a679176a84ab7f926fe101967e000c1a35c1cbac158d7f649341a44ab03",
+    "size": 554498,
+    "pages": 23
+  },
+  "R6/日本維新の会/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/070000000060.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "7f811e72f89632d8c7fe9f6f1e1606be1872ecd650449a37fd42d0483bc583d7",
+    "size": 64570,
+    "pages": 4
+  },
+  "R6/日本維新の会/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0799B0000007.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9cb6179f76c8f9eeb1a7f76ac33a3e9c0022ed65de70178189b3bade53562a90",
+    "size": 4023223,
+    "pages": 9
+  },
+  "R6/日本維新の会/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000060_0174.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "92a62af124a8fd850c817e3f13cdc1bf25c9bb2319161f7f15de102c247f8859",
+    "size": 10519602,
+    "pages": 174
+  },
+  "R6/未来創造党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/006730_0011.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "4652dba239a37c4cdd51834bcf4ca4ba1b6dd955348d6acee8d5c65af4206f85",
+    "size": 933314,
+    "pages": 15
+  },
+  "R6/社会民主党/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/050000000025.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "8462e7305fcff33ef211e56c491858c0e5c5e16702a3826657937534bfe38450",
+    "size": 36530,
+    "pages": 2
+  },
+  "R6/社会民主党/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/050000000026.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "3ab584600c1e3d315168c38672d571ca818c2313fbff553577e26803c09b9117",
+    "size": 24750,
+    "pages": 1
+  },
+  "R6/社会民主党/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/050000000027.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "80bd045b05dd3abeaabb444588547b7d9305332b3c4154cc9da2ef57f168d2e4",
+    "size": 506128,
+    "pages": 17
+  },
+  "R6/社会民主党/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/050000000028.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "f735263e7f2f46aadf4abfb84baf9717caa13991e0bdee1ef8fb347620757d12",
+    "size": 41517,
+    "pages": 2
+  },
+  "R6/社会民主党/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/050000000029.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "d4cadd03e73131977d7f4385cd7ea3e2080cb1a921f6f83d0a5861717e72e615",
+    "size": 87762,
+    "pages": 4
+  },
+  "R6/社会民主党/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/050000000030.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "2ba8a36189fb9e4f1c26236657fcffff46b91d7e575e9a3a974397e1982392f9",
+    "size": 345932,
+    "pages": 20
+  },
+  "R6/社会民主党/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/050000000031.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "f5f28824287b7462334d6bccfae8df9d03a99966d55efd78f2f9ceb9bda2714c",
+    "size": 64814,
+    "pages": 4
+  },
+  "R6/社会民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0599B0000005.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ada0f72f2d0af85f32274edf0305ffc5f40f1ac8397ceca8c4ea52a7bbf9f1e5",
+    "size": 66674,
+    "pages": 3
+  },
+  "R6/社会民主党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000040_0158.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "1b33c399791ade3fe3687d0475d9845ad3703ae050dbc594af9bcd23886554f3",
+    "size": 5862779,
+    "pages": 158
+  },
+  "R6/立憲民主党/使途等報告書_01-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000069.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "9b71c58d572167a60d3407b47c2bd79bc4c6e19a38f902dbb2076b8894057db3",
+    "size": 39477,
+    "pages": 2
+  },
+  "R6/立憲民主党/使途等報告書_02-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000070.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "8089bc0d885afc757002365a0774efe73bfea246a0dbd2838dd98d217ff99037",
+    "size": 27624,
+    "pages": 1
+  },
+  "R6/立憲民主党/使途等報告書_03-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000071.pdf",
+    "contents": "その4支部政党交付金(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cdde2cfbdb669e6065bb4e405e9ec6e2d2de7f44d61644845041fe38471e41ea",
+    "size": 1475328,
+    "pages": 50
+  },
+  "R6/立憲民主党/使途等報告書_04-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000072.pdf",
+    "contents": "その4支部政党交付金(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "5023b75a839fc67bda081a85745109a3378ea6267e596c23e91cdfef4eb055c6",
+    "size": 1478748,
+    "pages": 50
+  },
+  "R6/立憲民主党/使途等報告書_05-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000073.pdf",
+    "contents": "その4支部政党交付金(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "351dd5addd56df2cfc96ef9c1a90f03f538d76d2d2af6ddd9393bcbd0ccc806e",
+    "size": 512409,
+    "pages": 17
+  },
+  "R6/立憲民主党/使途等報告書_06-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000074.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "878ef8bd36728f7ee1a8312a2b59936ca0781ef15e34df2ce543fa7da91e03f2",
+    "size": 941150,
+    "pages": 37
+  },
+  "R6/立憲民主党/使途等報告書_07-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000075.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4bf59afda26b7b9387f4e703c9d459b2e78195fb6cad59c08d83096744d38a7f",
+    "size": 1365102,
+    "pages": 50
+  },
+  "R6/立憲民主党/使途等報告書_08-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000076.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1b6ea2f3a5ef68459d4b6eccc8cad77445880767c1561dd6237e4f546bce3fd7",
+    "size": 1306061,
+    "pages": 50
+  },
+  "R6/立憲民主党/使途等報告書_09-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000077.pdf",
+    "contents": "その4政治活動費(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8b517381502dce05c426a9442e448abad97ecdd2904013bcb459282fe2009a97",
+    "size": 243365,
+    "pages": 9
+  },
+  "R6/立憲民主党/使途等報告書_10-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000078.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "bc5f4d3c98b4bba7b30c909a09610c9e03c4b7f44bd6bf9185af8293124e5304",
+    "size": 1286176,
+    "pages": 50
+  },
+  "R6/立憲民主党/使途等報告書_11-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000079.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ca0cccdaf15cff07ac4bfc45fa7e441239905d487fbbc7ec7ff02c57a7c74e7a",
+    "size": 1274758,
+    "pages": 50
+  },
+  "R6/立憲民主党/使途等報告書_12-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000080.pdf",
+    "contents": "その5支部政党交付金の内訳(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cd5537d061c2a2d198bba558ad534b406ae0c56c764b9bea706adeb32de09003",
+    "size": 1212663,
+    "pages": 48
+  },
+  "R6/立憲民主党/使途等報告書_13-13.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/100000000081.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "ca127685522a1f453165fff7373108014f95fdaae1e1ea247f919b7a591ed444",
+    "size": 64695,
+    "pages": 4
+  },
+  "R6/立憲民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/1099B0000010.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3527af89b819fbd698bd5ad95ddcce8f075f165e9e479f31b69e7f0e7457eb43",
+    "size": 541507,
+    "pages": 8
+  },
+  "R6/立憲民主党/収支報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000100_47001.pdf",
+    "contents": "表紙、収支の総括表、収入",
+    "fetched_on": "2026-12-24",
+    "sha256": "3070525a8623f9edb12e714f1b5351a842b155327150f61f9845a27f585f050d",
+    "size": 1399727,
+    "pages": 34
+  },
+  "R6/立憲民主党/収支報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000100_47002.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a5389119ac94c6451576cfb2366b11fd758d5c09517a430d220996597a227705",
+    "size": 5674316,
+    "pages": 131
+  },
+  "R6/立憲民主党/収支報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000100_47003.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0045d2d37e9d943556c15e20302e94abc45c94a4b8fceedc3b110518fa17e9ad",
+    "size": 6303363,
+    "pages": 125
+  },
+  "R6/立憲民主党/収支報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000100_47004.pdf",
+    "contents": "支出(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9cd6841e12178aa1723cac66b7ed0f8f3ec367f5cb8956b263783a605c5f37e5",
+    "size": 5872023,
+    "pages": 98
+  },
+  "R6/立憲民主党/収支報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000100_47005.pdf",
+    "contents": "支出(4)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "2d01df517103625a2c8c238713d867433e023358c567a06507b6fa4cfec6d552",
+    "size": 5230330,
+    "pages": 82
+  },
+  "R6/自由民主党/使途等報告書_01-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000032.pdf",
+    "contents": "その1表紙、その2収支の総括表・政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "cf666b559baa43cc0c49ef156eb62e04ce8dabc868a0dcaa0b556dc9e3b60a90",
+    "size": 56193,
+    "pages": 3
+  },
+  "R6/自由民主党/使途等報告書_02-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000033.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "35deb68fec3f343c0f4bec0060aedd780e53cd8799dddad13ebd4fed8bdf7e15",
+    "size": 38191,
+    "pages": 1
+  },
+  "R6/自由民主党/使途等報告書_03-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000034.pdf",
+    "contents": "その4支部政党交付金(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "08d162eba621b4e1bc1cf93a9b01e0a552a09c5596b06dc9272f280877865ad5",
+    "size": 1901025,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_04-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000035.pdf",
+    "contents": "その4支部政党交付金(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d974291870fb3079b912545b32a1ab539fbb0f9a1d8cf919c62b3c637c235889",
+    "size": 1976594,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_05-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000036.pdf",
+    "contents": "その4支部政党交付金(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "bc9627e38a6191c5d6e16ef51af7d6437f86244d7af9cb2b48543342d8d6c3a7",
+    "size": 1943915,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_06-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000037.pdf",
+    "contents": "その4支部政党交付金(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "79d684a67f7351eba169fdb436470dc78b59d62fa09e1260a6ce0207b8d57054",
+    "size": 1116787,
+    "pages": 29
+  },
+  "R6/自由民主党/使途等報告書_07-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000038.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "d618285a1d31411644a3ff2efeb9a132e7675276e858bbe0abe6c8448665c3ea",
+    "size": 895828,
+    "pages": 28
+  },
+  "R6/自由民主党/使途等報告書_08-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000039.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6c3f585fba414f25b4a4d4278d985e7f442fe51a33de3f573b5a9025750b422b",
+    "size": 1783654,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_09-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000040.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0d0f3b94e83374a944ccb34124e738bc0ea9c57b1cd18e88ffd401078b5a4cab",
+    "size": 1736813,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_10-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000041.pdf",
+    "contents": "その4政治活動費(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a29d1e37ccb93765c3ea3c50c5f93a65a7ed0d0d7be3195a3ff24db0e017e4ec",
+    "size": 1758323,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_11-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000042.pdf",
+    "contents": "その4政治活動費(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d314071b093668b64ae63c86951908937a462fd2161376470fad305e5f96e2e7",
+    "size": 786498,
+    "pages": 25
+  },
+  "R6/自由民主党/使途等報告書_12-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000043.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3aced55b8253cc9a45095648956c73d24f7e278b04a720bd37683345228f4b1b",
+    "size": 923539,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_13-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000044.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9a6d941d227f01456f389691b4643af89af8ee5e66bec2a4727e438c2a826aca",
+    "size": 955591,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_14-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000045.pdf",
+    "contents": "その5支部政党交付金の内訳(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f80ee290cbbd0b4169e52e433ff3adf246fe96891f3dc198c682b138e83a47c7",
+    "size": 920929,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_15-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000046.pdf",
+    "contents": "その5支部政党交付金の内訳(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "921305d5a8280564b36f94a76ff3045ad3211cc57bd4d9a63208b4b6db7135ee",
+    "size": 950101,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_16-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000047.pdf",
+    "contents": "その5支部政党交付金の内訳(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "518b88b074af6e35b64e0ab306974f219923686003cfc4d88d0cffe038492cd1",
+    "size": 924773,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_17-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000048.pdf",
+    "contents": "その5支部政党交付金の内訳(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "62419d4efaec7d0e38b295c58840d9a4bb751bf0a0fa64a713b450a655efc76e",
+    "size": 907625,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_18-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000049.pdf",
+    "contents": "その5支部政党交付金の内訳(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "fab5d7c05f335d33918596b7c304c0603d60094f5cee71b6217377852d84720e",
+    "size": 892232,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_19-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000050.pdf",
+    "contents": "その5支部政党交付金の内訳(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d5ee8e4526e31c62017f897b68554cc2f22ca6d28993776b08f1351457724ba8",
+    "size": 917028,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_20-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000051.pdf",
+    "contents": "その5支部政党交付金の内訳(9)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9569ebdbfe19f6daba1c4e401f31e14b591751161e8cfd095510d74c137d796e",
+    "size": 949086,
+    "pages": 50
+  },
+  "R6/自由民主党/使途等報告書_21-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000052.pdf",
+    "contents": "その5支部政党交付金の内訳(10)",
+    "fetched_on": "2026-12-24",
+    "sha256": "e3809aae49cc106e39c01139613f1086764b77dd9ef65047e1c925a01c4c8126",
+    "size": 564318,
+    "pages": 29
+  },
+  "R6/自由民主党/使途等報告書_22-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/060000000053.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "ab81b296f317faed9d5e161a0a795c040135d9f0b55554aa8463e96893c49733",
+    "size": 89978,
+    "pages": 5
+  },
+  "R6/自由民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20250926/TK/0699B0000006.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6ae3af676081c21f525fc8a9d52d5f3872cbc06553e11d9aa8d3643597a177d1",
+    "size": 451384,
+    "pages": 5
+  },
+  "R6/自由民主党本部/収支報告書_01-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114601.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f61639f88ae390146692e797ecd4f25b80b42be64d9100ff2f879d6c885be8d7",
+    "size": 4583977,
+    "pages": 100
+  },
+  "R6/自由民主党本部/収支報告書_02-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114602.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6dc1c239a28f5e09eb804114bc6f05f5aa944e923daa30bfcfb46aec1121fb73",
+    "size": 4593120,
+    "pages": 100
+  },
+  "R6/自由民主党本部/収支報告書_03-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114603.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "498db2667b0bd62a0449fcb59957466ce1712b05f204ba74ce9f63503e7e3ee2",
+    "size": 4678973,
+    "pages": 100
+  },
+  "R6/自由民主党本部/収支報告書_04-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114604.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0ce0769d70308bfd01d21c8f965583c76e4341f9bb094fb9eaa789dbf4d59dc1",
+    "size": 4449590,
+    "pages": 91
+  },
+  "R6/自由民主党本部/収支報告書_05-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114605.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2be38942d5e3016540b1e9d3f5416015e609eefa96e761a655152a89dff09722",
+    "size": 5757008,
+    "pages": 102
+  },
+  "R6/自由民主党本部/収支報告書_06-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114606.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d957d162783c57bd63e4614c1aaa61cc920153341a24b1bdb27e892747384518",
+    "size": 5453979,
+    "pages": 99
+  },
+  "R6/自由民主党本部/収支報告書_07-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114607.pdf",
+    "contents": "支出(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "90479fdaced5b99486bcc165c6348c0cfffc4403b48239e8e27bd90bef79d0ee",
+    "size": 5769075,
+    "pages": 100
+  },
+  "R6/自由民主党本部/収支報告書_08-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114608.pdf",
+    "contents": "支出(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "23d2de9d5f2fc8e4a932700faa36eb7b7e80f06b1748d222a781a2d1791e4628",
+    "size": 6331605,
+    "pages": 100
+  },
+  "R6/自由民主党本部/収支報告書_09-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114609.pdf",
+    "contents": "支出(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1566daa95f079ce9c500a521d3529866b1d515cf8237d9b794e23ec1a6eba7e6",
+    "size": 7525235,
+    "pages": 120
+  },
+  "R6/自由民主党本部/収支報告書_10-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114610.pdf",
+    "contents": "支出(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cc2103c4e02dcde85d3ca9b9fa1be9765a9ee359f76030c039151fc0d25c1c81",
+    "size": 7208999,
+    "pages": 115
+  },
+  "R6/自由民主党本部/収支報告書_11-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000050_114611.pdf",
+    "contents": "支出(7)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "1dc5f3611526b68e9f82f0266c7168af9e9f400abd8bf48022d569197ec59e0a",
+    "size": 7373368,
+    "pages": 119
+  },
+  "R7/みんなでつくる党/使途等報告書_01-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/100000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "226e9c027ad9b536ca6bc573ad5062484310a86ea02fa4c7e6afb2f10943c483",
+    "size": 162274,
+    "pages": 2
+  },
+  "R7/みんなでつくる党/使途等報告書_02-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/100000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "a457711046879cc5e1c9cf8b0d4258a30c8a92e319fa5706cd28cc9bb4b6e605",
+    "size": 109486,
+    "pages": 1
+  },
+  "R7/みんなでつくる党/使途等報告書_03-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/100000000003.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "335737dcfa3c23fbcb9fb1cccbc07595aac5cc612c9b071a5522f438715efb99",
+    "size": 308184,
+    "pages": 4
+  },
+  "R7/みんなでつくる党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/1099B0000010.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d89702583fb3c488173a5a3239cdce1f2717368d549b4175b86383d2e7992699",
+    "size": 237998,
+    "pages": 3
+  },
+  "R7/みんなでつくる党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000100_0024.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "3bc2326007dfa9c69f5ccab64311ec4415e5613d005072e19cedc495cfe2ced1",
+    "size": 685191,
+    "pages": 24
+  },
+  "R7/れいわ新選組/使途等報告書_01-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "305a5a3f55d04be36e14ad3a833cab43fbb8566d080f37ada00f6ef18705f084",
+    "size": 157835,
+    "pages": 2
+  },
+  "R7/れいわ新選組/使途等報告書_02-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "d463383897dd7164d32c126e7b922ae57403978af9bfaa2a9b353fba497a9f52",
+    "size": 119950,
+    "pages": 1
+  },
+  "R7/れいわ新選組/使途等報告書_03-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000003.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "b9949c73cc7d7d28860c424c3b67061097abe150a9b5e1f3fb711dedb41339b7",
+    "size": 1533153,
+    "pages": 13
+  },
+  "R7/れいわ新選組/使途等報告書_04-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000004.pdf",
+    "contents": "その4経常経費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7ed753168b4fb453f9cc2fa662bb4f712491c6c43aa64755404072cccc31a860",
+    "size": 5327523,
+    "pages": 50
+  },
+  "R7/れいわ新選組/使途等報告書_05-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000005.pdf",
+    "contents": "その4経常経費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "857eb40d61d4808d798fa8991a3380ffbacdae2fa1615fa904438179803ea368",
+    "size": 1306191,
+    "pages": 13
+  },
+  "R7/れいわ新選組/使途等報告書_06-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000006.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6aa5237c468dc17ffaa4d844d7cf13caca9b56a605e7e532631922a904eda2c8",
+    "size": 5309577,
+    "pages": 50
+  },
+  "R7/れいわ新選組/使途等報告書_07-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000007.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2b96a96cfa1c4fb1c005c01a908ec3029c1117d5511535ceb1dd595ef5aabe96",
+    "size": 3189343,
+    "pages": 30
+  },
+  "R7/れいわ新選組/使途等報告書_08-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000008.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "e5b38fd684a3dcb47d79c4a45517f9f70a9dec1108c1d83a44b6ddeff2e3b512",
+    "size": 1320954,
+    "pages": 14
+  },
+  "R7/れいわ新選組/使途等報告書_09-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000009.pdf",
+    "contents": "その6政党基金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f75dab81b5034ebb0330a7c702ebb770084696efabdd395f8044703a247fdd0e",
+    "size": 6694300,
+    "pages": 50
+  },
+  "R7/れいわ新選組/使途等報告書_10-10.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/120000000010.pdf",
+    "contents": "その6政党基金の内訳(2)、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "a31b520585ca4caf2dcac8ea7c302fe549e1ee1331e2c6e3b6f6087eda029bf1",
+    "size": 3976327,
+    "pages": 32
+  },
+  "R7/れいわ新選組/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/1299B0000012.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ec7ca02e093968a936e9314f9e89945f04ed8a04365ab45a479c487ddd70bee3",
+    "size": 2613855,
+    "pages": 6
+  },
+  "R7/れいわ新選組/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000120_042901.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cdc5c9d10d9ac0d6131b11dce4153e1f54e8e114cf55395ced3a9c9a66b4af0e",
+    "size": 4203398,
+    "pages": 107
+  },
+  "R7/れいわ新選組/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000120_042902.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "95ed04aeeb718bb407710d0d5bee06aa955838c3cef122b62dfc7d764a670d3b",
+    "size": 4256947,
+    "pages": 107
+  },
+  "R7/れいわ新選組/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000120_042903.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9ca36ec3070ac054187a4da4d655fa4c8e489fe95e0febf753b70db626dde791",
+    "size": 2446208,
+    "pages": 63
+  },
+  "R7/れいわ新選組/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000120_042904.pdf",
+    "contents": "支出、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "6a2653e6402839ad46c6bd7d09a1c71efac5c9d808a68f646c8a6cd7b9b4f829",
+    "size": 7024911,
+    "pages": 152
+  },
+  "R7/チームみらい/使途等報告書_01-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/070000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "05ccdebcf0b88a5996744d0c494d1ae75a5b68f26cf19ad259f2e72fa72df8b4",
+    "size": 137004,
+    "pages": 2
+  },
+  "R7/チームみらい/使途等報告書_02-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/070000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "c07bef65b4cf975b6427583da9ef015158d0f4369bf5bc6e41a6902cf7f9b3fc",
+    "size": 93101,
+    "pages": 1
+  },
+  "R7/チームみらい/使途等報告書_03-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/070000000003.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "31810f7244110ed4853b40a7f74cd7583c36e1f09bd8959528744b99aa02064a",
+    "size": 263667,
+    "pages": 4
+  },
+  "R7/チームみらい/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0799B0000007.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "27bb93fe82faeb51895328371ca236d9a6ad1c0a6082e5ccd08e560b01b51258",
+    "size": 232903,
+    "pages": 3
+  },
+  "R7/チームみらい/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000060_0092.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "ea16a71c886efc407099d34adaaafb1cf14eddd2a1566f49f83c6010630f94a6",
+    "size": 6523442,
+    "pages": 92
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_01-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192801.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ded52cb70ad086cbe365281d7561add0c058297a9b464b3d36849d7f5fa4841b",
+    "size": 4222658,
+    "pages": 92
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_02-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192802.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "27ccb51e4d6de66acf499450ea220604b1753f662769273a886de67eb283204d",
+    "size": 4412995,
+    "pages": 101
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_03-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192803.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f7e2fc4302b8969ac628b1dd1a3921d2aabf7aedc151d38676141cea8d13a480",
+    "size": 4281402,
+    "pages": 101
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_04-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192804.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f0d257d97bdcb89ae6479b4b8eb0f25fce45d5f62a2f13ce0778ed854895c622",
+    "size": 4313617,
+    "pages": 101
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_05-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192805.pdf",
+    "contents": "収入(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7500146ada331124747034ffb15b078499d87a78090b28891d5465bb23b2da0e",
+    "size": 3615309,
+    "pages": 85
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_06-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192806.pdf",
+    "contents": "収入(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0b23ba9b6f0211cc25e1b4e024fd24cb2e3500d93aa8243565211ff0441c385b",
+    "size": 4602181,
+    "pages": 109
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_07-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192807.pdf",
+    "contents": "収入(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "42d82674f4e2253d2230924f3ee9d17c5c24e1af28bbf803aafbf78a9675b8ce",
+    "size": 3938332,
+    "pages": 91
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_08-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192808.pdf",
+    "contents": "収入(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "741acc17f0c8e731ac8a398633fb522369f5731a6f61da82468a5561c6a4e056",
+    "size": 4062882,
+    "pages": 96
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_09-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192809.pdf",
+    "contents": "収入(9)",
+    "fetched_on": "2026-12-24",
+    "sha256": "519adcab75ef02b878741157b311df40cc8049b05f57c2d267d574280bfbcc6c",
+    "size": 5130719,
+    "pages": 119
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_10-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192810.pdf",
+    "contents": "収入(10)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ee12b3da7fe544eead630658ac8df36c44279097e8f924fb489b61f877edb07a",
+    "size": 2846390,
+    "pages": 65
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_11-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192811.pdf",
+    "contents": "収入(11)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b878b75f2e3ccfddc142b7aed39de864d13c9893819c19a0050f2302617cd41c",
+    "size": 3560440,
+    "pages": 82
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_12-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192812.pdf",
+    "contents": "収入(12)",
+    "fetched_on": "2026-12-24",
+    "sha256": "815d1ae64985f8e574253396a59d97d2609dd6d0f361f88a67951ed10dd98b9b",
+    "size": 2419898,
+    "pages": 57
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_13-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192813.pdf",
+    "contents": "収入(13)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4faad7b04b0d5335b3f87f21262d0cce498389ec664c7d2d0485fd60a7681f75",
+    "size": 3317487,
+    "pages": 78
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_14-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192814.pdf",
+    "contents": "収入(14)",
+    "fetched_on": "2026-12-24",
+    "sha256": "61b5c2a00c10cd45408c242b033c210e1fa1aade9d819562e06a59d87846a081",
+    "size": 5237306,
+    "pages": 122
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_15-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192815.pdf",
+    "contents": "収入(15)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7b3be0a9deff3aab9654677ea4c94112eac641f817406643dbc8d2d78e253617",
+    "size": 4733811,
+    "pages": 110
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_16-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192816.pdf",
+    "contents": "収入(16)",
+    "fetched_on": "2026-12-24",
+    "sha256": "51cbb5955818d56c28d212fb78149ba20ee142fa818f698e4610e573d36398fe",
+    "size": 3672615,
+    "pages": 86
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_17-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192817.pdf",
+    "contents": "収入(17)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8e4f6aaa3981a87f72ef43a960fc441d76596aeac85b0bbca22138d306b39f18",
+    "size": 4131423,
+    "pages": 96
+  },
   "R7/一般財団法人国民政治協会/収支報告書_18-20.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192818.pdf",
     "contents": "収入(18)",
     "fetched_on": "2026-12-24",
     "sha256": "466b5fbd658873c5f9e062d8c4f6ca5b7404af3166a93a909d2a56c904900102",
-    "size": 4174165
+    "size": 4174165,
+    "pages": 79
+  },
+  "R7/一般財団法人国民政治協会/収支報告書_19-20.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192819.pdf",
+    "contents": "収入(19)",
+    "fetched_on": "2026-12-24",
+    "sha256": "41cd85cd1fc27a24c282cf7aa8a98e24e369096b0eaf3318075d528749333781",
+    "size": 9265249,
+    "pages": 147
   },
   "R7/一般財団法人国民政治協会/収支報告書_20-20.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007210_192820.pdf",
     "contents": "収入(20)、支出、資産、宣誓書等",
     "fetched_on": "2026-12-24",
     "sha256": "e2f869ea64340cf49c16b11bfb7b392b7b641787a2a8fe465718d3bd2af8c067",
-    "size": 6556900
+    "size": 6556900,
+    "pages": 111
+  },
+  "R7/公明党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/020000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "61e18d18b99e1d743d9c0ae081e41c82383e11d3e9c57c71c7f7d7bd44a8c845",
+    "size": 172772,
+    "pages": 2
+  },
+  "R7/公明党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/020000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "57d7ee56fe0d91623ddb89d083a337f634e7e76a7c383bf2cd063458e9e5fadd",
+    "size": 128292,
+    "pages": 1
+  },
+  "R7/公明党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/020000000003.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "1023f1746b3fc165fcac10eabcd63ba86abbc70c10c5e19664d2973002997c1d",
+    "size": 1889952,
+    "pages": 14
+  },
+  "R7/公明党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/020000000004.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "139c94f6e95cc1fba18a36495eb8733cc3df7653228b15e4dd7dc27ad9473c98",
+    "size": 1368809,
+    "pages": 11
+  },
+  "R7/公明党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/020000000005.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "f89488d5109d7e66f8f104e35f1e1f19f01f738577c82b01a6383d6bd223434a",
+    "size": 428908,
+    "pages": 5
+  },
+  "R7/公明党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0299B0000002.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1c84240cbcb4e1ad08e94ed93214d647cdc0aaad49591f718de612f23bbadd82",
+    "size": 236669,
+    "pages": 3
   },
   "R7/公明党/収支報告書_01-04.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000010_029501.pdf",
     "contents": "表紙、収支の総括表、収入",
     "fetched_on": "2026-12-24",
     "sha256": "2e8fc4bc2d1e0fd9f1ed07caf5ddae5ac19269c687a40ca8cefbf702d4255f36",
-    "size": 968473
+    "size": 968473,
+    "pages": 31
   },
   "R7/公明党/収支報告書_02-04.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000010_029502.pdf",
     "contents": "支出(1)",
     "fetched_on": "2026-12-24",
     "sha256": "263e329105686c3fa050f189b6b9d87f82b2cae79da2301411304e46c13738a3",
-    "size": 3642221
+    "size": 3642221,
+    "pages": 90
+  },
+  "R7/公明党/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000010_029503.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "58f2b5adbf563338de707e22f83b904c960b261260327423980d7b910ab26b52",
+    "size": 5009662,
+    "pages": 113
+  },
+  "R7/公明党/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000010_029504.pdf",
+    "contents": "支出(3)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "43c54a017e32190aaaf81456e764e4d0d76a19d896a9d866ef81a8a9da1dbbb9",
+    "size": 2608575,
+    "pages": 61
+  },
+  "R7/参政党/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/040000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "cb263ca2247f3f8af3232ab28d1b70160d7c611c56286a67e35fa83ae1adb4a3",
+    "size": 142220,
+    "pages": 2
+  },
+  "R7/参政党/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/040000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "9d41e63ecbbaaedb12efea65addc46756ed57320f8d063839fffef7b3878312e",
+    "size": 96864,
+    "pages": 1
+  },
+  "R7/参政党/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/040000000003.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "58ea62b13733082974e91443ed634e0f7658a81d4f2fa2cc701b8a21d9389a13",
+    "size": 195633,
+    "pages": 2
+  },
+  "R7/参政党/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/040000000004.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "b915b534b1934974d91d7675ed5c534c8eb9e49ec27557360431f99b10073596",
+    "size": 388429,
+    "pages": 5
+  },
+  "R7/参政党/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/040000000005.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "ad38cc65b47057afa06d79e1735e2744935aa6c70b9629e67221ff1a9754d152",
+    "size": 262479,
+    "pages": 4
+  },
+  "R7/参政党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0499B0000004.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "e46fa75c99bfdb867df4440ec04df61e96d5caf1ba6d87a860c6978f67c82511",
+    "size": 240091,
+    "pages": 3
+  },
+  "R7/参政党/収支報告書_01-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116901.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "10ab46fd371e410c33bcc8224ff0b057193373a883feda6076a1d171364e6731",
+    "size": 4341458,
+    "pages": 104
+  },
+  "R7/参政党/収支報告書_02-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116902.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "005ce414b5828233c10ecf03dad73d696ed37f8eb8e37d661cee561d405f8aae",
+    "size": 4202539,
+    "pages": 106
+  },
+  "R7/参政党/収支報告書_03-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116903.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "135644a0aa93a7705ae3ffc50c8e2b77ac58ebca9ec0aa131cdde71cfbd937bb",
+    "size": 4284378,
+    "pages": 109
+  },
+  "R7/参政党/収支報告書_04-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116904.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9dd8e6164af9053baa016961f48d3db4ada1ba97a8ec2625e1634cdb14e914e4",
+    "size": 4198329,
+    "pages": 107
+  },
+  "R7/参政党/収支報告書_05-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116905.pdf",
+    "contents": "収入(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "282a860dc4c1b2a984071c9051bd098fd6b8ebb5f7a50e3fa2d8dde6692ae101",
+    "size": 4179462,
+    "pages": 107
+  },
+  "R7/参政党/収支報告書_06-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116906.pdf",
+    "contents": "収入(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8bac825c4cd9741bb7dece17e84e8ca0ffcbb0e3f2b876a8facfcf91fa31e400",
+    "size": 4215967,
+    "pages": 107
+  },
+  "R7/参政党/収支報告書_07-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116907.pdf",
+    "contents": "収入(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3b0540ed47a222aeea9f77e0b28562abdf1fc6b789c113ec690a90e1def9d90c",
+    "size": 3915707,
+    "pages": 100
+  },
+  "R7/参政党/収支報告書_08-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116908.pdf",
+    "contents": "収入(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "5ca6de43c795dd0eabb7eb4b4739120752a39fc96426e7a7eaccb2d67c4b8969",
+    "size": 4266041,
+    "pages": 108
+  },
+  "R7/参政党/収支報告書_09-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116909.pdf",
+    "contents": "収入(9)、支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d8c743581565f92b3ab3d149d66b724eb4642e75dd7bdb6bdf1da63e61ea8714",
+    "size": 3940625,
+    "pages": 94
+  },
+  "R7/参政党/収支報告書_10-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116910.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "dbf11ff31ec61b9f557ec489933ef5f032754a41c3ddecceb4c7a667c8fd122e",
+    "size": 4470344,
+    "pages": 107
+  },
+  "R7/参政党/収支報告書_11-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000030_116911.pdf",
+    "contents": "支出(3)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "5b0e38e5920ab26592e147b7146728e0149e09361f64265393a1c395042d3aed",
+    "size": 5957584,
+    "pages": 120
+  },
+  "R7/国民改革懇話会/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007220_0006.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "f07e109cf7b85b7782e1ab94e67a528d3008fdcaaaa70ebe7b8bc45c3dfafa0f",
+    "size": 169753,
+    "pages": 6
+  },
+  "R7/国民民主党/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/030000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "ae2c9c375f13719263603d96d0ca85ce914c36807076b5ba90bc73284a6ff49c",
+    "size": 140426,
+    "pages": 2
+  },
+  "R7/国民民主党/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/030000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "5dab4f7d211717876a8301a2bc595f4acef033e5503a6e6778b546a625009bb1",
+    "size": 100765,
+    "pages": 1
+  },
+  "R7/国民民主党/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/030000000003.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "5141a2f76273c0de02aa3a32abcd506b7f09e6951978b3631a2128feb84699d5",
+    "size": 4840600,
+    "pages": 41
+  },
+  "R7/国民民主党/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/030000000004.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "42af2c91a3c2c2580d6053759fa2f422c9277b7c5360563d41af492858246623",
+    "size": 1855075,
+    "pages": 19
+  },
+  "R7/国民民主党/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/030000000005.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "60c4ea3a005732a91655790df74853d8b8373547bddf5e2bf8367978d722e21c",
+    "size": 3861768,
+    "pages": 40
+  },
+  "R7/国民民主党/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/030000000006.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "b2da709e31423a12a7f6e98aa27de7e29a0aac9b3e059a4afe813dfc5519a3b6",
+    "size": 5136266,
+    "pages": 45
+  },
+  "R7/国民民主党/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/030000000007.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "8de386c78aff055d516361f11459312e94b5294a5705449de300e677991809ca",
+    "size": 180481,
+    "pages": 3
+  },
+  "R7/国民民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0399B0000003.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9dda58bacd92e695778861f364f0012b7bcfe8559b3b2a1cd4dbca17fb55bab7",
+    "size": 265284,
+    "pages": 3
+  },
+  "R7/国民民主党/収支報告書_01-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000020_045601.pdf",
+    "contents": "表紙、収支の総括表、収入(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "636d82d7843c260eafd9f5e077e20be09262b81f7e6e7dfcc06436860be89526",
+    "size": 3775749,
+    "pages": 113
+  },
+  "R7/国民民主党/収支報告書_02-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000020_045602.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9db3164ad412956649e72ce07cd458e7e186c520b5581def9d7c329b6bd18b11",
+    "size": 3921296,
+    "pages": 115
+  },
+  "R7/国民民主党/収支報告書_03-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000020_045603.pdf",
+    "contents": "収入(3)、支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "83121d16e30e9b3a4ae66a4245911b135b10d470613f9071285a449c34637b37",
+    "size": 4318594,
+    "pages": 122
+  },
+  "R7/国民民主党/収支報告書_04-04.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000020_045604.pdf",
+    "contents": "支出(2)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "c9b6a9b83ea4289597a73aef19fbf652752e1f4fcffc88a4c284aa1e24da29bc",
+    "size": 5197076,
+    "pages": 106
+  },
+  "R7/教育無償化を実現する会/使途等報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/010000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "ec6e60452623bfd5ebe5abc3e61f9a0e4f756c95e63541f20b19e455a65dd860",
+    "size": 142165,
+    "pages": 2
+  },
+  "R7/教育無償化を実現する会/使途等報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/010000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "10e18fe61bb8d911b678cbd4ff750f7a31f3f874904e54ca7ea3a6a7c6df83ae",
+    "size": 97791,
+    "pages": 1
+  },
+  "R7/教育無償化を実現する会/使途等報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/010000000003.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "1b452a43a4615538e8104410c0cfa287ecf3661a51dadc47f36dd4afc2ca91b1",
+    "size": 86965,
+    "pages": 1
+  },
+  "R7/教育無償化を実現する会/使途等報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/010000000004.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "3e609cc8dde48cd059ae075dfd331235be0344a24b0bad56a03b6bd55ac04343",
+    "size": 98425,
+    "pages": 1
+  },
+  "R7/教育無償化を実現する会/使途等報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/010000000005.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "d423cd78c04fc924e7fa2dbdf4a5d0ea74046ea70f5022f65334548e4d8b73b5",
+    "size": 347863,
+    "pages": 5
+  },
+  "R7/教育無償化を実現する会/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0199B0000001.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "79d008f6ed3671cf0d40d54ae9396827d1f66fd41c78b4743eda53b419477431",
+    "size": 229452,
+    "pages": 3
+  },
+  "R7/日本保守党/使途等報告書_01-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/090000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "6319c47f72c7ed199bbd4adefe490b8d71ee45d66a8a1229ea9f184639673465",
+    "size": 138306,
+    "pages": 2
+  },
+  "R7/日本保守党/使途等報告書_02-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/090000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "a2aed061be2b5cabcdc372f16b56034e87e71f0c56f8e9ff4d98d1b0d05770f5",
+    "size": 93660,
+    "pages": 1
+  },
+  "R7/日本保守党/使途等報告書_03-03.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/090000000003.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "ab8ff8862213fd838ac150c963e7a860d269daf3295b9625ca94f7f3b280437a",
+    "size": 273779,
+    "pages": 4
+  },
+  "R7/日本保守党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0999B0000009.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b45c4b4af62c0bacaa36f08da960c332d7acb32435869d5ac7af20e5a8c008c7",
+    "size": 213829,
+    "pages": 3
+  },
+  "R7/日本保守党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000080_0073.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "71f6fb716ae5acb5bacada2027839e17d669e0b64e83b43380d479f6a85edb0a",
+    "size": 3127563,
+    "pages": 73
   },
   "R7/日本共産党中央委員会/収支報告書_01-22.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228001.pdf",
     "contents": "表紙、収支の総括表、収入(1)",
     "fetched_on": "2026-12-24",
     "sha256": "fa58a8a0ec038b6e2c7afa72e21b2f4ad5cd0e69a68fa024a89ae9b139e10e52",
-    "size": 3947082
+    "size": 3947082,
+    "pages": 103
+  },
+  "R7/日本共産党中央委員会/収支報告書_02-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228002.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "02d8f44154b9a01651c8007ed1fe994500d2651cf2e1e63ef64e7800c53b608a",
+    "size": 3948666,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_03-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228003.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "433fb4adaacb73f6a95af9992824bbb0aefaecb038283b03be60c21f8be958ce",
+    "size": 3915437,
+    "pages": 103
+  },
+  "R7/日本共産党中央委員会/収支報告書_04-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228004.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "575e6d59627120fcdd5700be9fb40a3a01301007d875d492a8d4ab7a9c806dec",
+    "size": 50288154,
+    "pages": 103
+  },
+  "R7/日本共産党中央委員会/収支報告書_05-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228005.pdf",
+    "contents": "収入(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3f2ea0ec452c0200bda5e6c5ae26d11e0858715e85e759c6a036dbeaa6d7f70c",
+    "size": 80465975,
+    "pages": 105
+  },
+  "R7/日本共産党中央委員会/収支報告書_06-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228006.pdf",
+    "contents": "収入(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "c3c33b1b23276fefb810a523e69e7d4db08954110e74da92c08faac2f4b42ca3",
+    "size": 26350436,
+    "pages": 105
+  },
+  "R7/日本共産党中央委員会/収支報告書_07-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228007.pdf",
+    "contents": "収入(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "84b5f01f5d78aa3d964ba3729aaf613674ff3fff5725f323e122fcea2bb51d2d",
+    "size": 3839769,
+    "pages": 105
+  },
+  "R7/日本共産党中央委員会/収支報告書_08-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228008.pdf",
+    "contents": "収入(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0f7837f55db2c63a056fb7219bb8b82f250450231189633072a75bd13de229d5",
+    "size": 3780360,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_09-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228009.pdf",
+    "contents": "収入(9)",
+    "fetched_on": "2026-12-24",
+    "sha256": "39ee561415201e9f1e2f9bd80a7e7744a09f8d1eb81ddc2acd7c72f8002b6008",
+    "size": 3747165,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_10-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228010.pdf",
+    "contents": "収入(10)",
+    "fetched_on": "2026-12-24",
+    "sha256": "5c7adf67a5f846bda971761ebc4367deef4034c4d41b32b9dd7c14c86f0896ff",
+    "size": 4307250,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_11-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228011.pdf",
+    "contents": "収入(11)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cd580da92a8669d4063d49bf2fe4ce0f11180a5599d31846ed73e9513bc98a26",
+    "size": 4526170,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_12-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228012.pdf",
+    "contents": "収入(12)",
+    "fetched_on": "2026-12-24",
+    "sha256": "988769fd436d15d7fc38d55b15fd39379707b568d7dbf0e883d61b2af1a38357",
+    "size": 3993175,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_13-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228013.pdf",
+    "contents": "収入(13)",
+    "fetched_on": "2026-12-24",
+    "sha256": "c54f9764f217c4af7ba600408a68b074ef802e92a6ec70344e00c0863012cb13",
+    "size": 4098822,
+    "pages": 105
+  },
+  "R7/日本共産党中央委員会/収支報告書_14-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228014.pdf",
+    "contents": "収入(14)",
+    "fetched_on": "2026-12-24",
+    "sha256": "8dd4f23920449f9ff9ae3fd56a5c0e0be6948dc4db53f0b220a6402d6eeecc8c",
+    "size": 4667182,
+    "pages": 105
+  },
+  "R7/日本共産党中央委員会/収支報告書_15-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228015.pdf",
+    "contents": "収入(15)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b6046181ca7f472194d7bdce1cf3ee458709a49ca234f97f8c9b012c65ba6a2a",
+    "size": 4956127,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_16-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228016.pdf",
+    "contents": "収入(16)",
+    "fetched_on": "2026-12-24",
+    "sha256": "df2be4b5a74d397846bc57ffaa56ecbe1e91d5c1967d3a412324984bde870c7d",
+    "size": 4389997,
+    "pages": 106
+  },
+  "R7/日本共産党中央委員会/収支報告書_17-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228017.pdf",
+    "contents": "収入(17)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2d9796d0b13a529868bce2e7e9068e9551d425304a0fe564ec51712d473a35cf",
+    "size": 4608296,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_18-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228018.pdf",
+    "contents": "収入(18)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b089dedb4c5d70b51ea38e98dc9acd15463c383db2fb61d7d075b400edad65ee",
+    "size": 4900156,
+    "pages": 104
   },
   "R7/日本共産党中央委員会/収支報告書_19-22.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228019.pdf",
     "contents": "支出(19)",
     "fetched_on": "2026-12-24",
     "sha256": "720a64a9d579a4c93b9c0895b48ad35a94c2fd4a1b5e1267cde73b0f861e18eb",
-    "size": 5123301
+    "size": 5123301,
+    "pages": 104
+  },
+  "R7/日本共産党中央委員会/収支報告書_20-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228020.pdf",
+    "contents": "支出(20)",
+    "fetched_on": "2026-12-24",
+    "sha256": "83cd4ad11bd34a132a2e75148cf7df48123c64cc3e4e0616de651e2f7f56ba2e",
+    "size": 4847277,
+    "pages": 98
+  },
+  "R7/日本共産党中央委員会/収支報告書_21-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228021.pdf",
+    "contents": "支出(21)",
+    "fetched_on": "2026-12-24",
+    "sha256": "cd69bea3e4810a8478b753397afbfd9c652469390ef1fb1e2b9e4c069f0aebf8",
+    "size": 4196712,
+    "pages": 83
+  },
+  "R7/日本共産党中央委員会/収支報告書_22-22.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000090_228022.pdf",
+    "contents": "支出(22)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "e96b11d655495bc784d3176b53d701d75079909568b4d3ff81482f0937ae7ee1",
+    "size": 6731219,
+    "pages": 119
+  },
+  "R7/日本維新の会/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/080000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "cd40ca905efcb38b9b807ca0730351ea68393d4fa60fdf0e405771941c710c46",
+    "size": 147904,
+    "pages": 2
+  },
+  "R7/日本維新の会/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/080000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "6dbcfbc446c24dc867d52d05224f97cf9f100d7a72cffdd2c3d701412b22c153",
+    "size": 102905,
+    "pages": 1
+  },
+  "R7/日本維新の会/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/080000000003.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "472b38bb6023cae61f72f92cc9542d497702feae41283b6a66b35fa346004416",
+    "size": 4212339,
+    "pages": 27
+  },
+  "R7/日本維新の会/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/080000000004.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "d56b772c4521818d8ef01c2dbb811761ceea09a4e815ee9d10699f205f83fb23",
+    "size": 198528,
+    "pages": 2
+  },
+  "R7/日本維新の会/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/080000000005.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "c60b7bd9c224d25054a2c53dc01554211321b23fa9d0967dc8497e032fe3871e",
+    "size": 1403212,
+    "pages": 13
+  },
+  "R7/日本維新の会/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/080000000006.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3874ad6cfa4759bb0d734c87fea19e9fbcfdb01e8a1503cf0167bb7ee820fefb",
+    "size": 5360258,
+    "pages": 46
+  },
+  "R7/日本維新の会/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/080000000007.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "5c2ff74ac26864c6a773d6c87c1429e948d6163054464748068b5680676af5ed",
+    "size": 177707,
+    "pages": 3
+  },
+  "R7/日本維新の会/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0899B0000008.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "7d7dc95121b36cc150c11d4d95010e1af18f88a7597cbedbb9687ecdbbbc6e2e",
+    "size": 467618,
+    "pages": 5
+  },
+  "R7/日本維新の会/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000070_0185.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "2ec4bb9c4e8e6deb8506c9b36223f93470b4da859456b361ecac815e640073a0",
+    "size": 10721069,
+    "pages": 185
+  },
+  "R7/未来創造党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/007230_0015.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "2067322c38f9ad52931b21664dcbd6a56eee267cdfa1d00cd8f56d181150f0ec",
+    "size": 369107,
+    "pages": 15
+  },
+  "R7/社会民主党/使途等報告書_01-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/050000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "57cd50b9b20a127d602017cde2e8e7cc81dc589bf633c630ea780ebc0006eb4e",
+    "size": 241334,
+    "pages": 3
+  },
+  "R7/社会民主党/使途等報告書_02-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/050000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "642a21d30e6c2acc19405923bf1ef62c99377f227469ffa0e88865ef8fb53b40",
+    "size": 189910,
+    "pages": 2
+  },
+  "R7/社会民主党/使途等報告書_03-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/050000000003.pdf",
+    "contents": "その4支部政党交付金",
+    "fetched_on": "2026-12-24",
+    "sha256": "66be0c91f7d7e3adb1d520b2959307e87e10ac769f036721a094d96937cecfc9",
+    "size": 1744382,
+    "pages": 15
+  },
+  "R7/社会民主党/使途等報告書_04-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/050000000004.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "54b861347d6cd44abee5284ff463ab30192f5ccfe96b8ee311213864b0135faa",
+    "size": 188125,
+    "pages": 2
+  },
+  "R7/社会民主党/使途等報告書_05-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/050000000005.pdf",
+    "contents": "その4政治活動費",
+    "fetched_on": "2026-12-24",
+    "sha256": "d00ae0a3a80a4fe07c2ffd06b1d1ee1950234ed11f83c3cd5cf30cc16b1cf482",
+    "size": 374369,
+    "pages": 4
+  },
+  "R7/社会民主党/使途等報告書_06-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/050000000006.pdf",
+    "contents": "その5支部政党交付金の内訳",
+    "fetched_on": "2026-12-24",
+    "sha256": "baf2a278123bce50f8a9dab244af95d0afea48101ec5d2ad77cf80420e51bbae",
+    "size": 1631528,
+    "pages": 18
+  },
+  "R7/社会民主党/使途等報告書_07-07.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/050000000007.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "2b56c4c91358bf8b509a7d2fc2c2c389613cab8405f26882602a516920fa9bfb",
+    "size": 264278,
+    "pages": 4
+  },
+  "R7/社会民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0599B0000005.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0a826439a749dc11082e8abb1c10f679ef9476af75cd3c0cbf1e2dea2e690dbc",
+    "size": 493938,
+    "pages": 5
+  },
+  "R7/社会民主党/収支報告書_01-01.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000040_0173.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-24",
+    "sha256": "1e922eba6712bcac4cecc2d2faf02b7e4ca86a61cc6fbb9869eaca629f0e80ce",
+    "size": 9264264,
+    "pages": 174
+  },
+  "R7/立憲民主党/使途等報告書_01-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "e93de3075049c279e04293cb9011bef59980876ab146fbd20a92d590ef2503ad",
+    "size": 153831,
+    "pages": 2
+  },
+  "R7/立憲民主党/使途等報告書_02-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "41894e37915bc4fc4a07c14745ea88e72e69e25e96f7cd7477dfa75c9a8850d4",
+    "size": 104049,
+    "pages": 1
+  },
+  "R7/立憲民主党/使途等報告書_03-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000003.pdf",
+    "contents": "その4支部政党交付金(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "c11eb9010571d59086b5e8ad14959fe12f06065787dea48039902b02e6010ec2",
+    "size": 6367401,
+    "pages": 50
+  },
+  "R7/立憲民主党/使途等報告書_04-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000004.pdf",
+    "contents": "その4支部政党交付金(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "1ccc686a1a5c116a567f05add2b511107e41e3b69566e27baf64b90c16fd86c1",
+    "size": 6312181,
+    "pages": 50
+  },
+  "R7/立憲民主党/使途等報告書_05-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000005.pdf",
+    "contents": "その4支部政党交付金(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f4de42d10e2686370a2faf9aac78379d2cece6c865c6cf42edce58140cf20315",
+    "size": 619073,
+    "pages": 5
+  },
+  "R7/立憲民主党/使途等報告書_06-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000006.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "0a7ac1124e01e8013a5ae4c27082d14cb126d659fbf4504abed7e845cb885c1f",
+    "size": 4492799,
+    "pages": 40
+  },
+  "R7/立憲民主党/使途等報告書_07-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000007.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f6da113f28b4cdcb1602e6c69ae63abdc121349f733871cff0d937d33959ac4a",
+    "size": 5667763,
+    "pages": 50
+  },
+  "R7/立憲民主党/使途等報告書_08-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000008.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "fca65fac084c293c5b169e05ef3421692ce3066d9918db4a847fc2945d602e80",
+    "size": 3702724,
+    "pages": 33
+  },
+  "R7/立憲民主党/使途等報告書_09-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000009.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ff1d7ab8e5f66fd8b4fba0404c839c89b7e51fe36a02228214273f6a003febec",
+    "size": 5292031,
+    "pages": 50
+  },
+  "R7/立憲民主党/使途等報告書_10-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000010.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3cd287d2caa4794779fae33209e8eea6305cd131edbe85342b1e047a71197fe6",
+    "size": 5355043,
+    "pages": 50
+  },
+  "R7/立憲民主党/使途等報告書_11-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000011.pdf",
+    "contents": "その5支部政党交付金の内訳(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "24793f850d14668547995845c8d489d8e036d7102ad981e7613ba64725677443",
+    "size": 2797398,
+    "pages": 26
+  },
+  "R7/立憲民主党/使途等報告書_12-12.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/110000000012.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "972026704c51780b04a061ce252cf562b82952cf5f15b7f11b9ac5b0c7a2bca7",
+    "size": 257719,
+    "pages": 4
+  },
+  "R7/立憲民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/1199B0000011.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "0f2c453b34127c1788b1b14f7c964afb797a0a90fc24783e0ec2eeb9a7691016",
+    "size": 510489,
+    "pages": 5
+  },
+  "R7/立憲民主党/収支報告書_01-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000110_040701.pdf",
+    "contents": "表紙、収支の総括表、収入",
+    "fetched_on": "2026-12-24",
+    "sha256": "ad8f96ae8148ab2154125b1b00a64923e4ac8a01f0f14b7d81b7c21cb5222562",
+    "size": 1033022,
+    "pages": 27
+  },
+  "R7/立憲民主党/収支報告書_02-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000110_040702.pdf",
+    "contents": "支出(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "efa642c2056c21e77094bbbd5528d513a3af15b76075521620b751166e7e1575",
+    "size": 3830733,
+    "pages": 95
+  },
+  "R7/立憲民主党/収支報告書_03-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000110_040703.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "17ba3ff9cb354a5fc716eafa73ce0cfcfbb3cd345dae9db03a91d62cbc767a10",
+    "size": 4209280,
+    "pages": 96
+  },
+  "R7/立憲民主党/収支報告書_04-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000110_040704.pdf",
+    "contents": "支出(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2cb76e72dad0904b668093ab1a762fb05966e973b463dd4f39c4094e6591ef56",
+    "size": 3364114,
+    "pages": 68
+  },
+  "R7/立憲民主党/収支報告書_05-05.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000110_040705.pdf",
+    "contents": "支出(4)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "a8a209fa4157de2a1d602d2d067b978318b56d9893fb69f0140edd3ed9795243",
+    "size": 6320739,
+    "pages": 121
+  },
+  "R7/自由民主党/使途等報告書_01-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000001.pdf",
+    "contents": "表紙、収支の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "32b485a7e7e93597d4677c328a786b453591fa8ae283ee7f1b6a6fc850e445b4",
+    "size": 150040,
+    "pages": 3
+  },
+  "R7/自由民主党/使途等報告書_02-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000002.pdf",
+    "contents": "その3支出の総括表",
+    "fetched_on": "2026-12-24",
+    "sha256": "d2177b9e08676eab9dae1f87070096fa5465f53e2cf89c35a150e7b180378eb5",
+    "size": 118589,
+    "pages": 1
+  },
+  "R7/自由民主党/使途等報告書_03-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000003.pdf",
+    "contents": "その4支部政党交付金(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "48e46bf2e911f5ce4b179a1c7c31dbaddae2ab178d68369923bf9a6e36144cc6",
+    "size": 6757178,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_04-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000004.pdf",
+    "contents": "その4支部政党交付金(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ef744a61c3d951cd98c1168a313c41caca164f0d68b13caca24e2f0262fc03e3",
+    "size": 6764881,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_05-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000005.pdf",
+    "contents": "その4支部政党交付金(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "9b1a813c74a14e1f5b8d1654b15555c4625040e9c3b618118e0c2dfc8daea1af",
+    "size": 6736540,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_06-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000006.pdf",
+    "contents": "その4支部政党交付金(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "2f199949267c2c59b22bb9b18f043ab96d554c446aff6d65d6de9967a38dd27f",
+    "size": 4903222,
+    "pages": 36
+  },
+  "R7/自由民主党/使途等報告書_07-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000007.pdf",
+    "contents": "その4経常経費",
+    "fetched_on": "2026-12-24",
+    "sha256": "db9245c2358b7fada1fe1b8a300d23cd908f0a99a3f6617e4a3e9c79213bb0a5",
+    "size": 3214554,
+    "pages": 27
+  },
+  "R7/自由民主党/使途等報告書_08-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000008.pdf",
+    "contents": "その4政治活動費(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b0bd984ded19419cfcbaad0b9052bb3e992f5036428fbbd24e0c1df0acee02cf",
+    "size": 6208497,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_09-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000009.pdf",
+    "contents": "その4政治活動費(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "82af28ab257a42781da147ce81084386e83446307ac187e6748347eafeef679c",
+    "size": 6037729,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_10-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000010.pdf",
+    "contents": "その4政治活動費(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "5496ae7a1c67293bc8abca41c1e2bba4dbbed6e1eb347ed46398c4bb3b83988d",
+    "size": 3016019,
+    "pages": 25
+  },
+  "R7/自由民主党/使途等報告書_11-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000011.pdf",
+    "contents": "その5支部政党交付金の内訳(1)",
+    "fetched_on": "2026-12-24",
+    "sha256": "80ecb8e43dd86e3b54bbad0134b16c1663428f7d37df1e8776f775d2f5bbf45d",
+    "size": 4852146,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_12-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000012.pdf",
+    "contents": "その5支部政党交付金の内訳(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "58f526b4a4082b98315b7bda8310350748af638cfe4fd048758aea6d7c115401",
+    "size": 4853706,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_13-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000013.pdf",
+    "contents": "その5支部政党交付金の内訳(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "18692625509de80d5496bdd1f6f77a6e784081ffa28b91ce132e2bdb5e5b1f2c",
+    "size": 4836011,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_14-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000014.pdf",
+    "contents": "その5支部政党交付金の内訳(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "526ddff7da3fe33d32d1bdd102c8819e8e40b89c5dbe06f65c53f1dbc089c418",
+    "size": 4829854,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_15-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000015.pdf",
+    "contents": "その5支部政党交付金の内訳(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "6d18673ab404fecd499e5cafe100b22223d911629911005d6b6f760e11b82609",
+    "size": 4835324,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_16-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000016.pdf",
+    "contents": "その5支部政党交付金の内訳(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "3d2467bc4de289831e6132fb1e3da9b9a79334880d4265138e8471b0097b27dc",
+    "size": 4846095,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_17-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000017.pdf",
+    "contents": "その5支部政党交付金の内訳(7)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f68cd61b820ce51153545ff1a0ea98111ddb59fa527add3b7ad880089fa56a47",
+    "size": 4757011,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_18-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000018.pdf",
+    "contents": "その5支部政党交付金の内訳(8)",
+    "fetched_on": "2026-12-24",
+    "sha256": "b10adbf85ba9a0b7d3a6160c9b633931150303662627dc280c199b9c28ba1fdf",
+    "size": 4833155,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_19-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000019.pdf",
+    "contents": "その5支部政党交付金の内訳(9)",
+    "fetched_on": "2026-12-24",
+    "sha256": "57d731c11dc35a065309159805ce8a60a6feff23eabd73fa67dd6025fefe2195",
+    "size": 4844494,
+    "pages": 50
+  },
+  "R7/自由民主党/使途等報告書_20-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000020.pdf",
+    "contents": "その5支部政党交付金の内訳(10)",
+    "fetched_on": "2026-12-24",
+    "sha256": "d10f6689788bbeb85f82e56ae249ddf49bbcef312a54846580b24fb5852f107a",
+    "size": 2675774,
+    "pages": 28
+  },
+  "R7/自由民主党/使途等報告書_21-21.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/060000000021.pdf",
+    "contents": "その6政党基金の内訳、監査意見書、監査報告書、その7宣誓書",
+    "fetched_on": "2026-12-24",
+    "sha256": "eda0066ab46acb11ebbf2f29a64a01724c80a7ba420d9188629b7dab9c67c5bf",
+    "size": 383724,
+    "pages": 5
+  },
+  "R7/自由民主党/使途等報告書_総括文書.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SK20260925/TK/0699B0000006.pdf",
+    "contents": "総括文書(本部及び支部分)",
+    "fetched_on": "2026-12-24",
+    "sha256": "ddf8e9cce17c35101f398387bd3c5a4b01f3da0def1712f82d75d180eb49e2db",
+    "size": 479199,
+    "pages": 4
   },
   "R7/自由民主党本部/収支報告書_01-11.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113701.pdf",
     "contents": "表紙、収支の総括表、収入(1)",
     "fetched_on": "2026-12-24",
     "sha256": "cff380f63e2b3f8cfc31ba18b1320b16e2bf83bbac209da2eb06d412a7b2ed18",
-    "size": 3377021
+    "size": 3377021,
+    "pages": 103
+  },
+  "R7/自由民主党本部/収支報告書_02-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113702.pdf",
+    "contents": "収入(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "90f0af0b4cb8b1ddb3789ade6b4034816cae4ee32cb3882ac68bc84622934f2f",
+    "size": 3461177,
+    "pages": 104
+  },
+  "R7/自由民主党本部/収支報告書_03-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113703.pdf",
+    "contents": "収入(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "24ee9268c42e871ceb6f5647520712144f6ca74fa924b49ac83994a63e8bcfe3",
+    "size": 3316671,
+    "pages": 110
+  },
+  "R7/自由民主党本部/収支報告書_04-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113704.pdf",
+    "contents": "収入(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "939d4209600997951cb58beb801022367159ea99311b8b4edc3e00d22b717362",
+    "size": 3486460,
+    "pages": 111
   },
   "R7/自由民主党本部/収支報告書_05-11.pdf": {
     "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113705.pdf",
     "contents": "支出(1)",
     "fetched_on": "2026-12-24",
     "sha256": "3a25024d4b1d7eaa59166f977959a0d5cf5b895e2e842e5174ad3a524961bf07",
-    "size": 4745238
+    "size": 4745238,
+    "pages": 105
+  },
+  "R7/自由民主党本部/収支報告書_06-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113706.pdf",
+    "contents": "支出(2)",
+    "fetched_on": "2026-12-24",
+    "sha256": "4a04af3b1a38b2ed04c1e0bf11a7abc76702bdeb893ea673095ccdddf0efc5e6",
+    "size": 4693667,
+    "pages": 104
+  },
+  "R7/自由民主党本部/収支報告書_07-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113707.pdf",
+    "contents": "支出(3)",
+    "fetched_on": "2026-12-24",
+    "sha256": "f7998f5b4358dbac7d02080b2a1c3a08ff0ad12053d82fca868a4c46bfb52206",
+    "size": 5572975,
+    "pages": 104
+  },
+  "R7/自由民主党本部/収支報告書_08-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113708.pdf",
+    "contents": "支出(4)",
+    "fetched_on": "2026-12-24",
+    "sha256": "aa851da08617499f22ca0d7d20ece9912c82c4bc9685b41c98e851b9ac7e3bda",
+    "size": 6276857,
+    "pages": 119
+  },
+  "R7/自由民主党本部/収支報告書_09-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113709.pdf",
+    "contents": "支出(5)",
+    "fetched_on": "2026-12-24",
+    "sha256": "a5af12ca4354286c3c2c86f617e2b385cabc7d2457bbae4ebbef53b2e28305ec",
+    "size": 5502341,
+    "pages": 104
+  },
+  "R7/自由民主党本部/収支報告書_10-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113710.pdf",
+    "contents": "支出(6)",
+    "fetched_on": "2026-12-24",
+    "sha256": "e44a81fed3bbe0ef415aca4c7163ed7b49aeaa8e5a08e4afdc22019f2a98bf2a",
+    "size": 5523006,
+    "pages": 104
+  },
+  "R7/自由民主党本部/収支報告書_11-11.pdf": {
+    "url": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20261127/000050_113711.pdf",
+    "contents": "支出(7)、資産、宣誓書等",
+    "fetched_on": "2026-12-24",
+    "sha256": "83c9ee770b4453d131c145dcf01bb0533c50c894a6d3b6d344cbf5ea11bcc649",
+    "size": 3505910,
+    "pages": 69
   }
 }
