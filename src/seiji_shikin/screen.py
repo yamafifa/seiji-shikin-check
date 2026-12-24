@@ -170,7 +170,11 @@ def make_from_files() -> dict[str, object]:
     parties = {name: (party, HEADQUARTERS) for name, party in sources.parties.items()}
     parties |= {name: (party, FUND) for name, party in sources.funds.items()}
     manifest = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
-    return make_screen(load_figures(), {pdf: x["url"] for pdf, x in manifest.items()}, parties)
+    figures = load_figures()
+    for f in figures:
+        if f.pdf not in manifest or f.sha256 != manifest[f.pdf]["sha256"]:
+            raise FigureError(f"読んだあとに PDF が替わっている（読み直して build）: {f.pdf}")
+    return make_screen(figures, {pdf: x["url"] for pdf, x in manifest.items()}, parties)
 
 
 def main() -> int:

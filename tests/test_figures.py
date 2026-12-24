@@ -34,6 +34,7 @@ GOOD = Figure(
     Method.TALK,
     Status.UNCONFIRMED,
     Checked.MATCH,
+    "a1",
 )
 
 

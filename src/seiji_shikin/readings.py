@@ -85,7 +85,7 @@ class Reading:
 
 Readings = dict[tuple[str, int], Reading]
 _COLUMNS = ("pdf", "page", "mark", "values", "stopped", "sha256")
-_DECIDED_COLUMNS = ("pdf", "page", "item", "value")
+_DECIDED_COLUMNS = ("pdf", "page", "item", "value", "sha256")
 # ソフトが読めなかったわけは、この2つだけ
 SHAPE = "形が分からない"
 GUARDED = "守りで断られた"
@@ -145,12 +145,13 @@ def save_readings(name: str, readings: Readings, folder: Path = FOLDER) -> None:
     write_whole(folder / f"{name}.tsv", file.getvalue().encode())
 
 
-def load_decided(path: Path) -> dict[tuple[str, int, str], Value]:
+def load_decided(path: Path) -> dict[tuple[str, int, str, str], Value]:
+    """指紋も見出しに入れる。PDF が替わる前の読みは、使われずに残って build が知らせる。"""
     if not path.exists():
         return {}
     result = {}
     for row in _rows(path, _DECIDED_COLUMNS):
-        key = row["pdf"], int(row["page"]), row["item"]
+        key = row["pdf"], int(row["page"]), row["item"], row["sha256"]
         if not any(row["item"] in items for items in ITEMS.values()):
             raise FigureError(f"{path} に決めていない項目がある")
         if key in result:
@@ -235,6 +236,8 @@ def differences(place: Place, first: Reading | None, second: Reading | None) -> 
     """2つの読みの違い。値は出さず、行の位置（上から数えた番号）だけを返す。同じなら空。"""
     if first is None or second is None:
         return "読みが無い"
+    if {first.sha256, second.sha256} != {place.sha256}:
+        return "読んだあとに PDF が替わっている"
     if first.stopped or second.stopped:
         return "ソフトが読めない"
     count = len(ITEMS[place.form])
@@ -342,10 +345,11 @@ def build(places: list[Place], folder: Path = FOLDER) -> tuple[list[Figure], lis
                 first, second = talk1[key].values[i], talk2[key].values[i]
                 values[item] = first if first == second else State.UNREADABLE
                 methods[item] = Method.TALK
-                if first != second and (*key, item) in decided:
-                    values[item] = decided[*key, item]
+                third = *key, item, place.sha256
+                if first != second and third in decided:
+                    values[item] = decided[third]
                     methods[item] = Method.THIRD_LOOK
-                    unused.discard((*key, item))
+                    unused.discard(third)
             checks = checked_items(form, values)
             for i, item in enumerate(ITEMS[form]):
                 reads = talk1[key].values[i], talk2[key].values[i]
@@ -364,6 +368,7 @@ def build(places: list[Place], folder: Path = FOLDER) -> tuple[list[Figure], lis
                         methods[item],
                         Status.UNCONFIRMED,
                         checks[item],
+                        place.sha256,
                         tuple(before),
                     )
                 )
@@ -390,22 +395,25 @@ def _without_page(figures: list[Figure], year: str, org: str) -> list[Figure]:
             Method.ZERO_TOTAL if zero else source.method,
             Status.UNCONFIRMED,
             Checked.NO_FORMULA,
+            source.sha256,
         )
         for item in ITEMS[Form.EXPENSE]
     ]
 
 
 def keep_status(figures: list[Figure], old: list[Figure]) -> tuple[list[Figure], list[str]]:
-    """人が確認した印を引き継ぐ。値か出典が変わった数字は「未確認」に戻し、知らせる。"""
+    """人が確認した印を引き継ぐ。値・出典・PDF の中身が変われば「未確認」に戻し、知らせる。"""
     before = {f.key: f for f in old if f.status is not Status.UNCONFIRMED}
     kept, notes = [], []
     for f in figures:
         same = before.pop(f.key, None)
-        if same and (same.value, same.pdf, same.page) == (f.value, f.pdf, f.page):
+        now = f.value, f.pdf, f.page, f.sha256
+        if same and (same.value, same.pdf, same.page, same.sha256) == now:
             f = replace(f, status=same.status)
         elif same:
             notes.append(f"確認したあとに変わったので、未確認に戻した: {f.year} {f.org} {f.item}")
         kept.append(f)
+    notes += [f"確認した数字が無くなった: {f.year} {f.org} {f.item}" for f in before.values()]
     return kept, notes
 
 
