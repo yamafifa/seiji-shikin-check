@@ -10,6 +10,7 @@ import pypdfium2 as pdfium
 import pytest
 from PIL import Image, ImageDraw
 
+from seiji_shikin import pages
 from seiji_shikin.pages import (
     LayoutError,
     main,
@@ -24,6 +25,12 @@ WIDTH, HEIGHT = 1755, 1241
 LAYOUT_A = [0.0, 0.196, 0.347, 0.405, 0.822, 0.951, 1.0]
 LAYOUT_B = [0.0, 0.175, 0.25, 0.326, 0.402, 0.477, 0.558, 0.84, 0.984, 1.0]
 MARK = 200  # 欄の中の「名前」の代わりに塗る灰色（罫線と見なされない濃さ）
+
+
+@pytest.fixture
+def confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """作り物の PDF は仕分けの一覧に無いので、入口の検査を外す（入口は test_sorting.py で試す）。"""
+    monkeypatch.setattr(pages, "require_readable", lambda *_: None)
 
 
 def draw_page(columns: list[float], left: int = 110, right: int = 1662) -> Image.Image:
@@ -125,6 +132,7 @@ def test_unknown_layout_gives_no_image(tmp_path: Path, page: Image.Image) -> Non
         render_donation_page(save_pdf(tmp_path / "a.pdf", page), 1)
 
 
+@pytest.mark.usefixtures("confirmed")
 def test_command_writes_only_in_local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     pdf = save_pdf(tmp_path / "a.pdf", draw_page(LAYOUT_A))
     monkeypatch.chdir(tmp_path)
@@ -142,6 +150,7 @@ def test_command_writes_only_in_local(tmp_path: Path, monkeypatch: pytest.Monkey
     assert not (tmp_path / "a.png").exists()
 
 
+@pytest.mark.usefixtures("confirmed")
 def test_command_leaves_no_image_when_layout_is_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -246,6 +255,7 @@ def test_output_must_be_a_png(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
 @pytest.mark.parametrize(("page", "expected"), [("1", 0), ("2", 1)])
 @pytest.mark.parametrize("kind", ["table", "band"])
+@pytest.mark.usefixtures("confirmed")
 def test_command_other_kinds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str, page: str, expected: int
 ) -> None:

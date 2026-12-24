@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from seiji_shikin.lines import DITTO, Kind, Line
+from seiji_shikin.lines import DITTO, PAGE_TOTAL, Kind, Line
 
 
 class Result(StrEnum):
@@ -125,6 +125,43 @@ def check_business(lines: list[Line]) -> PageCheck:
     if total.amount is None or page_total is None or total.amount > page_total:
         return _page([check], [total])
     return _page([check, compare("合計", [page_total], total.amount)], [])
+
+
+def check_income(lines: list[Line]) -> PageCheck:
+    """その他の収入の表。項目の合計 = この頁の小計。小計＋1件10万円未満のもの = 合計。
+
+    途中の「小計」は、直前の小計からの項目の合計。何ページかあるときの「合計」は、このページ
+    だけでは確かめられない。
+    """
+    checks = []
+    group: list[int | None] = []
+    items: list[int | None] = []
+    for line in lines:
+        if line.kind is Kind.ITEM:
+            group.append(line.amount)
+            items.append(line.amount)
+        elif line.kind is Kind.SUBTOTAL:
+            check = compare("小計", group, line.amount)
+            # ページの始めの項目は、前のページから続いているかもしれない
+            carried = check.result is Result.MISMATCH and len(group) == len(items)
+            checks.append(Check(check.label, Result.UNKNOWN) if carried else check)
+            group = []
+    page_totals = [line.amount for line in lines if line.kind is Kind.PAGE_TOTAL]
+    page_total = page_totals[0] if len(page_totals) == 1 else None
+    checks.append(compare(PAGE_TOTAL, items, page_total))
+    ends = [line for line in lines if line.kind in (Kind.OTHER, Kind.TOTAL)]
+    if not ends:
+        return _page(checks, [])
+    under = [line.amount for line in ends if line.kind is Kind.OTHER]
+    totals = [line.amount for line in ends if line.kind is Kind.TOTAL]
+    total = totals[0] if len(totals) == 1 else None
+    if len(under) != 1:
+        return _page([*checks, Check("合計", Result.UNKNOWN)], [])
+    whole = compare("合計", [page_total, *under], total)
+    # 計算より大きい合計だけは、前のページの分が入っているのかもしれない
+    if whole.result is Result.MISMATCH and (total or 0) > (page_total or 0) + (under[0] or 0):
+        return _page(checks, ends)
+    return _page([*checks, whole], [])
 
 
 def check_donations(lines: list[Line], carried: list[Line] | None = None) -> PageCheck:

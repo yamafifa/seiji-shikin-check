@@ -21,6 +21,12 @@ COLUMNS = [0.196, 0.347, 0.405, 0.822, 0.951]
 PACKED = Method("packed", 150, packed=True)
 
 
+@pytest.fixture(autouse=True)
+def confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """作り物の PDF は仕分けの一覧に無いので、入口の検査を外す（入口は test_sorting.py で試す）。"""
+    monkeypatch.setattr(reading, "require_readable", lambda *_: None)
+
+
 def at(ratio: float) -> int:
     return LEFT + round(ratio * (RIGHT - LEFT))
 

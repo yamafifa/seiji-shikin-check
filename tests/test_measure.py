@@ -23,7 +23,7 @@ TRUTH_LINES = [
 
 def test_every_page_has_truth() -> None:
     pages = load_pages()
-    assert len({page.key for page in pages}) == len(pages) == 20
+    assert len({page.key for page in pages}) == len(pages) == 28
     assert {page.key for page in pages} == {path.stem for path in TRUTH.iterdir()}
 
 
@@ -41,6 +41,14 @@ def test_truth_has_no_private_columns() -> None:
                     or "市" in cells[4]
                     or re.search(r"\d", cells[4])
                 ), page.key
+
+
+def test_notes_of_other_income_are_not_kept() -> None:
+    """摘要には個人の名前があるかもしれない。正解にも、会話で見ていないので書かない。"""
+    for page in load_pages():
+        if page.source.form is Form.INCOME:
+            lines = load_lines(TRUTH / f"{page.key}.tsv")
+            assert {line.name for line in lines if line.kind is Kind.ITEM} == {"-"}
 
 
 def test_truth_never_mismatches() -> None:
@@ -134,7 +142,7 @@ def test_wrong_range_stops(text: str) -> None:
 def test_faults_count_only_pages_that_matched(capsys: pytest.CaptureFixture[str]) -> None:
     measure.measure_faults()
     shown = capsys.readouterr().out
-    assert "18ページで数える（全 20 ページ）" in shown
+    assert "25ページで数える（全 28 ページ）" in shown
     assert "| 1行抜け |" in shown
 
 
@@ -180,14 +188,14 @@ def test_table_of_results_by_form(
     shown = capsys.readouterr().out
     cells = [line.split(" | ") for line in shown.splitlines() if line.startswith("| ")]
     assert [(row[0].lstrip("| "), row[1]) for row in cells[1:9]] == [
-        ("全部", "20"),
+        ("全部", "28"),
         ("集計表", "8"),
         ("集計表：総括表", "3"),
         ("集計表：事業収入", "2"),
         ("集計表：支出の総括表", "3"),
         ("会社・団体", "8"),
         ("政治団体", "4"),
-        ("回転なし", cells[8][1]),
+        ("その他の収入", "8"),
     ]
     assert "名前は測っていない" in shown
     assert "違った行 0" in shown

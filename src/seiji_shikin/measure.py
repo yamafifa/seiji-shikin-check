@@ -1,6 +1,6 @@
 """正解データと比べて、読み取りの精度を表にする。
 
-python -m seiji_shikin.measure read <読み方>    20ページを読んで比べる
+python -m seiji_shikin.measure read <読み方>    正解のある28ページを読んで比べる
 python -m seiji_shikin.measure section <PDF>:<始め>-<終わり> ...
                                                 続いた明細を読み、検算の結果だけを出す。
                                                 会社・団体か政治団体と確かめたページだけに使う
@@ -27,6 +27,7 @@ from seiji_shikin.check import (
     Result,
     check_business,
     check_donations,
+    check_income,
     check_section,
     check_table,
     open_rows,
@@ -35,6 +36,7 @@ from seiji_shikin.lines import Kind, Line, load_lines
 from seiji_shikin.ocr import OcrError, stop_cleanly
 from seiji_shikin.pages import LayoutError, page_rotation
 from seiji_shikin.reading import Form, Method, PageId, read_pages
+from seiji_shikin.sorting import NotConfirmedError, require_readable
 
 PAGES = Path("data/truth_pages.tsv")
 TRUTH = Path("data/truth")
@@ -46,7 +48,12 @@ METHODS = {
     "page300": Method("page300", 300, packed=False),
     "packed": Method("packed", 150, packed=True),
 }
-KINDS = {"table": "集計表", "company": "会社・団体", "political": "政治団体"}
+KINDS = {
+    "table": "集計表",
+    "company": "会社・団体",
+    "political": "政治団体",
+    "income": "その他の収入",
+}
 FORMS = {
     Form.SUMMARY: "集計表：総括表",
     Form.BUSINESS: "集計表：事業収入",
@@ -101,6 +108,8 @@ def check_page(form: Form, lines: list[Line]) -> PageCheck:
         return check_donations(lines)
     if form is Form.BUSINESS:
         return check_business(lines)
+    if form is Form.INCOME:
+        return check_income(lines)
     return check_table(lines, SUMMARY_FORMULAS if form is Form.SUMMARY else EXPENSE_FORMULAS)
 
 
@@ -201,7 +210,8 @@ def measure_reading(method: Method) -> None:
             differences.append(f"- {page.key}: {read}")
             continue
         for got, want in _pairs(read, truth):
-            if got and want and plain_name(got.name) == plain_name(want.name):
+            unseen = page.source.form is Form.INCOME and got and want and got.kind is want.kind
+            if got and want and (unseen or plain_name(got.name) == plain_name(want.name)):
                 got = replace(got, name=want.name)
             if got != want:
                 differences.append(f"- {page.key}: 読み {_show(got)} ／ 正解 {_show(want)}")
@@ -210,6 +220,7 @@ def measure_reading(method: Method) -> None:
     for label in sorted(totals, key=lambda x: (order.index(x) if x in order else 99, x)):
         print(table_row(label, totals[label]))
     print("\n総括表と支出の総括表の項目名は、決まった順番で当てているので、名前は測っていない")
+    print("その他の収入は、摘要に個人の名前があるかもしれず、人も会話も見ないので、名前は測れない")
     print(
         "1ページずつ検算するので、前のページから続く寄附者の小計は、読めても「計算できない」になる"
     )
@@ -374,11 +385,13 @@ def main() -> int:
     args = parser.parse_args()
     stop_cleanly()
     if args.command == "section":
-        # 長い読み取りのあとで止まらないよう、ページがあるかを先に確かめる
+        # 長い読み取りのあとで止まらないよう、読んでよいページかと、ページがあるかを先に確かめる
         for pages in args.ranges:
             try:
+                for page in pages:
+                    require_readable(page.pdf, page.page, int(page.form))
                 page_rotation(pages[-1].pdf, pages[-1].page)
-            except (OSError, ValueError) as error:
+            except (NotConfirmedError, OSError, ValueError) as error:
                 parser.error(f"{pages[-1].pdf.name}: {error}")
     try:
         if args.command == "read":
@@ -387,7 +400,7 @@ def main() -> int:
             measure_section([page for pages in args.ranges for page in pages])
         else:
             measure_faults()
-    except OcrError as error:
+    except (NotConfirmedError, OcrError) as error:
         print(f"NG {error}", file=sys.stderr)
         return 1
     return 0
