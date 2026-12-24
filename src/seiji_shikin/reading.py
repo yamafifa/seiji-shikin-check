@@ -101,10 +101,13 @@ class _Layout:
 
 
 def _render(page: PageId, dpi: int) -> Image.Image:
-    # 仕分けで「読む」と確かめたページだけを、文字読み取りに渡す
-    require_readable(page.pdf, page.page, int(page.form))
+    # どれも、仕分けで「読む」と確かめたページだけを画像にする
     if page.form is Form.DONATION:
         return render_donation_page(page.pdf, page.page, dpi)
+    if page.form is Form.INCOME:
+        return income.render_ocr_page(page.pdf, page.page, dpi)
+    # 集計表どうしの取り違えも止める
+    require_readable(page.pdf, page.page, int(page.form))
     return render_table_page(page.pdf, page.page, dpi)
 
 

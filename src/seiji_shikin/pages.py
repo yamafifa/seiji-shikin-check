@@ -2,6 +2,9 @@
 
 寄附の明細のページには「職業（又は代表者の氏名）」の欄がある。個人の名前なので、
 読み取りにも人の目にも渡さないよう、その欄を塗りつぶした画像だけを作る。
+
+画像を作る render_…_page は、仕分けで「読む」と確かめたページかを自分で確かめる。確かめずに画像に
+する render_page を使ってよいのは、このファイルと income・donors・amounts だけ。
 """
 
 import argparse
@@ -46,7 +49,10 @@ class LayoutError(Exception):
 
 
 def render_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Image:
-    """1から数えたページ番号のページを、PDF の回転の印どおりの向きの白黒画像にする。"""
+    """1から数えたページ番号のページを、PDF の回転の印どおりの向きの白黒画像にする。
+
+    読んでよいページかは確かめない。ほかのファイルからは render_…_page を使う。
+    """
     document = pdfium.PdfDocument(pdf)
     try:
         if not 1 <= page <= len(document):
@@ -170,9 +176,10 @@ def representative_column(image: Image.Image) -> tuple[float, float]:
 def render_donation_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Image:
     """寄附の明細のページを、代表者の氏名の欄を上から下まで塗りつぶした画像にする。
 
-    欄の位置が決められないときは LayoutError にして、画像を返さない。
-    個人からの寄附のページかどうかは見分けない。渡す前に、会社・団体のページと確かめること。
+    会社・団体か政治団体のページと確かめていなければ NotConfirmedError、欄の位置が決められない
+    ときは LayoutError にして、画像を返さない。
     """
+    require_readable(pdf, page, DONATION)
     image = render_page(pdf, page, dpi)
     _paint(image, representative_column(image))
     return image
@@ -191,10 +198,21 @@ def _paint(image: Image.Image, column: tuple[float, float]) -> None:
 
 def render_table_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Image:
     """集計表のページを、塗らずに画像にする。寄附の明細の形なら、名前が出ないよう止める。"""
+    require_readable(pdf, page, *WHOLE)
     image = render_page(pdf, page, dpi)
+    refuse_donation(image)
+    return image
+
+
+def refuse_donation(image: Image.Image) -> None:
     if _find_column(image):
         raise LayoutError("寄附の明細の形なので、塗らずには画像にしない")
-    return image
+
+
+def render_band_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Image:
+    """集計表のページの、右下の番号の帯だけ。"""
+    require_readable(pdf, page, *WHOLE)
+    return number_band(render_page(pdf, page, dpi))
 
 
 def output_path(text: str) -> Path:
@@ -236,15 +254,12 @@ def main() -> int:
     args.output.unlink(missing_ok=True)
     try:
         if args.kind == "donation":
-            require_readable(args.pdf, args.page, DONATION)
-        else:
-            require_readable(args.pdf, args.page, *WHOLE)
-        if args.kind == "donation":
             image = render_donation_page(args.pdf, args.page, args.dpi)
-        elif args.kind == "table":
-            image = render_table_page(args.pdf, args.page, args.dpi)
         else:
-            image = number_band(render_page(args.pdf, args.page, args.dpi))
+            # 事業収入（その3）には事業の名前と備考があるので、人や会話が見る画像にはしない
+            require_readable(args.pdf, args.page, 2, 13)
+            render = render_table_page if args.kind == "table" else render_band_page
+            image = render(args.pdf, args.page, args.dpi)
     except (LayoutError, NotConfirmedError, ValueError) as error:
         print(f"画像を出さずに止めた: {error}", file=sys.stderr)
         return 1

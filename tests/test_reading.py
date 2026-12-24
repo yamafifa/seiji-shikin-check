@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from seiji_shikin import reading, tables
+from seiji_shikin import pages, reading, tables
 from seiji_shikin.check import Result, check_donations
 from seiji_shikin.lines import DITTO, Kind, Line
 from seiji_shikin.ocr import Token
@@ -24,7 +24,8 @@ PACKED = Method("packed", 150, packed=True)
 @pytest.fixture(autouse=True)
 def confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
     """作り物の PDF は仕分けの一覧に無いので、入口の検査を外す（入口は test_sorting.py で試す）。"""
-    monkeypatch.setattr(reading, "require_readable", lambda *_: None)
+    for module in (pages, reading):
+        monkeypatch.setattr(module, "require_readable", lambda *_: None)
 
 
 def at(ratio: float) -> int:

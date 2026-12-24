@@ -27,7 +27,7 @@ LAYOUT_B = [0.0, 0.175, 0.25, 0.326, 0.402, 0.477, 0.558, 0.84, 0.984, 1.0]
 MARK = 200  # 欄の中の「名前」の代わりに塗る灰色（罫線と見なされない濃さ）
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
     """作り物の PDF は仕分けの一覧に無いので、入口の検査を外す（入口は test_sorting.py で試す）。"""
     monkeypatch.setattr(pages, "require_readable", lambda *_: None)

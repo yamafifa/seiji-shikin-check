@@ -19,3 +19,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .code-review-graph/
+
+node_modules/
+/web/dist/

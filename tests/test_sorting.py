@@ -1,13 +1,15 @@
 """仕分けの決まりと、確かめていないページを断る入口のテスト。"""
 
+import ast
 import hashlib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import asdict
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
-from seiji_shikin import measure, pages, reading, sorting
+from seiji_shikin import amounts, income, measure, pages, reading, sorting
 from seiji_shikin.collect import FILES_FILE, File, Listing, save_json
 from seiji_shikin.fetch import FetchError, Record, Store
 from seiji_shikin.reading import Form, Method, PageId, read_pages
@@ -257,12 +259,108 @@ def test_missing_donors_refuse_only_donations(home: Path) -> None:
 
 def test_unconfirmed_page_never_reaches_ocr(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(reading, "read_images", lambda *_: pytest.fail("読み取りに渡した"))
-    monkeypatch.setattr(reading, "render_donation_page", lambda *_: pytest.fail("画像にした"))
-    monkeypatch.setattr(reading, "render_table_page", lambda *_: pytest.fail("画像にした"))
+    monkeypatch.setattr(pages, "render_page", lambda *_: pytest.fail("画像にした"))
     for page, form in ((2, Form.DONATION), (4, Form.DONATION), (3, Form.SUMMARY)):
         page_id = PageId(Path("local/pdf") / NAME, page, form)
         with pytest.raises(NotConfirmedError):
             read_pages({"p": page_id}, Method("packed", 150, packed=True))
+
+
+RENDERERS: dict[str, Callable[[Path, int, int], Image.Image]] = {
+    "donation": pages.render_donation_page,
+    "table": pages.render_table_page,
+    "band": pages.render_band_page,
+    "amount": amounts.render_amount_page,
+    "income": income.render_income_page,
+    "income_ocr": income.render_ocr_page,
+}
+
+
+@pytest.fixture
+def no_picture(monkeypatch: pytest.MonkeyPatch) -> None:
+    for module in (pages, income, amounts):
+        monkeypatch.setattr(module, "render_page", lambda *_: pytest.fail("画像にした"))
+
+
+@pytest.mark.parametrize("name", RENDERERS)
+def test_every_renderer_refuses_by_itself(home: Path, no_picture: None, name: str) -> None:
+    """命令を通さず直接呼んでも、確かめていないページは画像にならない。"""
+    pdf = Path("local/pdf") / NAME
+    digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    # 5 総括表の次から：交付金（合計だけ）・個人・区分不明・資産・番号不明
+    save_records({NAME: FormRecord(digest, (2, 5, 7, 7, None))}, sorting.FORMS_FILE)
+    donors = {3: Donor.PERSON, 4: None}
+    save_records({NAME: DonorRecord(digest, donors)}, sorting.DONORS_FILE)
+    clear()
+    render = RENDERERS[name]
+    for page in (2, 3, 4, 5, 6, 0):
+        with pytest.raises(NotConfirmedError):
+            render(pdf, page, 150)
+    other = pdf.with_name("ほか.pdf")
+    other.write_bytes(b"pdf")
+    with pytest.raises(NotConfirmedError, match="一覧に無い"):
+        render(other, 1, 150)
+
+
+@pytest.mark.parametrize(
+    ("name", "good"),
+    [("donation", 7), ("table", 2), ("band", 13), ("amount", 13), ("income", 6), ("income_ocr", 6)],
+)
+def test_every_renderer_takes_only_its_own_form(
+    home: Path, monkeypatch: pytest.MonkeyPatch, name: str, good: int
+) -> None:
+    class DrawnError(Exception):
+        pass
+
+    def draw(*_: object) -> Image.Image:
+        raise DrawnError
+
+    for module in (pages, income, amounts):
+        monkeypatch.setattr(module, "render_page", draw)
+    pdf = Path("local/pdf") / NAME
+    digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    forms = (2, 3, 6, 7, 13)
+    save_records({NAME: FormRecord(digest, forms)}, sorting.FORMS_FILE)
+    save_records({NAME: DonorRecord(digest, {4: Donor.COMPANY})}, sorting.DONORS_FILE)
+    clear()
+    own = {"table": {2, 3, 13}, "band": {2, 3, 13}, "amount": {2, 13}}.get(name, {good})
+    for page, form in enumerate(forms, start=1):
+        with pytest.raises(DrawnError if form in own else NotConfirmedError):
+            RENDERERS[name](pdf, page, 150)
+    # 仕分けたあとに中身が替わった PDF は、読むページでも断る
+    pdf.write_bytes(b"changed")
+    with pytest.raises(NotConfirmedError, match="仕分けたときと違う"):
+        RENDERERS[name](pdf, forms.index(good) + 1, 150)
+
+
+def _names_used(path: Path) -> set[str]:
+    """ファイルが使う名前。別名での取り込みや、部品.名前 の形も拾う。"""
+    used = set()
+    for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            used |= {part for alias in node.names for part in alias.name.split(".")}
+            used |= set((getattr(node, "module", None) or "").split("."))
+        elif isinstance(node, ast.Attribute):
+            used.add(node.attr)
+        elif isinstance(node, ast.Name):
+            used.add(node.id)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            used.add(node.value)
+    return used
+
+
+@pytest.mark.parametrize(
+    ("name", "allowed"),
+    [
+        ("render_page", {"pages", "income", "donors", "amounts"}),
+        ("pypdfium2", {"pages", "forms", "fetch"}),
+        ("pages_of", {"forms"}),
+    ],
+)
+def test_unchecked_ways_to_a_picture_stay_inside(name: str, allowed: set[str]) -> None:
+    """読んでよいかを確かめずに PDF を画像にできる道具を、決めたファイルのほかで使わない。"""
+    source = Path(sorting.__file__).parent
+    assert {p.stem for p in source.rglob("*.py") if name in _names_used(p)} == allowed
 
 
 @pytest.mark.parametrize("kind", ["table", "band", "donation"])
@@ -275,8 +373,7 @@ def test_other_income_never_becomes_a_whole_picture(
     save_records({NAME: FormRecord(digest, (2, 6, 7, 7, 15))}, sorting.FORMS_FILE)
     clear()
     require_readable(pdf, 2, 6)
-    for name in ("render_page", "render_donation_page", "render_table_page"):
-        monkeypatch.setattr(pages, name, lambda *_: pytest.fail("画像にした"))
+    monkeypatch.setattr(pages, "render_page", lambda *_: pytest.fail("画像にした"))
     monkeypatch.setattr("sys.argv", ["pages", str(pdf), "2", "local/a.png", "--kind", kind])
     assert pages.main() == 1
     assert not Path("local/a.png").exists()
@@ -302,8 +399,7 @@ def test_image_command_refuses_unconfirmed_pages(
     page: int,
     kind: str,
 ) -> None:
-    for name in ("render_page", "render_donation_page", "render_table_page"):
-        monkeypatch.setattr(pages, name, lambda *_: pytest.fail("画像にした"))
+    monkeypatch.setattr(pages, "render_page", lambda *_: pytest.fail("画像にした"))
     args = ["pages", f"local/pdf/{NAME}", str(page), "local/a.png", "--kind", kind]
     monkeypatch.setattr("sys.argv", args)
     assert pages.main() == 1
@@ -360,3 +456,36 @@ def test_missing_summary_page_is_an_error(capsys: pytest.CaptureFixture[str]) ->
     listed = [sorting.Page(NAME, 1, 13, Verdict.READ, "")]
     assert not sorting.print_table({("R7", "甲党"): listed})
     assert "収支の総括表のページが見つからない" in capsys.readouterr().out
+
+
+def test_amount_pages_know_their_own_form(home: Path) -> None:
+    pdf = Path("local/pdf") / NAME
+    digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    save_records({NAME: FormRecord(digest, (2, 3, 13, 14, 17))}, sorting.FORMS_FILE)
+    save_records({NAME: DonorRecord(digest, {})}, sorting.DONORS_FILE)
+    clear()
+    assert [amounts._form(pdf, page) for page in (1, 3)] == [2, 13]
+
+
+@pytest.mark.parametrize("kind", ["table", "band"])
+@pytest.mark.parametrize(("form", "made"), [(2, True), (3, False), (13, True)])
+def test_business_income_is_not_shown_to_people(
+    home: Path, monkeypatch: pytest.MonkeyPatch, form: int, made: bool, kind: str
+) -> None:
+    """事業収入には事業の名前と備考があるので、命令では画像にしない。"""
+    pdf = Path("local/pdf") / NAME
+    digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    save_records({NAME: FormRecord(digest, (form, 14, 14, 15, 17))}, sorting.FORMS_FILE)
+    save_records({NAME: DonorRecord(digest, {})}, sorting.DONORS_FILE)
+    clear()
+    blank = Image.new("L", (100, 100), 255)
+    monkeypatch.setattr(pages, "render_page", lambda *_: blank)
+    monkeypatch.setattr("sys.argv", ["pages", str(pdf), "1", "local/a.png", "--kind", kind])
+    assert (pages.main() == 0) is made
+    assert Path("local/a.png").exists() is made
+
+
+def test_a_table_read_as_another_table_is_refused(home: Path) -> None:
+    page = PageId(Path("local/pdf") / NAME, 1, Form.EXPENSE)
+    with pytest.raises(NotConfirmedError):
+        read_pages({"p": page}, Method("packed", 150, packed=True))

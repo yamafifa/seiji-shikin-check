@@ -1,0 +1,189 @@
+"""data/figures.tsv から、画面が読む web/src/screen.json を作る。
+
+報告書の項目を画面のまとめ方に直す対応表は、下の USES だけに置く。画面のコードには書かない。
+数字1つずつに、総務省の PDF の URL・ページ・読み方・確認の状態・検算の結果を付ける。
+
+python -m seiji_shikin.screen
+"""
+
+import argparse
+import json
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+from seiji_shikin.collect import FUND, HEADQUARTERS, MANIFEST_FILE, SOURCES_FILE, load_sources
+from seiji_shikin.fetch import FetchError, write_whole
+from seiji_shikin.figures import ITEMS, Checked, Figure, FigureError, Method, State, load_figures
+from seiji_shikin.reading import Form
+
+SCREEN_FILE = Path("web/src/screen.json")
+
+# 支出の総括表の項目 → 画面の使い道。None は、ほかの項目に入っているので足さないもの
+USES: dict[str, str | None] = {
+    "人件費": None,
+    "光熱水費": None,
+    "備品・消耗品費": None,
+    "事務所費": None,
+    "経常経費小計": "人件費・事務所など",
+    "組織活動費": "組織活動",
+    "選挙関係費": "選挙",
+    "機関紙誌の発行その他の事業費": "機関紙・事業",
+    "機関紙誌の発行事業費": None,
+    "宣伝事業費": None,
+    "政治資金パーティー開催事業費": None,
+    "その他の事業費": None,
+    "調査研究費": "調査研究",
+    "寄附・交付金": "支部などへの寄附・交付金",
+    "その他の経費": "その他",
+    "政治活動費小計": None,
+    "合計": None,
+}
+# 画面に出す総額
+TOTALS = {
+    "income": "本年の収入額",
+    "carried": "前年からの繰越額",
+    "expense": "支出総額",
+    "next": "翌年への繰越額",
+}
+NOTHING_BEFORE = "前の年の数字がこのアプリに無いので、比べていない"
+NO_TABLE = "支出の表が無いので、確かめていない（総括表の支出は0円）"
+
+Group = dict[tuple[Form, str], Figure]
+
+
+def make_screen(
+    figures: list[Figure], urls: Mapping[str, str], parties: Mapping[str, tuple[str, str]]
+) -> dict[str, object]:
+    """urls は PDF から URL、parties は団体の名前から、党の名前と団体の種類。"""
+    if set(USES) != set(ITEMS[Form.EXPENSE]):
+        different = sorted(set(USES) ^ set(ITEMS[Form.EXPENSE]))
+        raise FigureError(f"対応表に無い項目か、余分な項目がある: {different}")
+    groups: dict[tuple[str, str], Group] = {}
+    for f in figures:
+        groups.setdefault((f.year, f.org), {})[f.form, f.item] = f
+    everything = {(form, item) for form, items in ITEMS.items() for item in items}
+    rows = []
+    for (year, org), group in groups.items():
+        if missing := everything - set(group):
+            raise FigureError(f"数字が足りない: {year} {org} {sorted(missing)[0]}")
+        if org not in parties:
+            raise FigureError(f"どの党の団体か分からない: {org}")
+        party, role = parties[org]
+        before = groups.get((f"R{int(year[1:]) - 1}", org))
+        rows.append(
+            {
+                "year": year,
+                "org": org,
+                "party": party,
+                "role": role,
+                **{key: _number(group[Form.SUMMARY, item], urls) for key, item in TOTALS.items()},
+                "uses": [
+                    {"name": name, **_number(group[Form.EXPENSE, item], urls)}
+                    for item, name in USES.items()
+                    if name
+                ],
+                "usesTotal": _number(group[Form.EXPENSE, "合計"], urls),
+                "checks": _checks(group, before, urls),
+            }
+        )
+    years = sorted({year for year, _ in groups}, reverse=True)
+    return {"years": years, "uses": [n for n in USES.values() if n], "groups": rows}
+
+
+def _number(f: Figure, urls: Mapping[str, str]) -> dict[str, object]:
+    if f.pdf not in urls:
+        raise FigureError(f"PDF の URL が分からない: {f.pdf}")
+    return {
+        "value": None if isinstance(f.value, State) else f.value,
+        "state": str(f.value) if isinstance(f.value, State) else "",
+        "source": f"{urls[f.pdf]}#page={f.page}",
+        "page": f.page,
+        "method": f.method,
+        "status": f.status,
+        "checked": f.checked,
+    }
+
+
+def _checks(group: Group, before: Group | None, urls: Mapping[str, str]) -> list[dict[str, object]]:
+    """団体・年の検算。result は、3つの結果か、比べる相手が無いときの言葉。"""
+    uses = [group[Form.EXPENSE, item] for item, name in USES.items() if name]
+    expense = group[Form.SUMMARY, "支出総額"]
+    total = group[Form.EXPENSE, "合計"]
+    carried = group[Form.SUMMARY, "前年からの繰越額"]
+    left = before[Form.SUMMARY, "翌年への繰越額"] if before else None
+    rows: list[tuple[str, str, list[Figure]]] = [
+        _page("総括表の中の足し算", [f for f in group.values() if f.form is Form.SUMMARY]),
+        _page("支出の表の中の足し算", [f for f in group.values() if f.form is Form.EXPENSE]),
+        ("使い道の合計と支出総額", _same([_sum(uses), _amount(expense)]), [expense, *uses]),
+        ("2つの表の支出の額", _same([_amount(expense), _amount(total)]), [expense, total]),
+        ("前の年からの繰越し", _same([_amount(left), _amount(carried)]), [left, carried])
+        if left
+        else ("前の年からの繰越し", NOTHING_BEFORE, []),
+    ]
+    if total.method is Method.ZERO_TOTAL:
+        # 0円で埋めた数字を、もとの0円と比べても、確かめたことにならない
+        rows[1:4] = [(name, NO_TABLE, []) for name, _, _ in rows[1:4]]
+    return [
+        {
+            "name": name,
+            "result": str(result),
+            "numbers": [{"year": f.year, "item": f.item, **_number(f, urls)} for f in shown],
+        }
+        for name, result, shown in rows
+    ]
+
+
+def _page(name: str, figures: list[Figure]) -> tuple[str, Checked, list[Figure]]:
+    """1つの表の中の式の、いちばん悪い結果と、その項目。"""
+    for bad in (Checked.MISMATCH, Checked.UNKNOWN):
+        if found := [f for f in figures if f.checked is bad]:
+            return name, bad, found
+    if any(f.checked is Checked.MATCH for f in figures):
+        return name, Checked.MATCH, []
+    return name, Checked.UNKNOWN, figures
+
+
+def _same(amounts: list[int | None]) -> Checked:
+    if None in amounts:
+        return Checked.UNKNOWN
+    return Checked.MATCH if len(set(amounts)) == 1 else Checked.MISMATCH
+
+
+def _amount(f: Figure) -> int | None:
+    return None if isinstance(f.value, State) else f.value
+
+
+def _sum(figures: list[Figure]) -> int | None:
+    """空欄は、何も無かったものとして足す。「不明」や「読めない」が1つでもあれば、足せない。"""
+    amounts = [0 if f.value is State.BLANK else _amount(f) for f in figures]
+    known = [a for a in amounts if a is not None]
+    return sum(known) if len(known) == len(amounts) else None
+
+
+def screen_bytes(screen: dict[str, object]) -> bytes:
+    return (json.dumps(screen, ensure_ascii=False, indent=1) + "\n").encode()
+
+
+def make_from_files() -> dict[str, object]:
+    sources = load_sources(SOURCES_FILE)
+    parties = {name: (party, HEADQUARTERS) for name, party in sources.parties.items()}
+    parties |= {name: (party, FUND) for name, party in sources.funds.items()}
+    manifest = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
+    return make_screen(load_figures(), {pdf: x["url"] for pdf, x in manifest.items()}, parties)
+
+
+def main() -> int:
+    argparse.ArgumentParser(description="画面が読むデータを作る").parse_args()
+    try:
+        content = screen_bytes(make_from_files())
+    except (FetchError, FigureError, OSError, KeyError, ValueError) as error:
+        print(f"止めた: {error}", file=sys.stderr)
+        return 1
+    write_whole(SCREEN_FILE, content)
+    print(f"{SCREEN_FILE} を書いた")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

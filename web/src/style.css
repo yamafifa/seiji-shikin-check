@@ -1,0 +1,332 @@
+:root {
+  color-scheme: light dark;
+  --surface: #ffffff;
+  --band: #eef1f5;
+  --ink: #1b2330;
+  --soft: #576072;
+  --line: #d5dae2;
+  --total: #3b4a63;
+  --alert: #8f3a00;
+  --use1: #257de0;
+  --use2: #f47230;
+  --use3: #00b894;
+  --use4: #f2a600;
+  --use5: #ee7fac;
+  --use6: #008a17;
+  --use7: #6a4ce2;
+  --on-dark-use: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #191919;
+    --band: #262a31;
+    --ink: #efefef;
+    --soft: #aab1bd;
+    --line: #3a3f48;
+    --total: #a7b4ca;
+    --alert: #ffb58a;
+    --use1: #338ced;
+    --use2: #e76624;
+    --use3: #00a888;
+    --use4: #d28e05;
+    --use5: #e24d8b;
+    --use6: #0aac23;
+    --use7: #9887ef;
+    --on-dark-use: #111111;
+  }
+}
+html {
+  /* 上に貼り付く年の行に、隠れないようにする */
+  scroll-padding-top: 5rem;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font:
+    1rem / 1.7 "BIZ UDPGothic",
+    "Hiragino Sans",
+    "Noto Sans JP",
+    sans-serif;
+}
+main {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 5rem;
+}
+h1,
+h2 {
+  font-family: "BIZ UDPMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-weight: 400;
+  line-height: 1.3;
+  margin: 0;
+}
+h1 {
+  font-size: 2.4rem;
+}
+h2 {
+  font-size: 1.6rem;
+}
+header p {
+  max-width: 46rem;
+  margin: 0.5rem 0 0;
+  color: var(--soft);
+}
+header .scope {
+  color: var(--ink);
+  font-weight: 700;
+}
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+button {
+  padding: 0.75rem 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  cursor: pointer;
+}
+button[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+:focus-visible {
+  outline: 3px solid var(--use1);
+  outline-offset: 2px;
+}
+section {
+  margin-top: 3rem;
+}
+.note {
+  margin: 0.25rem 0 0;
+  color: var(--soft);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.key {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.4rem;
+  border-radius: 3px;
+  vertical-align: -0.05rem;
+}
+.rows {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 0.25rem 1.5rem;
+  align-items: center;
+  padding: 0.7rem 0 0.4rem;
+  border-top: 1px solid var(--line);
+}
+.name {
+  display: grid;
+  line-height: 1.45;
+}
+.name > span {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.15rem;
+}
+.mark {
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.mark.strong {
+  border-color: currentColor;
+  color: var(--alert);
+  font-weight: 700;
+}
+.mark.strong::before {
+  content: "▲ ";
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+.fill {
+  flex: none;
+  /* 右に金額の字を置く分を空ける */
+  width: calc((100% - 6.5rem) * var(--size));
+  height: 20px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--total);
+}
+.amount {
+  white-space: nowrap;
+}
+.bar:hover .amount {
+  text-decoration: underline;
+}
+.missing,
+.noband {
+  padding: 0.1rem 0.6rem;
+  border: 1px dashed var(--soft);
+  border-radius: 3px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.noband {
+  justify-self: start;
+  margin: 0;
+}
+.band {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  text-decoration: none;
+}
+.part {
+  flex: 0 1 0;
+  min-width: 0;
+  padding-left: 0.35rem;
+  border-radius: 4px;
+  color: #111111;
+  font-size: 0.8rem;
+  line-height: 28px;
+  white-space: nowrap;
+}
+.part:empty {
+  padding: 0;
+}
+.use1 {
+  background: var(--use1);
+}
+.use2 {
+  background: var(--use2);
+}
+.use3 {
+  background: var(--use3);
+}
+.use4 {
+  background: var(--use4);
+}
+.use5 {
+  background: var(--use5);
+}
+.use6 {
+  background: var(--use6);
+}
+.use7 {
+  background: var(--use7);
+}
+.part.use1,
+.part.use6,
+.part.use7 {
+  color: var(--on-dark-use);
+}
+.carried {
+  display: grid;
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+details {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+summary {
+  width: fit-content;
+  color: var(--soft);
+  cursor: pointer;
+}
+details[open] {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 1rem 1rem;
+  border-radius: 6px;
+  background: var(--band);
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.25rem 1.5rem 0.25rem 0;
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+thead th {
+  color: var(--soft);
+}
+td:nth-child(2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+details a {
+  color: inherit;
+}
+.reasons h4 {
+  margin: 0.75rem 0 0;
+  font-size: inherit;
+}
+.reasons ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+.tip {
+  position: fixed;
+  z-index: 2;
+  max-width: 20rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  pointer-events: none;
+}
+@media (max-width: 52rem) {
+  main {
+    padding: 1.5rem 1rem 4rem;
+  }
+  h1 {
+    font-size: 1.9rem;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
