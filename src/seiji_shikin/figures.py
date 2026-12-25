@@ -17,10 +17,13 @@ from seiji_shikin.reading import EXPENSE_ITEMS, SUMMARY_ITEMS, Form
 
 FIGURES_FILE = Path("data/figures.tsv")
 
+BUSINESS_TOTAL = "事業収入の合計"
 # 員数（党費を払った人の数）は金額ではないので持たない
 ITEMS: dict[Form, tuple[str, ...]] = {
     Form.SUMMARY: tuple(x for block in SUMMARY_ITEMS for x in block if x != "員数"),
     Form.EXPENSE: EXPENSE_ITEMS,
+    # 行の名前と数は党ごとに違うので、数字として持つのは合計だけ
+    Form.BUSINESS: (BUSINESS_TOTAL,),
 }
 
 
@@ -35,6 +38,7 @@ class State(StrEnum):
     STATED_UNKNOWN = "不明"  # 報告書に「不明」と書いてある
     UNREADABLE = "読めない"  # 書いてあるが、読み取れなかった
     NO_PAGE = "ページが無い"
+    UNSURE = "分からない"  # 様式の番号が分からないページがあり、有るとも無いとも言えない
 
 
 Value = int | State
@@ -44,6 +48,8 @@ class Method(StrEnum):
     TALK = "会話で2回"
     THIRD_LOOK = "会話で3回目"  # 2回の読みが違い、拡大した画像で決めた
     ZERO_TOTAL = "総括表の支出が0円"  # 支出の総括表が無いが、総括表の支出が0円
+    NO_BUSINESS = "事業収入のページが無い"  # 読んだ0円と区別する
+    UNSURE_BUSINESS = "事業収入のページがあるか分からない"
 
 
 class Status(StrEnum):

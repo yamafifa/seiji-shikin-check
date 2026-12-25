@@ -16,7 +16,7 @@ import csv
 import io
 import sys
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
@@ -25,6 +25,7 @@ from seiji_shikin.check import EXPENSE_FORMULAS, SUMMARY_FORMULAS, Result, compa
 from seiji_shikin.collect import LOCAL, MANIFEST_FILE
 from seiji_shikin.fetch import FetchError, Store, write_whole
 from seiji_shikin.figures import (
+    BUSINESS_TOTAL,
     FIGURES_FILE,
     ITEMS,
     Checked,
@@ -96,13 +97,18 @@ def all_groups() -> list[tuple[str, str]]:
     return list(load_all())
 
 
+def doubtful_groups() -> set[tuple[str, str]]:
+    """様式の番号が分からないページのある、年と団体。事業収入（その3）が無いとは言い切れない。"""
+    return {group for group, pages in load_all().items() if any(p.form is None for p in pages)}
+
+
 def all_places() -> list[Place]:
     records = Store(LOCAL, MANIFEST_FILE).records
     return [
         Place(year, org, Form(str(p.form)), p.pdf, p.page, records[p.pdf].sha256)
         for (year, org), pages in load_all().items()
         for p in pages
-        if p.form in (2, 13)
+        if p.form in (2, 3, 13)
     ]
 
 
@@ -160,6 +166,11 @@ def load_decided(path: Path) -> dict[tuple[str, int, str, str], Value]:
     return result
 
 
+def _fits(form: Form, values: tuple[Value, ...]) -> bool:
+    """金額の数が様式に合うか。事業収入の行の数は決まっていないが、行・小計・合計の3つはある。"""
+    return len(values) >= 3 if form is Form.BUSINESS else len(values) == len(ITEMS[form])
+
+
 def add_talk(name: str, lines: Iterable[str], places: list[Place], folder: Path = FOLDER) -> int:
     """1行でも合わなければ、1つも足さない。前に読んだページは上書きしない。"""
     known = {(p.pdf, p.page): p for p in places}
@@ -172,11 +183,13 @@ def add_talk(name: str, lines: Iterable[str], places: list[Place], folder: Path 
         key = pdf, int(page)
         place = known.get(key)
         if place is None:
-            raise FigureError(f"総括表か支出の総括表ではない: {pdf} の {page} ページ")
+            raise FigureError(
+                f"読むページ（総括表・事業収入・支出の総括表）ではない: {pdf} の {page} ページ"
+            )
         if key in readings:
             raise FigureError(f"もう読んである: {place}")
         reading = Reading(Mark(mark), tuple(map(parse_value, values.split())), sha256=place.sha256)
-        if len(reading.values) != len(ITEMS[place.form]):
+        if not _fits(place.form, reading.values):
             raise FigureError(f"金額の数が違う（{len(reading.values)} 個）: {place}")
         readings[key] = reading
         count += 1
@@ -240,8 +253,8 @@ def differences(place: Place, first: Reading | None, second: Reading | None) -> 
         return "読んだあとに PDF が替わっている"
     if first.stopped or second.stopped:
         return "ソフトが読めない"
-    count = len(ITEMS[place.form])
-    if len(first.values) != count or len(second.values) != count:
+    fits = _fits(place.form, first.values) and _fits(place.form, second.values)
+    if not fits or len(first.values) != len(second.values):
         return "行の数が違う"
     if Mark.UNSEEN not in (first.mark, second.mark) and first.mark is not second.mark:
         return "有効か取り消しかが違う"
@@ -256,7 +269,12 @@ def print_comparison(places: list[Place], folder: Path = FOLDER) -> int:
     for place in places:
         key = place.pdf, place.page
         talks = differences(place, talk1.get(key), talk2.get(key))
-        machine = differences(place, talk1.get(key), soft.get(key))
+        # 事業収入は、党ごとに表が違うので、ソフトでは読まない
+        machine = (
+            "ソフトが読めない"
+            if place.form is Form.BUSINESS
+            else differences(place, talk1.get(key), soft.get(key))
+        )
         count["会話の2回が一致" if not talks else "会話の2回が一致しない"] += 1
         if not machine:
             count["ソフトとも一致"] += 1
@@ -294,7 +312,26 @@ def checked_items(form: Form, values: dict[str, Value]) -> dict[str, Checked]:
     }
 
 
-def build(places: list[Place], folder: Path = FOLDER) -> tuple[list[Figure], list[str]]:
+def check_rows(first: tuple[Value, ...], second: tuple[Value, ...]) -> Checked:
+    """事業収入の表。行の合計＝この頁の小計＝合計。2回の読みが違えば、確かめたことにしない。
+
+    小計の欄が無い様式では、小計を「空欄」と書き、行の合計を合計と比べる。
+    """
+    *rows, page_total, total = first
+    if first != second or total is State.BLANK or all(x is State.BLANK for x in rows):
+        return Checked.UNKNOWN
+    wholes = [total] if page_total is State.BLANK else [page_total, total]
+    parts = [_number(x) for x in rows]
+    results = {compare("合計", parts, _number(x)).result for x in wholes}
+    order = (Result.MISMATCH, Result.UNKNOWN, Result.MATCH)
+    return Checked(str(next(r for r in order if r in results)))
+
+
+def build(
+    places: list[Place],
+    folder: Path = FOLDER,
+    doubtful: Collection[tuple[str, str]] = (),
+) -> tuple[list[Figure], list[str]]:
     """画面に出す数字と、数字にできなかったわけの一覧。"""
     talk1, talk2 = (load_readings(n, folder) for n in TALKS)
     decided = load_decided(folder / DECIDED_FILE.name)
@@ -329,20 +366,30 @@ def build(places: list[Place], folder: Path = FOLDER) -> tuple[list[Figure], lis
                     if any(f.value is State.NO_PAGE for f in zeros):
                         problems.append(f"支出が0円でないのに、支出の総括表が無い: {year} {org}")
                     figures += zeros
+                if form is Form.BUSINESS and not pages:
+                    unsure = (year, org) in doubtful or any(
+                        (p.year, p.org, p.form) == (year, org, form) for p in places
+                    )
+                    if unsure:
+                        problems.append(f"事業収入のページがあるか分からない: {year} {org}")
+                    figures += _without_business(figures, year, org, unsure)
                 continue
             place = pages[0]
+            if form is Form.BUSINESS and (year, org) in doubtful:
+                problems.append(f"事業収入のページがほかにもあるか分からない: {year} {org}")
             key = place.pdf, place.page
             if key not in talk1 or key not in talk2 or talk1[key].mark is not talk2[key].mark:
                 continue
             if {talk1[key].sha256, talk2[key].sha256} != {place.sha256}:
                 continue
-            if {len(talk1[key].values), len(talk2[key].values)} != {len(ITEMS[form])}:
+            if not all(_fits(form, talks[key].values) for talks in (talk1, talk2)):
                 problems.append(f"金額の数が違う: {place}")
                 continue
+            reads1, reads2 = (_items(form, talks[key].values) for talks in (talk1, talk2))
             values: dict[str, Value] = {}
             methods: dict[str, Method] = {}
             for i, item in enumerate(ITEMS[form]):
-                first, second = talk1[key].values[i], talk2[key].values[i]
+                first, second = reads1[i], reads2[i]
                 values[item] = first if first == second else State.UNREADABLE
                 methods[item] = Method.TALK
                 third = *key, item, place.sha256
@@ -350,9 +397,16 @@ def build(places: list[Place], folder: Path = FOLDER) -> tuple[list[Figure], lis
                     values[item] = decided[third]
                     methods[item] = Method.THIRD_LOOK
                     unused.discard(third)
-            checks = checked_items(form, values)
+            if form is Form.BUSINESS:
+                total = values[BUSINESS_TOTAL]
+                rows1, rows2 = ((*t[key].values[:-1], total) for t in (talk1, talk2))
+                if rows1 != rows2:
+                    problems.append(f"事業収入の行の読みが、2回で違う: {place}")
+                checks = {BUSINESS_TOTAL: check_rows(rows1, rows2)}
+            else:
+                checks = checked_items(form, values)
             for i, item in enumerate(ITEMS[form]):
-                reads = talk1[key].values[i], talk2[key].values[i]
+                reads = reads1[i], reads2[i]
                 before = dict.fromkeys(
                     x for x in reads if x != values[item] and x is not State.UNREADABLE
                 )
@@ -374,6 +428,29 @@ def build(places: list[Place], folder: Path = FOLDER) -> tuple[list[Figure], lis
                 )
     problems += [f"使われなかった3回目の読み: {key}" for key in sorted(unused)]
     return figures, problems
+
+
+def _items(form: Form, values: tuple[Value, ...]) -> tuple[Value, ...]:
+    """数字として持つ項目の分。事業収入は、最後の合計だけ。"""
+    return values[-1:] if form is Form.BUSINESS else values
+
+
+def _without_business(figures: list[Figure], year: str, org: str, unsure: bool) -> list[Figure]:
+    """事業収入のページが無いとき。出典は、本年の収入額のページにする。"""
+    return [
+        replace(
+            f,
+            form=Form.BUSINESS,
+            item=BUSINESS_TOTAL,
+            value=State.UNSURE if unsure else 0,
+            method=Method.UNSURE_BUSINESS if unsure else Method.NO_BUSINESS,
+            status=Status.UNCONFIRMED,
+            checked=Checked.UNKNOWN if unsure else Checked.NO_FORMULA,
+            previous=(),
+        )
+        for f in figures
+        if f.key == (year, org, Form.SUMMARY, "本年の収入額")
+    ]
 
 
 def _without_page(figures: list[Figure], year: str, org: str) -> list[Figure]:
@@ -423,6 +500,7 @@ def _run(args: argparse.Namespace) -> int:
         print(f"{add_talk(args.name, sys.stdin, places)} ページ足した")
         return 0
     if args.command == SOFT:
+        places = [p for p in places if p.form is not Form.BUSINESS]
         soft = read_soft(places)
         save_readings(SOFT, soft)
         count: Counter[str] = Counter()
@@ -438,7 +516,7 @@ def _run(args: argparse.Namespace) -> int:
         return 0
     if args.command == "compare":
         return 1 if print_comparison(places) else 0
-    figures, problems = build(places)
+    figures, problems = build(places, doubtful=doubtful_groups())
     for problem in problems:
         print(f"要確認 {problem}")
     found = {(f.year, f.org, f.form) for f in figures}

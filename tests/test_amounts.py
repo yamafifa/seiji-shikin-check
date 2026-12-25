@@ -5,10 +5,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from seiji_shikin import amounts
 from seiji_shikin.amounts import main, render_amount_page
+from seiji_shikin.ocr import Token
 from seiji_shikin.pages import LayoutError
 from seiji_shikin.sorting import NotConfirmedError
 
@@ -79,6 +80,17 @@ def render(folder: Path, image: Image.Image) -> Image.Image:
     path = folder / "a.pdf"
     image.save(path, resolution=150)
     return render_amount_page(path, 1, 150)
+
+
+def says(monkeypatch: pytest.MonkeyPatch, *texts: str) -> None:
+    """文字読み取りの代わり。"""
+    tokens = [Token(text, 0, 0, 1, 1) for text in texts]
+    monkeypatch.setattr(amounts, "read_images", lambda images: dict.fromkeys(images, tokens))
+
+
+@pytest.fixture(autouse=True)
+def _only_digits(monkeypatch: pytest.MonkeyPatch) -> None:
+    says(monkeypatch, "1")
 
 
 def solid(image: Image.Image, color: int) -> int:
@@ -241,3 +253,202 @@ def test_digits_next_to_a_shifted_line_are_not_cut(
             ends.append(np.flatnonzero(near[1:-1] & (near[:-2] | near[2:])))
         assert abs(ends[0].min() - ends[1].min()) <= 2
         assert abs(ends[0].max() - ends[1].max()) <= 2
+
+
+# 事業収入（その3）
+
+BUSINESS = (0.391, 0.629)
+
+
+def draw_business(
+    columns: tuple[float, ...] = BUSINESS, extra: tuple[float, ...] = ()
+) -> Image.Image:
+    """左に事業の名前、まん中に金額、右に備考。金額は始めの行と、最後の合計。"""
+    image, draw = blank()
+    for ratio in (0.0, 1.0):
+        upright(draw, ratio, 250 - HEADING, 1100)
+    for ratio in (*columns, *extra):
+        upright(draw, ratio, 250, 1100)
+    draw.line((LEFT, 250 - HEADING, RIGHT, 250 - HEADING), fill=0, width=2)
+    for y in range(250, 1101, 50):
+        draw.line((LEFT, y, RIGHT, y), fill=0, width=2)
+    first, last = columns[0], columns[-1]
+    for y in (260, 1060):
+        draw.rectangle((across(0.02), y, across(first - 0.02), y + 30), fill=NAME)
+        draw.rectangle((across(last + 0.02), y, across(0.98), y + 30), fill=NAME)
+        draw.rectangle((across(first + 0.05), y, across(last - 0.02), y + 30), fill=MONEY)
+    return image
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+@pytest.mark.parametrize("columns", amounts._BUSINESS_COLUMNS)
+@pytest.mark.parametrize("angle", [0.0, 0.3, -0.3])
+def test_business_page_shows_only_the_money(
+    form: int, tmp_path: Path, columns: tuple[float, float], angle: float
+) -> None:
+    original = draw_business(columns)
+    image = render(tmp_path, tilt(original, angle))
+    assert solid(image, NAME) == 0
+    assert solid(image, MONEY) > 0.9 * solid(original, MONEY)
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+def test_business_page_split_by_digits_is_known(form: int, tmp_path: Path) -> None:
+    first, last = BUSINESS
+    quarters = tuple(first + (last - first) * n / 4 for n in (1, 2, 3))
+    image = render(tmp_path, draw_business(extra=quarters))
+    assert solid(image, NAME) == 0 and solid(image, MONEY) > 0
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+@pytest.mark.parametrize(
+    "image",
+    [
+        blank()[0],
+        draw_business((0.35, 0.7)),  # 知らない様式
+        draw_business(extra=(0.48,)),  # 知らない線が、欄の中にある
+        draw_business(extra=(0.8,)),  # 知らない線が、欄の外にある
+        streak(draw_business()),
+        draw_expense(),
+        draw_expense((0.196, 0.347, 0.405, 0.822, 0.951)),  # 寄附の明細
+    ],
+)
+def test_unknown_business_shapes_give_no_image(
+    form: int, tmp_path: Path, image: Image.Image
+) -> None:
+    with pytest.raises(LayoutError):
+        render(tmp_path, image)
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+@pytest.mark.parametrize("rows", [(245, 302), (1048, 1105), (245, 402), (948, 1105)])
+def test_a_business_line_that_lost_an_end_never_loses_a_row(
+    form: int, tmp_path: Path, rows: tuple[int, int]
+) -> None:
+    for one in BUSINESS:
+        with pytest.raises(LayoutError, match="そろわず"):
+            render(tmp_path, fade(draw_business(), (one,), *rows))
+    # 両方が同じだけ消えたら、見出しから写すか、止める。行は欠けない
+    if rows == (245, 302):
+        for bottom in (258, 262):
+            with pytest.raises(LayoutError, match="そろわず"):
+                render(tmp_path, fade(draw_business(), BUSINESS, 245, bottom))
+    image = render(tmp_path, fade(draw_business(), BUSINESS, *rows))
+    assert solid(image, MONEY) > 0.9 * solid(draw_business(), MONEY)
+    assert solid(image, NAME) == 0
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+@pytest.mark.parametrize("y", [185, 1112, 1190])
+def test_letters_left_outside_the_business_table_stop_it(form: int, tmp_path: Path, y: int) -> None:
+    image = draw_business()
+    ImageDraw.Draw(image).rectangle((across(0.45), y, across(0.5), y + 12), fill=0)
+    with pytest.raises(LayoutError, match="外に字が残って"):
+        render(tmp_path, image)
+
+
+@pytest.mark.parametrize(
+    ("text", "stops"),
+    [
+        ("山田花子", True),
+        ("金額 山田", True),
+        ("Yamada", True),
+        ("田中一", True),
+        ("千一百田中", True),
+        ("さとう", True),
+        ("山 田", True),
+        ("円谷", True),
+        ("佐々木", True),
+        ("山﨑", True),
+        ("ローラ", True),
+        ("Ito", True),
+        ("ーー", False),
+        ("1,000円", False),
+        ("金 額", False),
+        ("1,234,567", False),
+        ("金額（単位：円）", False),
+        ("による収入", False),
+        ("十億 百万 千 円", False),
+        ("一一一", False),
+        ("該当なし", False),
+        ("II0", False),
+    ],
+)
+def test_letters_that_may_be_a_name_stop_the_page(
+    monkeypatch: pytest.MonkeyPatch, text: str, stops: bool
+) -> None:
+    says(monkeypatch, text, "1")
+    if not stops:
+        amounts._require_no_names(draw_business())
+        return
+    with pytest.raises(LayoutError) as error:
+        amounts._require_no_names(draw_business())
+    assert text not in str(error.value)  # 読んだ字は、エラーにも出さない
+
+
+@pytest.mark.parametrize("texts", [(), ("金額", "一一")])
+def test_a_page_whose_digits_cannot_be_read_stops(
+    monkeypatch: pytest.MonkeyPatch, texts: tuple[str, ...]
+) -> None:
+    says(monkeypatch, *texts)
+    with pytest.raises(LayoutError, match="読めず"):
+        amounts._require_no_names(draw_business())
+
+
+def test_an_empty_money_column_stops() -> None:
+    with pytest.raises(LayoutError, match="何も無い"):
+        amounts._require_no_names(blank()[0])
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+def test_names_are_looked_for_without_the_command(
+    form: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    says(monkeypatch, "山田花子", "1")
+    with pytest.raises(LayoutError, match="数字のほかの字"):
+        render(tmp_path, draw_business())
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+def test_names_are_looked_for_at_one_size(
+    form: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sizes: list[tuple[int, int]] = []
+
+    def read(images: dict[str, Image.Image]) -> dict[str, list[Token]]:
+        sizes.extend(image.size for image in images.values())
+        return {name: [Token("1", 0, 0, 1, 1)] for name in images}
+
+    monkeypatch.setattr(amounts, "read_images", read)
+    path = tmp_path / "a.pdf"
+    draw_business().save(path, resolution=150)
+    made = [render_amount_page(path, 1, dpi).size for dpi in (75, 300)]
+    assert made[0] != made[1]
+    assert sizes[0] == sizes[1]
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+@pytest.mark.parametrize("number", ["123,456", "987,654", "1,111", "70,000"])
+@pytest.mark.parametrize("outside", [0.25, 0.5, 0.75, 1.0])
+def test_a_number_that_sticks_out_to_the_left_stops_it(
+    form: int, tmp_path: Path, number: str, outside: float
+) -> None:
+    """始めのけたが欠けても、丸ごと外へ出ても、別の数字に読ませない。"""
+    image = draw_business()
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default(24)
+    left, _, right, _ = draw.textbbox((0, 0), number[0], font=font)
+    x = across(BUSINESS[0]) - left - (right - left) * outside
+    draw.text((x, 710), number, fill=0, font=font)
+    with pytest.raises(LayoutError, match="またいで"):
+        render(tmp_path, image)
+
+
+@pytest.mark.parametrize("form", [3], indirect=True)
+@pytest.mark.parametrize("side", BUSINESS)
+def test_digits_across_a_business_line_stop_it(form: int, tmp_path: Path, side: float) -> None:
+    image = draw_business()
+    x = across(side)
+    ImageDraw.Draw(image).rectangle((x - 10, 1060, x + 10, 1090), fill=0)
+    with pytest.raises(LayoutError, match="またいで"):
+        render(tmp_path, image)

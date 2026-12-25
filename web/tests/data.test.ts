@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { amount, marks, oku, percent, ranked, shares, yearName } from '../src/data';
+import {
+  amount,
+  marks,
+  oku,
+  percent,
+  ranked,
+  sourceShares,
+  useShares,
+  yearName,
+} from '../src/data';
 import { group, num } from './make';
 
 describe('億円の見せ方', () => {
@@ -35,7 +44,7 @@ test('大きい順に並び、読めない団体は消えずに0円の後ろに�
 describe('使い道の割合', () => {
   const of = (...uses: (number | string)[]) => {
     const total = uses.reduce<number>((sum, u) => sum + (typeof u === 'number' ? u : 0), 0);
-    return shares(group('党', 1, total, uses));
+    return useShares(group('党', 1, total, uses));
   };
 
   test.each([
@@ -63,15 +72,15 @@ describe('使い道の割合', () => {
 
   test('項目が全部分かっても、支出の総額が不明なら割合を出さない', () => {
     const g = group('党', 1, '不明', [1, 1, 0, 0, 0, 0, 0]);
-    expect(shares(g)).toEqual({ kind: 'unknown', names: ['支出の総額'] });
+    expect(useShares(g)).toEqual({ kind: 'unknown', names: ['支出の総額'] });
   });
 
   test('足した額が、どちらかの総額と違えば割合を出さない', () => {
     const g = group('党', 1, 10, [5, 5, 0, 0, 0, 0, 0]);
-    expect(shares(g).kind).toBe('ok');
-    expect(shares({ ...g, expense: num(11) }).kind).toBe('different');
-    expect(shares({ ...g, usesTotal: num(11) }).kind).toBe('different');
-    expect(shares(group('党', 1, 10, [0, 0, 0, 0, 0, 0, 0])).kind).toBe('different');
+    expect(useShares(g).kind).toBe('ok');
+    expect(useShares({ ...g, expense: num(11) }).kind).toBe('different');
+    expect(useShares({ ...g, usesTotal: num(11) }).kind).toBe('different');
+    expect(useShares(group('党', 1, 10, [0, 0, 0, 0, 0, 0, 0])).kind).toBe('different');
   });
 
   test('空欄は0円として扱い、マイナスは割合にしない', () => {
@@ -82,6 +91,47 @@ describe('使い道の割合', () => {
   test('小さくて0.0%になる項目は、そう書く', () => {
     expect(percent(0, 1)).toBe('0.1%未満');
     expect(percent(0, 0)).toBe('0.0%');
+  });
+});
+
+describe('収入の内訳の割合', () => {
+  const of = (income: number | string, ...sources: (number | string)[]) =>
+    sourceShares(group('党', income, 1, undefined, 'R7', sources));
+
+  test('足すと必ず100%で、空欄は0円', () => {
+    for (const parts of [
+      [1, 1, 1, 0, 0, 0],
+      [1, '空欄', 1, 0, 0, 1],
+      [0, 0, 0, 0, 0, 3],
+    ]) {
+      const result = of(3, ...parts);
+      if (result.kind !== 'ok') throw new Error(result.kind);
+      expect(result.tenths.reduce((a, b) => a + b)).toBe(1000);
+    }
+  });
+
+  test('収入が0円なら、割合は無い', () => {
+    expect(of(0, 0, 0, 0, 0, 0, 0)).toEqual({ kind: 'zero' });
+  });
+
+  test('分からない項目だけを名指しし、引き算の残りは理由に数えない', () => {
+    expect(of(9, 1, '不明', 1, 1, '読めない', '計算できない')).toEqual({
+      kind: 'unknown',
+      names: ['会社・団体の寄附', '事業収入'],
+    });
+    expect(of(9, 1, '空欄', 1, 1, '空欄', '計算できない')).toEqual({
+      kind: 'unknown',
+      names: ['事業収入'],
+    });
+    expect(of('不明', 1, 1, 1, 1, 1, '計算できない')).toEqual({
+      kind: 'unknown',
+      names: ['本年の収入'],
+    });
+  });
+
+  test('内訳が収入より多いか、足した額が違えば、割合を出さない', () => {
+    expect(of(4, 1, 1, 1, 1, 1, '数字の食い違い')).toEqual({ kind: 'different' });
+    expect(of(4, 1, 1, 1, 1, 1, 1)).toEqual({ kind: 'different' });
   });
 });
 
@@ -104,7 +154,16 @@ describe('印', () => {
 
   test('未確認が消えるのは、全部の数字を確認したときだけ', () => {
     const g = group('党', 1, 1);
-    const all = [g.income, g.carried, g.expense, g.next, g.usesTotal, ...g.uses];
+    const all = [
+      g.income,
+      g.carried,
+      g.expense,
+      g.next,
+      g.usesTotal,
+      ...g.uses,
+      ...g.sources,
+      g.rest,
+    ];
     for (const n of all) n.status = '確認済み';
     expect(marks(g)).toEqual([]);
     for (const n of all) {

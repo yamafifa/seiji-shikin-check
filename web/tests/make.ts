@@ -10,6 +10,15 @@ export const USES = [
   'その他',
 ];
 
+export const SOURCES = [
+  '個人の寄附',
+  '会社・団体の寄附',
+  '政治団体からの寄附',
+  '党費・会費',
+  '事業収入',
+  '残り',
+];
+
 export const num = (value: number | string, page = 2): Num => ({
   value: typeof value === 'number' ? value : null,
   state: typeof value === 'number' ? '' : value,
@@ -20,14 +29,18 @@ export const num = (value: number | string, page = 2): Num => ({
   checked: '合う',
 });
 
-/** 作り物の団体。uses は使い道7つの金額 */
+/** 作り物の団体。uses は使い道7つの金額、sources は収入の内訳5つと残りの金額 */
 export function group(
   org: string,
   income: number | string,
   expense: number | string,
   uses: (number | string)[] = [expense, 0, 0, 0, 0, 0, 0],
   year = 'R7',
+  sources: (number | string)[] = [0, 0, 0, 0, 0, income],
 ): Group {
+  const parts = sources.map((s, i) => ({ name: SOURCES[i] ?? '', ...num(s, i === 4 ? 3 : 2) }));
+  const rest = parts[5];
+  if (!rest) throw new Error('残りが無い');
   return {
     year,
     org,
@@ -37,6 +50,8 @@ export function group(
     carried: num(5),
     expense: num(expense),
     next: num(6),
+    sources: parts.slice(0, 5),
+    rest: { ...rest, method: '引き算', from: [{ item: '本年の収入額', ...num(income) }] },
     uses: uses.map((u, i) => ({ name: USES[i] ?? '', ...num(u, 9) })),
     usesTotal: num(expense, 9),
     checks: [{ name: '2つの表の支出の額', result: '合う', numbers: [] }],
@@ -46,5 +61,6 @@ export function group(
 export const screenOf = (groups: Group[], years = ['R7', 'R6']): Screen => ({
   years,
   uses: USES,
+  sources: SOURCES,
   groups,
 });

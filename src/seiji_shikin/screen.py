@@ -1,6 +1,6 @@
 """data/figures.tsv から、画面が読む web/src/screen.json を作る。
 
-報告書の項目を画面のまとめ方に直す対応表は、下の USES だけに置く。画面のコードには書かない。
+報告書の項目を画面のまとめ方に直す対応表は、下の USES と SOURCES だけに置く。画面には書かない。
 数字1つずつに、総務省の PDF の URL・ページ・読み方・確認の状態・検算の結果を付ける。
 
 python -m seiji_shikin.screen
@@ -14,7 +14,17 @@ from pathlib import Path
 
 from seiji_shikin.collect import FUND, HEADQUARTERS, MANIFEST_FILE, SOURCES_FILE, load_sources
 from seiji_shikin.fetch import FetchError, write_whole
-from seiji_shikin.figures import ITEMS, Checked, Figure, FigureError, Method, State, load_figures
+from seiji_shikin.figures import (
+    BUSINESS_TOTAL,
+    ITEMS,
+    Checked,
+    Figure,
+    FigureError,
+    Method,
+    State,
+    Status,
+    load_figures,
+)
 from seiji_shikin.reading import Form
 
 SCREEN_FILE = Path("web/src/screen.json")
@@ -39,6 +49,15 @@ USES: dict[str, str | None] = {
     "政治活動費小計": None,
     "合計": None,
 }
+# 報告書の項目 → 画面の収入の内訳。ここに無い収入は、引き算で REST にまとめる
+SOURCES: dict[tuple[Form, str], str] = {
+    (Form.SUMMARY, "個人からの寄附"): "個人の寄附",
+    (Form.SUMMARY, "法人その他の団体からの寄附"): "会社・団体の寄附",
+    (Form.SUMMARY, "政治団体からの寄附"): "政治団体からの寄附",
+    (Form.SUMMARY, "党費・会費"): "党費・会費",
+    (Form.BUSINESS, BUSINESS_TOTAL): "事業収入",
+}
+REST = "政党交付金とその他（まだ分けていない）"
 # 画面に出す総額
 TOTALS = {
     "income": "本年の収入額",
@@ -47,6 +66,7 @@ TOTALS = {
     "next": "翌年への繰越額",
 }
 NOTHING_BEFORE = "前の年の数字がこのアプリに無いので、比べていない"
+NOT_CHECKED = "残りを引き算で出しているので、必ず合う。確かめたことにはならない"
 NO_TABLE = "支出の表が無いので、確かめていない（総括表の支出は0円）"
 
 Group = dict[tuple[Form, str], Figure]
@@ -84,11 +104,20 @@ def make_screen(
                     if name
                 ],
                 "usesTotal": _number(group[Form.EXPENSE, "合計"], urls),
+                "sources": [
+                    {"name": name, **_number(group[key], urls)} for key, name in SOURCES.items()
+                ],
+                "rest": _rest(group, urls),
                 "checks": _checks(group, before, urls),
             }
         )
     years = sorted({year for year, _ in groups}, reverse=True)
-    return {"years": years, "uses": [n for n in USES.values() if n], "groups": rows}
+    return {
+        "years": years,
+        "uses": [n for n in USES.values() if n],
+        "sources": [*SOURCES.values(), REST],
+        "groups": rows,
+    }
 
 
 def _number(f: Figure, urls: Mapping[str, str]) -> dict[str, object]:
@@ -105,16 +134,61 @@ def _number(f: Figure, urls: Mapping[str, str]) -> dict[str, object]:
     }
 
 
+def _parts(group: Group) -> tuple[Figure, list[Figure]]:
+    return group[Form.SUMMARY, "本年の収入額"], [group[key] for key in SOURCES]
+
+
+def _left_over(group: Group) -> int | None:
+    income, parts = _parts(group)
+    if group[Form.BUSINESS, BUSINESS_TOTAL].value is State.BLANK:
+        return None  # 表があるのに合計が空欄なら、0円とは言えない
+    whole, known = _amount(income), _sum(parts)
+    return None if whole is None or known is None else whole - known
+
+
+def _rest(group: Group, urls: Mapping[str, str]) -> dict[str, object]:
+    """本年の収入額から、分かっている内訳を引いた残り。報告書に書いてある数字ではない。"""
+    income, parts = _parts(group)
+    value = _left_over(group)
+    used = [income, *parts]
+    confirmed = all(f.status is Status.CONFIRMED for f in used)
+    return {
+        "name": REST,
+        **_number(income, urls),
+        "value": None if value is None or value < 0 else value,
+        "state": "計算できない" if value is None else "数字の食い違い" if value < 0 else "",
+        "method": "引き算",
+        "status": Status.CONFIRMED if confirmed else Status.UNCONFIRMED,
+        "checked": "確かめていない（引き算）",
+        "from": [{"item": f.item, **_number(f, urls)} for f in used],
+    }
+
+
+def _breakdown(group: Group) -> tuple[str, str, list[Figure]]:
+    income, parts = _parts(group)
+    value = _left_over(group)
+    if value is None:
+        result: str = Checked.UNKNOWN
+    else:
+        result = Checked.MISMATCH if value < 0 else NOT_CHECKED
+    return "収入の内訳と本年の収入額", result, [income, *parts]
+
+
 def _checks(group: Group, before: Group | None, urls: Mapping[str, str]) -> list[dict[str, object]]:
     """団体・年の検算。result は、3つの結果か、比べる相手が無いときの言葉。"""
     uses = [group[Form.EXPENSE, item] for item, name in USES.items() if name]
     expense = group[Form.SUMMARY, "支出総額"]
     total = group[Form.EXPENSE, "合計"]
     carried = group[Form.SUMMARY, "前年からの繰越額"]
+    business = group[Form.BUSINESS, BUSINESS_TOTAL]
     left = before[Form.SUMMARY, "翌年への繰越額"] if before else None
     rows: list[tuple[str, str, list[Figure]]] = [
         _page("総括表の中の足し算", [f for f in group.values() if f.form is Form.SUMMARY]),
         _page("支出の表の中の足し算", [f for f in group.values() if f.form is Form.EXPENSE]),
+        ("事業収入の表の中の足し算", Method.NO_BUSINESS, [])
+        if business.method is Method.NO_BUSINESS
+        else _page("事業収入の表の中の足し算", [business]),
+        _breakdown(group),
         ("使い道の合計と支出総額", _same([_sum(uses), _amount(expense)]), [expense, *uses]),
         ("2つの表の支出の額", _same([_amount(expense), _amount(total)]), [expense, total]),
         ("前の年からの繰越し", _same([_amount(left), _amount(carried)]), [left, carried])
@@ -123,7 +197,8 @@ def _checks(group: Group, before: Group | None, urls: Mapping[str, str]) -> list
     ]
     if total.method is Method.ZERO_TOTAL:
         # 0円で埋めた数字を、もとの0円と比べても、確かめたことにならない
-        rows[1:4] = [(name, NO_TABLE, []) for name, _, _ in rows[1:4]]
+        no_table = {"支出の表の中の足し算", "使い道の合計と支出総額", "2つの表の支出の額"}
+        rows = [(row[0], NO_TABLE, []) if row[0] in no_table else row for row in rows]
     return [
         {
             "name": name,

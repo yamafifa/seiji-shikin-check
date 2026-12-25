@@ -52,7 +52,7 @@ def test_figures_come_back_as_saved(tmp_path: Path) -> None:
 
 def test_zero_and_the_reasons_for_no_number_are_all_different() -> None:
     texts = ["0", *State]
-    assert len({parse_value(t) for t in texts}) == 5
+    assert len({parse_value(t) for t in texts}) == 6
     assert parse_value("0") == 0
 
 
