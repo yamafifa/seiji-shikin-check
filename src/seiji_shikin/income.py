@@ -21,7 +21,9 @@ import numpy as np
 from PIL import Image
 
 from seiji_shikin import tables
+from seiji_shikin.amounts import for_names, require_no_names
 from seiji_shikin.lines import PAGE_TOTAL, Kind
+from seiji_shikin.ocr import OcrError, stop_cleanly
 from seiji_shikin.pages import (
     DEFAULT_DPI,
     LayoutError,
@@ -76,6 +78,9 @@ _TOLERANCE = 0.012
 # 表の下の欄の、段の数と高さ（ページの高さを1とする）。実物では 0.068〜0.080 と 0.110〜0.119
 _FOOTER_HEIGHTS = {2: (0.060, 0.088), 3: (0.102, 0.127)}
 _MARGIN = 4
+# 数字の行として残す高さ（下の端から上と下へ）と、いちばん右の数字が右の線から離れてよい幅
+_ROW_ABOVE, _ROW_BELOW = 60, 12
+_RIGHT_END = 60
 
 
 def classify(text: str) -> tuple[Kind, str]:
@@ -160,7 +165,12 @@ def hide_notes(image: Image.Image, right: float) -> None:
 
 
 def render_income_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Image:
-    """金額の欄だけを残した画像。摘要と備考は写らない。"""
+    """金額の欄の、数字のある行だけを残した画像。摘要と備考は写らない。
+
+    空いた行には、名字の入った訂正印が押してあることがあるので、白くする。3けたまでの金額の行も
+    白くなる。行は字の大きさだけで選ぶので、名前らしい字が残っていれば、画像を出さずに止める。
+    数字のすぐそばの訂正印は、文字として読めなければ残る。
+    """
     require_readable(pdf, page, OTHER_INCOME)
     whole = render_page(pdf, page, tables.DPI)
     ink = tables.ink_of(whole)
@@ -170,10 +180,30 @@ def render_income_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Im
     left, right, _ = amount_column(blocks[0])
     image = Image.new("L", whole.size, 255)
     bottom, _ = footer(ink, blocks[0])
-    box = (left + _MARGIN, blocks[0].top, right - _MARGIN, bottom)
-    image.paste(whole.crop(box), box)
+    rows = _amount_rows(whole, (left, blocks[0].top, right, bottom))
+    if not rows:
+        raise LayoutError("金額の行が見つからない")
+    for low in rows:
+        top, end = max(low - _ROW_ABOVE, blocks[0].top), min(low + _ROW_BELOW, bottom)
+        box = (left + _MARGIN, top, right - _MARGIN, end)
+        image.paste(whole.crop(box), box)
+    # 行の下の端から、数字の高さの半分ほど上
+    require_no_names(for_names(image), [(low - 17) / whole.height for low in rows])
     scale = dpi / tables.DPI
     return image.resize((round(image.width * scale), round(image.height * scale)))
+
+
+def _amount_rows(whole: Image.Image, box: tuple[int, int, int, int]) -> list[int]:
+    """右の線にそろった、4けた以上の数字の行の、下の端（画素）。字の大きさは様式で違う。"""
+    found = []
+    for scale in (1.0, 0.8):
+        size = round(whole.width * scale), round(whole.height * scale)
+        ink = tables.ink_of(whole.resize(size))
+        left, top, right, bottom = (round(x * scale) for x in box)
+        for row in tables.digit_rows(ink, left + 4, right - 3, top, bottom):
+            if len(row.glyphs) >= 4 and right - row.glyphs[-1].center < _RIGHT_END * scale:
+                found.append(round(row.y * whole.height))
+    return found
 
 
 def render_ocr_page(pdf: Path, page: int, dpi: int) -> Image.Image:
@@ -191,10 +221,11 @@ def main() -> int:
     parser.add_argument("output", type=output_path, help="local/ の中の .png")
     parser.add_argument("--dpi", type=int, default=DEFAULT_DPI)
     args = parser.parse_args()
+    stop_cleanly()
     args.output.unlink(missing_ok=True)
     try:
         image = render_income_page(args.pdf, args.page, args.dpi)
-    except (LayoutError, NotConfirmedError, ValueError) as error:
+    except (LayoutError, NotConfirmedError, OcrError, ValueError) as error:
         print(f"画像を出さずに止めた: {error}", file=sys.stderr)
         return 1
     save_image(image, args.output)

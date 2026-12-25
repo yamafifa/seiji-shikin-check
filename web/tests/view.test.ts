@@ -126,37 +126,37 @@ describe('収入の内訳の帯', () => {
 
   test('項目の色は、0円の項目があっても、どの党でも同じで、凡例と合う', () => {
     const page = open(
-      screenOf([income([10, 20, 30, 20, 10, 10]), income([0, 0, 50, 0, 20, 30], '乙党')]),
+      screenOf([income([10, 20, 30, 20, 5, 5, 10]), income([0, 0, 50, 0, 20, 0, 30], '乙党')]),
     );
     const colors = page
       .all('div.band')
       .map((b) => [...b.children].map((c) => c.className.replace('part ', '')));
     expect(colors).toEqual([
       ['use3', 'use5', 'rest'], // 同じ額なので、名前の順で乙党が先
-      ['use1', 'use2', 'use3', 'use4', 'use5', 'rest'],
+      ['use1', 'use2', 'use3', 'use4', 'use5', 'use6', 'rest'],
     ]);
     const legend = page.all('section:first-of-type .legend li');
     expect(legend.map((l) => l.textContent)).toEqual(screenOf([]).sources);
     expect(legend.map((l) => l.querySelector('.key')?.className)).toEqual(
-      ['use1', 'use2', 'use3', 'use4', 'use5', 'rest'].map((c) => `key ${c}`),
+      ['use1', 'use2', 'use3', 'use4', 'use5', 'use6', 'rest'].map((c) => `key ${c}`),
     );
   });
 
   test('項目ごとに、その数字が載っているページが開く', () => {
-    const page = open(screenOf([income([10, 20, 30, 20, 10, 10])]));
+    const page = open(screenOf([income([10, 20, 30, 20, 10, 5, 5])]));
     const parts = page.all(SOURCE_PART);
     const shares = page.all('.row')[0]?.querySelectorAll('tbody td:nth-child(3)') ?? [];
     expect([...shares].map((c) => c.textContent)).toEqual([
-      ...['10.0%', '20.0%', '30.0%', '20.0%', '10.0%', '10.0%', '100.0%', '—', '—'],
+      ...['10.0%', '20.0%', '30.0%', '20.0%', '10.0%', '5.0%', '5.0%', '100.0%', '—', '—'],
     ]);
     expect(parts.map((p) => p.getAttribute('href')?.split('=')[1])).toEqual([
-      ...['2', '2', '2', '2', '3', '2'],
+      ...['2', '2', '2', '2', '3', '4', '2'],
     ]);
     expect(parts[4]?.dataset.tip).toBe('事業収入\n10円（10.0%）\n押すと PDF の3ページを開く');
   });
 
   test('残りは引き算と分かり、もとの数字と出典が全部ある', () => {
-    const g = income([10, 0, 0, 0, 20, 70]);
+    const g = income([10, 0, 0, 0, 20, 0, 70]);
     g.rest.from = [
       { item: '本年の収入額', ...num(100, 2) },
       { item: '個人からの寄附', ...num(10, 2) },
@@ -177,7 +177,7 @@ describe('収入の内訳の帯', () => {
   });
 
   test('ページが無い0円は、読んだ0円と違って見える', () => {
-    const g = income([50, 0, 0, 0, 0, 50]);
+    const g = income([50, 0, 0, 0, 0, 0, 50]);
     const business = g.sources[4];
     if (!business) throw new Error('事業収入が無い');
     expect(open(screenOf([g])).root.textContent).not.toContain('事業収入のページが無い');
@@ -193,8 +193,8 @@ describe('収入の内訳の帯', () => {
   test('計算できない団体は、帯を出さずに理由を出す', () => {
     const page = open(
       screenOf([
-        income([1, '不明', 1, 1, 1, '計算できない']),
-        income([90, 0, 0, 0, 20, '数字の食い違い']),
+        income([1, '不明', 1, 1, 1, 1, '計算できない']),
+        income([90, 0, 0, 0, 20, 0, '数字の食い違い']),
       ]),
     );
     expect(page.all('div.band')).toEqual([]);
@@ -202,6 +202,55 @@ describe('収入の内訳の帯', () => {
       '計算できない（金額が分からない項目：会社・団体の寄附）',
       '内訳を足した額と収入の総額が合わないので、割合は出しません',
     ]);
+  });
+});
+
+describe('政党交付金', () => {
+  const name = '政党交付金と総務省の公表額';
+  const note = (g: ReturnType<typeof group>) =>
+    open(screenOf([g]))
+      .all('.carried span')
+      .at(-1)?.textContent;
+  const withResult = (result: string, value: number | string = 30) => {
+    const g = group('甲党', 100, 1, undefined, 'R7', [0, 0, 0, 0, 0, value, 70]);
+    g.checks = [{ name, result, numbers: [] }];
+    g.published = num(30, 1);
+    return g;
+  };
+
+  test('公表額と合うかが、行の下に出る', () => {
+    expect(note(withResult('合う'))).toBe('政党交付金と公表額（30円 総務省の表）：合う');
+    expect(note(withResult('合わない'))).toContain('：合わない');
+    const g = withResult('計算できない', '要確認');
+    g.rest = { ...g.rest, value: null, state: '計算できない' };
+    expect(note(g)).toContain('：要確認');
+    expect(open(screenOf([g])).all('.noband')[0]?.textContent).toBe(
+      '計算できない（金額が分からない項目：政党交付金）',
+    );
+  });
+
+  test('交付先の一覧に無い団体の0円は、読んだ0円と違って見える', () => {
+    const g = withResult('総務省の交付先の一覧に無いので、比べていない', 0);
+    g.published = null;
+    const grant = g.sources[5];
+    if (!grant) throw new Error('政党交付金が無い');
+    grant.method = '交付先の一覧に無い';
+    expect(note(g)).toBe('政党交付金：総務省の交付先の一覧に無いので、比べていない');
+    expect(open(screenOf([g])).root.textContent).toContain('政党交付金（交付先の一覧に無い）');
+  });
+
+  test('2つのページにまたがる金額は、両方のページを開ける', () => {
+    const g = withResult('合う');
+    const grant = g.sources[5];
+    if (!grant) throw new Error('政党交付金が無い');
+    grant.more = [{ page: 5, source: 'https://www.soumu.go.jp/a.pdf#page=5' }];
+    const page = open(screenOf([g]));
+    const row = page.all('.row')[0]?.querySelectorAll('tbody tr')[5];
+    expect([...(row?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href'))).toEqual([
+      'https://www.soumu.go.jp/a.pdf#page=4',
+      'https://www.soumu.go.jp/a.pdf#page=5',
+    ]);
+    expect(page.all(SOURCE_PART)[0]?.dataset.tip).toContain('続きは 5ページ');
   });
 });
 

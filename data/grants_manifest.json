@@ -1,0 +1,26 @@
+{
+  "交付額/R5.pdf": {
+    "url": "https://www.soumu.go.jp/main_content/000918782.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-25",
+    "sha256": "cfbdb0ab52780e631ee19d1eff97698492a10c546f636b51ddb355dc3bdbe2a2",
+    "size": 122860,
+    "pages": 1
+  },
+  "交付額/R6.pdf": {
+    "url": "https://www.soumu.go.jp/main_content/000982028.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-25",
+    "sha256": "839c7efe0f66188951668dcb87002a7f1f5342ffd631bb5bdbda5fed85237fa6",
+    "size": 125817,
+    "pages": 1
+  },
+  "交付額/R7.pdf": {
+    "url": "https://www.soumu.go.jp/main_content/001045757.pdf",
+    "contents": "",
+    "fetched_on": "2026-12-25",
+    "sha256": "37acd65812d42cf9501989e9edfdebf2d9666819336f44ee763a756a57c84385",
+    "size": 230826,
+    "pages": 1
+  }
+}

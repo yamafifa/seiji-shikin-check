@@ -10,6 +10,7 @@ import argparse
 import re
 import sys
 import unicodedata
+from collections.abc import Sequence
 from pathlib import Path
 
 import cv2
@@ -74,8 +75,7 @@ def render_amount_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.Im
     for box in boxes:
         image.paste(whole.crop(box), box)
     if form == _BUSINESS:
-        # 大きさで読みが変わるので、頼まれた大きさによらず、いつも同じ大きさで確かめる
-        _require_no_names(_resized(image, DEFAULT_DPI))
+        require_no_names(for_names(image))
     return _resized(image, dpi)
 
 
@@ -274,20 +274,34 @@ def _may_be_name(text: str) -> bool:
     return not _UNITS.fullmatch(text) and _NAME.search(_WORDS.sub(" ", text)) is not None
 
 
-def _require_no_names(image: Image.Image) -> None:
-    """切り出した欄に、名前かもしれない字があれば止める。読んだ文字は、エラーにも書かない。"""
+def for_names(image: Image.Image) -> Image.Image:
+    """名前の確かめに渡す大きさ。大きさで読みが変わるので、いつも同じにする。"""
+    return _resized(image, DEFAULT_DPI)
+
+
+def require_no_names(image: Image.Image, rows: Sequence[float] = ()) -> None:
+    """切り出した欄に、名前かもしれない字があれば止める。読んだ文字は、エラーにも書かない。
+
+    rows は、残した行の高さ（画像の高さを1とした値）。どの行でも数字が読めたことを確かめる。
+    """
     box = ImageOps.invert(image).getbbox()
     if box is None:
         raise LayoutError("金額の欄に何も無い")
     # 白い所が広いままだと、ソフトの読みが崩れる。右の線も、かかっていると字に読まれるので外す
     inside = (box[0], box[1], box[2] - _MARGIN, box[3])
     close = ImageOps.expand(image.crop(inside), 60, 255)
-    texts = [
-        unicodedata.normalize("NFKC", token.text) for token in read_images({"page": close})["page"]
-    ]
+    tokens = read_images({"page": close})["page"]
+    texts = [unicodedata.normalize("NFKC", token.text) for token in tokens]
     # 金額があるはずなので、数字が1つも読めなければ、名前も見落としているかもしれない
     if not any(re.search(r"\d", text) for text in texts):
         raise LayoutError("金額の欄の数字を読めず、名前が無いと確かめられない")
+    for y in rows:
+        place = (y * image.height - box[1] + 60) / close.height
+        if not any(
+            token.top <= place <= token.bottom and re.search(r"\d", text)
+            for token, text in zip(tokens, texts, strict=True)
+        ):
+            raise LayoutError("数字を読めない行があり、名前が無いと確かめられない")
     if any(map(_may_be_name, texts)):
         raise LayoutError("金額の欄に、数字のほかの字があるかもしれない")
 

@@ -36,7 +36,14 @@ function source(n: Num, attributes: Record<string, string>, ...children: Child[]
   );
 }
 
-const pageLink = (n: Num) => source(n, {}, `PDF ${n.page}ページ`);
+/** 金額が載っているページ。いくつかのページにまたがるときは、全部を並べる */
+const pageLink = (n: Num) =>
+  h(
+    'span',
+    {},
+    source(n, {}, `PDF ${n.page}ページ`),
+    ...n.more.flatMap((m) => ['、', source({ ...n, ...m }, {}, `${m.page}ページ`)]),
+  );
 
 function nameCell(g: Group): HTMLElement {
   return h(
@@ -122,7 +129,8 @@ function sourceBand(g: Group): HTMLElement {
     const text = percent(result.tenths[i] ?? 0, s.value ?? 0);
     const rest = s === g.rest;
     const what = rest ? `本年の収入額が載っている PDF の${s.page}ページ` : `PDF の${s.page}ページ`;
-    const more = `${rest ? '\n本年の収入額から、ほかの内訳を引いた残り' : ''}\n押すと ${what}を開く`;
+    const others = s.more.map((m) => m.page).join('・');
+    const more = `${rest ? '\n本年の収入額から、ほかの内訳を引いた残り' : ''}\n押すと ${what}を開く${others ? `（続きは ${others}ページ）` : ''}`;
     const link = source(s, {
       class: `part ${rest ? 'rest' : `use${i + 1}`}`,
       'aria-label': `${s.name} ${text}${rest ? '（引き算で出した数字）' : ''}。${what}を開く`,
@@ -209,7 +217,25 @@ function subtraction(g: Group): HTMLElement {
   );
 }
 
-const NO_PAGE = ['事業収入のページが無い', '事業収入のページがあるか分からない'];
+const NO_PAGE = [
+  '事業収入のページが無い',
+  '事業収入のページがあるか分からない',
+  '交付先の一覧に無い',
+];
+const GRANT_CHECK = '政党交付金と総務省の公表額';
+
+/** 政党交付金を、総務省の公表額と比べた結果 */
+function grantNote(g: Group): HTMLElement {
+  const result = g.checks.find((c) => c.name === GRANT_CHECK)?.result ?? '';
+  if (g.published === null) return h('span', {}, `政党交付金：${result}`);
+  return h(
+    'span',
+    {},
+    `政党交付金と公表額（${amount(g.published, yen)} `,
+    source(g.published, {}, '総務省の表'),
+    `）：${result === '計算できない' ? '要確認（報告書の行を読み取れていないか、足しても公表額と同じにならない）' : result}`,
+  );
+}
 
 function incomeRow(g: Group, max: number): HTMLElement {
   const result = sourceShares(g);
@@ -226,6 +252,7 @@ function incomeRow(g: Group, max: number): HTMLElement {
       { class: 'carried' },
       h('span', {}, `前の年からの繰越し ${amount(g.carried)}`),
       h('span', {}, `次の年への繰越し ${amount(g.next)}`),
+      grantNote(g),
     ),
     detail(
       g,
@@ -308,7 +335,7 @@ export function yearView(screen: Screen, year: string): HTMLElement {
         h(
           'p',
           { class: 'note' },
-          '灰色は、収入からほかの内訳を引いた残りです。政党交付金（税金）・借入金・本部や支部からの交付金などが、まだ混ざっていることがあります。灰色の大きさは、政党交付金の額ではありません。ほかの色を押すと、その金額が載っているページが開きます。とても細い項目は、押せるように少し広げています。正しい割合は、行の下の「1円までの金額・理由・出典」で見られます。',
+          '政党交付金は、税金から政党に配られるお金です。総務省が公表した額と同じかどうかを、行の下に出しています。「合う」は1円まで同じという意味、「要確認」は、読み取りのせいか、もとの数字が違うのか、まだ分からないという意味です。交付先の一覧に無い団体は0円として出していて、報告書で0円と確かめたものではありません。灰色は、収入からほかの内訳を引いた残りです。借入金・立法事務費・本部や支部からの交付金などが入ります。ほかの色を押すと、その金額が載っているページが開きます。とても細い項目は、押せるように少し広げています。正しい割合は、行の下の「1円までの金額・理由・出典」で見られます。',
         ),
       ],
       ranked(groups, 'income').map((g) => incomeRow(g, max)),

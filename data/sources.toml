@@ -9,6 +9,7 @@ headquarters = 12           # 収支報告書の「政党本部」の数
 funds = 3                   # 収支報告書の「政治資金団体」の数
 report_files = 88           # 収支報告書の PDF の数
 grant_files = 100           # 使途等報告書の PDF の数（本部の分と、党ごとの総括文書。支部の分は除く）
+paid = "/main_content/001045757.pdf"  # 政党交付金の、党ごとの1年分の交付額（12月分の請求及び交付額）
 
 [[year]]
 year = "R6"
@@ -18,6 +19,7 @@ headquarters = 11
 funds = 3
 report_files = 69
 grant_files = 99
+paid = "/main_content/000982028.pdf"
 
 [[year]]
 year = "R5"
@@ -27,6 +29,7 @@ headquarters = 11
 funds = 3
 report_files = 62
 grant_files = 86
+paid = "/main_content/000918782.pdf"
 
 # names：総務省のページでの書き方。former：前の名前（出し直しを探すときに、似た名前として知らせる）
 [[party]]

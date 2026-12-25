@@ -379,10 +379,10 @@ def test_letters_that_may_be_a_name_stop_the_page(
 ) -> None:
     says(monkeypatch, text, "1")
     if not stops:
-        amounts._require_no_names(draw_business())
+        amounts.require_no_names(draw_business())
         return
     with pytest.raises(LayoutError) as error:
-        amounts._require_no_names(draw_business())
+        amounts.require_no_names(draw_business())
     assert text not in str(error.value)  # 読んだ字は、エラーにも出さない
 
 
@@ -392,12 +392,12 @@ def test_a_page_whose_digits_cannot_be_read_stops(
 ) -> None:
     says(monkeypatch, *texts)
     with pytest.raises(LayoutError, match="読めず"):
-        amounts._require_no_names(draw_business())
+        amounts.require_no_names(draw_business())
 
 
 def test_an_empty_money_column_stops() -> None:
     with pytest.raises(LayoutError, match="何も無い"):
-        amounts._require_no_names(blank()[0])
+        amounts.require_no_names(blank()[0])
 
 
 @pytest.mark.parametrize("form", [3], indirect=True)

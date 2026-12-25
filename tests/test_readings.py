@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from seiji_shikin import readings
-from seiji_shikin.collect import MANIFEST_FILE
+from seiji_shikin import grants, readings
+from seiji_shikin.collect import MANIFEST_FILE, Sources
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
     FIGURES_FILE,
@@ -346,6 +346,10 @@ def run(
     groups = [*dict.fromkeys((p.year, p.org) for p in places), *more]
     monkeypatch.setattr(readings, "all_groups", lambda: groups)
     monkeypatch.setattr(readings, "doubtful_groups", lambda: set(doubtful))
+    # 政党交付金は test_grants.py で試す
+    monkeypatch.setattr(grants, "income_pages", list)
+    monkeypatch.setattr(grants, "load_grants", lambda: {("R7", "ほか党"): None})
+    monkeypatch.setattr(readings, "load_sources", lambda _: Sources([], {}, {}, set()))
     monkeypatch.setattr("sys.argv", ["readings", command])
     return readings.main()
 
@@ -429,11 +433,12 @@ def test_a_confirmed_number_is_unconfirmed_when_the_pdf_is_replaced(
     save(folder, again, again)
     run(monkeypatch, tmp_path, list(again), "build")
     after = {(f.form, f.status) for f in load_figures(path)}
-    # 事業収入の0円は、総括表と同じ PDF を出典にしている
+    # 事業収入と政党交付金の0円は、総括表と同じ PDF を出典にしている
     assert after == {
         (Form.SUMMARY, Status.UNCONFIRMED),
         (Form.EXPENSE, Status.CONFIRMED),
         (Form.BUSINESS, Status.UNCONFIRMED),
+        (Form.INCOME, Status.UNCONFIRMED),
     }
     assert "未確認に戻した" in capsys.readouterr().out
 
@@ -510,6 +515,7 @@ def test_the_real_tables_have_only_the_decided_columns() -> None:
     assert {p.name for p in readings.FOLDER.iterdir()} <= {
         *(f"{name}.tsv" for name in (*readings.TALKS, readings.SOFT)),
         readings.DECIDED_FILE.name,
+        grants.READS_FILE.name,
     }
     assert [len(load_readings(n)) for n in (*readings.TALKS, readings.SOFT)] == [123, 123, 93]
     readings.load_decided(readings.DECIDED_FILE)

@@ -96,6 +96,7 @@ class Year:
     funds: int
     report_files: int
     grant_files: int
+    paid: str = ""  # 政党交付金の、党ごとの1年分の交付額の PDF
 
 
 @dataclass(frozen=True)

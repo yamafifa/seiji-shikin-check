@@ -16,6 +16,7 @@ export const SOURCES = [
   '政治団体からの寄附',
   '党費・会費',
   '事業収入',
+  '政党交付金',
   '残り',
 ];
 
@@ -24,22 +25,26 @@ export const num = (value: number | string, page = 2): Num => ({
   state: typeof value === 'number' ? '' : value,
   source: `https://www.soumu.go.jp/a.pdf#page=${page}`,
   page,
+  more: [],
   method: '会話で2回',
   status: '未確認',
   checked: '合う',
 });
 
-/** 作り物の団体。uses は使い道7つの金額、sources は収入の内訳5つと残りの金額 */
+/** 作り物の団体。uses は使い道7つの金額、sources は収入の内訳6つと残りの金額 */
 export function group(
   org: string,
   income: number | string,
   expense: number | string,
   uses: (number | string)[] = [expense, 0, 0, 0, 0, 0, 0],
   year = 'R7',
-  sources: (number | string)[] = [0, 0, 0, 0, 0, income],
+  sources: (number | string)[] = [0, 0, 0, 0, 0, 0, income],
 ): Group {
-  const parts = sources.map((s, i) => ({ name: SOURCES[i] ?? '', ...num(s, i === 4 ? 3 : 2) }));
-  const rest = parts[5];
+  const parts = sources.map((s, i) => ({
+    name: SOURCES[i] ?? '',
+    ...num(s, i === 4 ? 3 : i === 5 ? 4 : 2),
+  }));
+  const rest = parts[6];
   if (!rest) throw new Error('残りが無い');
   return {
     year,
@@ -50,11 +55,15 @@ export function group(
     carried: num(5),
     expense: num(expense),
     next: num(6),
-    sources: parts.slice(0, 5),
+    sources: parts.slice(0, 6),
     rest: { ...rest, method: '引き算', from: [{ item: '本年の収入額', ...num(income) }] },
+    published: num(sources[5] ?? 0, 1),
     uses: uses.map((u, i) => ({ name: USES[i] ?? '', ...num(u, 9) })),
     usesTotal: num(expense, 9),
-    checks: [{ name: '2つの表の支出の額', result: '合う', numbers: [] }],
+    checks: [
+      { name: '2つの表の支出の額', result: '合う', numbers: [] },
+      { name: '政党交付金と総務省の公表額', result: '合う', numbers: [] },
+    ],
   };
 }
 

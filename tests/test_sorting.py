@@ -353,12 +353,15 @@ def _names_used(path: Path) -> set[str]:
     ("name", "allowed"),
     [
         ("render_page", {"pages", "income", "donors", "amounts"}),
-        ("pypdfium2", {"pages", "forms", "fetch"}),
+        ("pypdfium2", {"pages", "forms", "fetch", "grants"}),
         ("pages_of", {"forms"}),
     ],
 )
 def test_unchecked_ways_to_a_picture_stay_inside(name: str, allowed: set[str]) -> None:
-    """読んでよいかを確かめずに PDF を画像にできる道具を、決めたファイルのほかで使わない。"""
+    """読んでよいかを確かめずに PDF を画像にできる道具を、決めたファイルのほかで使わない。
+
+    grants が開くのは公表額の PDF だけ（test_grants.py で試す）。
+    """
     source = Path(sorting.__file__).parent
     assert {p.stem for p in source.rglob("*.py") if name in _names_used(p)} == allowed
 
