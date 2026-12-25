@@ -7,6 +7,7 @@ import pytest
 
 from seiji_shikin import screen
 from seiji_shikin.figures import (
+    BUSINESS_TOTAL,
     ITEMS,
     Checked,
     Figure,
@@ -22,10 +23,11 @@ from seiji_shikin.screen import NOTHING_BEFORE, SCREEN_FILE, make_screen
 
 PARTIES = {"みほん党": ("みほん党", "政党本部")}
 IN = (900, 300, 600, 500, 400, 50, 10, 0, 20, 30, 60, 0, 5, 65)
+SALES = (75,)
 OUT = (100, 10, 20, 30, 160, 40, 50, 100, 60, 25, 10, 5, 30, 110, 10, 340, 500)
 
 
-def figures(year: str = "R7", **values: Value) -> list[Figure]:
+def figures(year: str = "R7", /, **values: Value) -> list[Figure]:
     """values で、その項目の値だけを変える。"""
     pdf = f"{year}/みほん党/報告書.pdf"
     return [
@@ -36,13 +38,13 @@ def figures(year: str = "R7", **values: Value) -> list[Figure]:
             item,
             values.get(item, value),
             pdf,
-            2 if form is Form.SUMMARY else 9,
+            {Form.SUMMARY: 2, Form.BUSINESS: 3, Form.EXPENSE: 9}[form],
             Method.TALK,
             Status.UNCONFIRMED,
             Checked.MATCH,
             "a1",
         )
-        for form, numbers in ((Form.SUMMARY, IN), (Form.EXPENSE, OUT))
+        for form, numbers in ((Form.SUMMARY, IN), (Form.EXPENSE, OUT), (Form.BUSINESS, SALES))
         for item, value in zip(ITEMS[form], numbers, strict=True)
     ]
 
@@ -169,3 +171,81 @@ def test_a_missing_table_is_not_called_a_match() -> None:
     names = ("支出の表の中の足し算", "使い道の合計と支出総額", "2つの表の支出の額")
     assert {found[name] for name in names} == {screen.NO_TABLE}
     assert found["総括表の中の足し算"] == "合う"
+    assert found["事業収入の表の中の足し算"] == "合う"  # ほかの行は変えない
+
+
+# 収入の内訳。本年の収入 600 ＝ 10＋20＋30＋50＋75＋残り 415
+
+
+def test_the_rest_of_the_income_is_what_the_known_parts_leave() -> None:
+    made = make(figures())
+    row = made["groups"][0]
+    assert [s["value"] for s in row["sources"]] == [10, 20, 30, 50, 75]
+    assert row["rest"]["value"] == 415
+    assert [*(s["name"] for s in row["sources"]), row["rest"]["name"]] == made["sources"]
+    assert [s["page"] for s in row["sources"]] == [2, 2, 2, 2, 3]
+
+
+def test_the_subtraction_shows_every_number_it_used() -> None:
+    rest = make(figures())["groups"][0]["rest"]
+    assert (rest["method"], rest["checked"]) == ("引き算", "確かめていない（引き算）")
+    assert [n["value"] for n in rest["from"]] == [600, 10, 20, 30, 50, 75]
+    assert all("#page=" in n["source"] and n["item"] for n in rest["from"])
+
+
+def test_the_rest_is_as_weak_as_its_weakest_number() -> None:
+    confirmed = [replace(f, status=Status.CONFIRMED) for f in figures()]
+    assert make(confirmed)["groups"][0]["rest"]["status"] == "確認済み"
+    for item in ("本年の収入額", "党費・会費", BUSINESS_TOTAL):
+        weak = [replace(f, status=Status.UNCONFIRMED) if f.item == item else f for f in confirmed]
+        assert make(weak)["groups"][0]["rest"]["status"] == "未確認"
+
+
+@pytest.mark.parametrize("item", ["本年の収入額", "個人からの寄附", BUSINESS_TOTAL])
+@pytest.mark.parametrize("state", [State.STATED_UNKNOWN, State.UNREADABLE, State.NO_PAGE])
+def test_one_unknown_number_leaves_no_rest(item: str, state: State) -> None:
+    row = make(figures(**{item: state}))["groups"][0]
+    assert (row["rest"]["value"], row["rest"]["state"]) == (None, "計算できない")
+    assert results(row)["収入の内訳と本年の収入額"] == "計算できない"
+
+
+def test_a_blank_part_of_the_income_counts_as_nothing() -> None:
+    row = make(figures(**{"党費・会費": State.BLANK}))["groups"][0]
+    assert row["rest"]["value"] == 465
+    assert (row["sources"][3]["value"], row["sources"][3]["state"]) == (None, "空欄")
+    # 事業収入は、表があるのに合計が空欄なら、0円とは言えない
+    for item in ("本年の収入額", BUSINESS_TOTAL):
+        unknown = make(figures(**{item: State.BLANK}))["groups"][0]
+        assert (unknown["rest"]["value"], unknown["rest"]["state"]) == (None, "計算できない")
+
+
+def test_parts_larger_than_the_income_are_told_and_not_shown_as_a_number() -> None:
+    row = make(figures(**{BUSINESS_TOTAL: 491}))["groups"][0]
+    assert (row["rest"]["value"], row["rest"]["state"]) == (None, "数字の食い違い")
+    assert results(row)["収入の内訳と本年の収入額"] == "合わない"
+    check = next(c for c in row["checks"] if c["result"] == "合わない")
+    assert [n["value"] for n in check["numbers"]] == [600, 10, 20, 30, 50, 491]
+    assert make(figures(**{BUSINESS_TOTAL: 490}))["groups"][0]["rest"]["value"] == 0
+
+
+def test_a_subtraction_is_never_called_a_match() -> None:
+    assert results(make(figures())["groups"][0])["収入の内訳と本年の収入額"] == screen.NOT_CHECKED
+
+
+def test_the_business_table_has_its_own_check() -> None:
+    def business(**change: Any) -> tuple[str, str]:
+        group = figures()
+        group[-1] = replace(group[-1], **change)
+        row = make(group)["groups"][0]
+        return results(row)["事業収入の表の中の足し算"], row["sources"][4]["method"]
+
+    assert business() == ("合う", "会話で2回")
+    assert business(checked=Checked.MISMATCH)[0] == "合わない"
+    no_page = "事業収入のページが無い"
+    nothing = business(value=0, method=Method.NO_BUSINESS, checked=Checked.NO_FORMULA)
+    assert nothing == (no_page, no_page)
+    unsure = "事業収入のページがあるか分からない"
+    assert business(value=State.UNSURE, method=Method.UNSURE_BUSINESS, checked=Checked.UNKNOWN) == (
+        "計算できない",
+        unsure,
+    )

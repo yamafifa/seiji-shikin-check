@@ -323,7 +323,7 @@ def test_every_renderer_takes_only_its_own_form(
     save_records({NAME: FormRecord(digest, forms)}, sorting.FORMS_FILE)
     save_records({NAME: DonorRecord(digest, {4: Donor.COMPANY})}, sorting.DONORS_FILE)
     clear()
-    own = {"table": {2, 3, 13}, "band": {2, 3, 13}, "amount": {2, 13}}.get(name, {good})
+    own = {"table": {2, 3, 13}, "band": {2, 3, 13}, "amount": {2, 3, 13}}.get(name, {good})
     for page, form in enumerate(forms, start=1):
         with pytest.raises(DrawnError if form in own else NotConfirmedError):
             RENDERERS[name](pdf, page, 150)
@@ -464,7 +464,7 @@ def test_amount_pages_know_their_own_form(home: Path) -> None:
     save_records({NAME: FormRecord(digest, (2, 3, 13, 14, 17))}, sorting.FORMS_FILE)
     save_records({NAME: DonorRecord(digest, {})}, sorting.DONORS_FILE)
     clear()
-    assert [amounts._form(pdf, page) for page in (1, 3)] == [2, 13]
+    assert [amounts._form(pdf, page) for page in (1, 2, 3)] == [2, 3, 13]
 
 
 @pytest.mark.parametrize("kind", ["table", "band"])

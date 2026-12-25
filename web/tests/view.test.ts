@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import type { Screen } from '../src/data';
 import raw from '../src/screen.json';
 import { mount } from '../src/view';
@@ -20,6 +20,9 @@ function open(screen: Screen) {
   return { root, all, click, names };
 }
 
+const USE_PART = 'a.band .part'; // 支出の使い道の帯
+const SOURCE_PART = 'div.band .part'; // 収入の内訳の帯
+
 const wide = (e: HTMLElement | undefined) => Number(e?.style.getPropertyValue('--size'));
 
 test('最初は一番新しい年で、切り替えると棒と帯の両方が変わる', () => {
@@ -37,7 +40,7 @@ test('最初は一番新しい年で、切り替えると棒と帯の両方が�
   expect(page.names(0)).toEqual(['甲党', '乙党']);
   expect(wide(page.all('.fill')[0])).toBe(1);
   expect(wide(page.all('.fill')[2])).toBe(0.5); // 支出も、収入と同じものさし
-  expect(page.all('.part').map((p) => p.dataset.share)).toEqual(['50', '50', '100']);
+  expect(page.all(USE_PART).map((p) => p.dataset.share)).toEqual(['50', '50', '100']);
   page.click(1);
   expect(page.all('nav button').map((b) => b.getAttribute('aria-pressed'))).toEqual([
     'false',
@@ -46,7 +49,7 @@ test('最初は一番新しい年で、切り替えると棒と帯の両方が�
   expect(page.names(0)).toEqual(['甲党']); // 乙党は、その年に無い
   expect(page.names(1)).toEqual(['甲党']);
   expect(wide(page.all('.fill')[0])).toBe(0.5);
-  expect(page.all('.part').map((p) => p.dataset.share)).toEqual(['25', '75']);
+  expect(page.all(USE_PART).map((p) => p.dataset.share)).toEqual(['25', '75']);
 });
 
 test('0円と「読めない」は違って見え、読めない団体も消えない', () => {
@@ -62,6 +65,8 @@ test('0円と「読めない」は違って見え、読めない団体も消え�
   expect(amounts.map((a) => a.textContent)).toEqual(['0円', '読めない', '0円', '読めない']);
   expect(amounts.map((a) => a.classList.contains('missing'))).toEqual([false, true, false, true]);
   expect(page.all('.noband').map((p) => p.textContent)).toEqual([
+    '収入が0円なので、割合はありません',
+    '計算できない（金額が分からない項目：本年の収入）',
     '支出が0円なので、割合はありません',
     '計算できない（金額が分からない項目：人件費・事務所など、支出の総額）',
   ]);
@@ -84,7 +89,7 @@ test('棒と帯にさわると、1円までの金額が出て、離れると消�
     false,
     '本年の収入 123,456,789円\n押すと PDF の2ページを開く',
   ]);
-  over(page.all('.part')[1]);
+  over(page.all(USE_PART)[1]);
   expect(tip?.textContent).toBe('組織活動\n6円（60.0%）');
   over(page.all('h2')[0]);
   expect(tip?.hidden).toBe(true);
@@ -104,13 +109,100 @@ test('項目の色は、0円の項目があっても、並び順が変わって�
     ]),
   );
   const colors = page
-    .all('.band')
+    .all('a.band')
     .map((b) => [...b.children].map((c) => c.className.replace('part ', '')));
   expect(colors).toEqual([
     ['use1', 'use2', 'use3', 'use4', 'use5', 'use7'],
     ['use2', 'use7'],
   ]);
-  expect(page.all('.legend li').map((l) => l.textContent)).toEqual(screenOf([]).uses);
+  expect(page.all('section:last-of-type .legend li').map((l) => l.textContent)).toEqual(
+    screenOf([]).uses,
+  );
+});
+
+describe('収入の内訳の帯', () => {
+  const income = (sources: (number | string)[], name = '甲党', total: number | string = 100) =>
+    group(name, total, 1, undefined, 'R7', sources);
+
+  test('項目の色は、0円の項目があっても、どの党でも同じで、凡例と合う', () => {
+    const page = open(
+      screenOf([income([10, 20, 30, 20, 10, 10]), income([0, 0, 50, 0, 20, 30], '乙党')]),
+    );
+    const colors = page
+      .all('div.band')
+      .map((b) => [...b.children].map((c) => c.className.replace('part ', '')));
+    expect(colors).toEqual([
+      ['use3', 'use5', 'rest'], // 同じ額なので、名前の順で乙党が先
+      ['use1', 'use2', 'use3', 'use4', 'use5', 'rest'],
+    ]);
+    const legend = page.all('section:first-of-type .legend li');
+    expect(legend.map((l) => l.textContent)).toEqual(screenOf([]).sources);
+    expect(legend.map((l) => l.querySelector('.key')?.className)).toEqual(
+      ['use1', 'use2', 'use3', 'use4', 'use5', 'rest'].map((c) => `key ${c}`),
+    );
+  });
+
+  test('項目ごとに、その数字が載っているページが開く', () => {
+    const page = open(screenOf([income([10, 20, 30, 20, 10, 10])]));
+    const parts = page.all(SOURCE_PART);
+    const shares = page.all('.row')[0]?.querySelectorAll('tbody td:nth-child(3)') ?? [];
+    expect([...shares].map((c) => c.textContent)).toEqual([
+      ...['10.0%', '20.0%', '30.0%', '20.0%', '10.0%', '10.0%', '100.0%', '—', '—'],
+    ]);
+    expect(parts.map((p) => p.getAttribute('href')?.split('=')[1])).toEqual([
+      ...['2', '2', '2', '2', '3', '2'],
+    ]);
+    expect(parts[4]?.dataset.tip).toBe('事業収入\n10円（10.0%）\n押すと PDF の3ページを開く');
+  });
+
+  test('残りは引き算と分かり、もとの数字と出典が全部ある', () => {
+    const g = income([10, 0, 0, 0, 20, 70]);
+    g.rest.from = [
+      { item: '本年の収入額', ...num(100, 2) },
+      { item: '個人からの寄附', ...num(10, 2) },
+      { item: '事業収入の合計', ...num(20, 3) },
+    ];
+    const page = open(screenOf([g]));
+    const rest = page.all(SOURCE_PART).at(-1);
+    expect(rest?.getAttribute('aria-label')).toContain('引き算');
+    expect(rest?.dataset.tip).toContain('引いた残り');
+    const list = page.all('.subtraction li');
+    expect(list.map((l) => l.textContent)).toEqual([
+      '本年の収入額 100円 PDF 2ページ',
+      '− 個人からの寄附 10円 PDF 2ページ',
+      '− 事業収入の合計 20円 PDF 3ページ',
+    ]);
+    expect(list.every((l) => l.querySelector('a'))).toBe(true);
+    expect(page.all('.row')[0]?.textContent).toMatch(/残り（引き算）.*下の引き算/);
+  });
+
+  test('ページが無い0円は、読んだ0円と違って見える', () => {
+    const g = income([50, 0, 0, 0, 0, 50]);
+    const business = g.sources[4];
+    if (!business) throw new Error('事業収入が無い');
+    expect(open(screenOf([g])).root.textContent).not.toContain('事業収入のページが無い');
+    business.method = '事業収入のページが無い';
+    expect(open(screenOf([g])).root.textContent).toContain('事業収入（事業収入のページが無い）');
+    expect(open(screenOf([g])).root.textContent).toContain('本年の収入額の PDF 3ページ');
+    business.method = '事業収入のページがあるか分からない';
+    expect(open(screenOf([g])).root.textContent).toContain(
+      '事業収入（事業収入のページがあるか分からない）',
+    );
+  });
+
+  test('計算できない団体は、帯を出さずに理由を出す', () => {
+    const page = open(
+      screenOf([
+        income([1, '不明', 1, 1, 1, '計算できない']),
+        income([90, 0, 0, 0, 20, '数字の食い違い']),
+      ]),
+    );
+    expect(page.all('div.band')).toEqual([]);
+    expect(page.all('section:first-of-type .noband').map((p) => p.textContent)).toEqual([
+      '計算できない（金額が分からない項目：会社・団体の寄附）',
+      '内訳を足した額と収入の総額が合わないので、割合は出しません',
+    ]);
+  });
 });
 
 test('食い違いの印と理由と、比べた数字の出典が出る', () => {
@@ -143,7 +235,7 @@ test('本物のデータ：どの年でも、全部の団体が収入と支出�
     const count = real.groups.filter((g) => g.year === year).length;
     expect(count).toBeGreaterThan(10);
     expect(page.all('.row')).toHaveLength(count * 2);
-    expect(page.all('.band, .noband')).toHaveLength(count);
+    expect(page.all('.band, .noband')).toHaveLength(count * 2);
     for (const band of page.all('.band')) {
       const total = [...band.querySelectorAll<HTMLElement>('.part')].reduce(
         (sum, p) => sum + Number(p.dataset.share),

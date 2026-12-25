@@ -14,6 +14,7 @@
   --use5: #ee7fac;
   --use6: #008a17;
   --use7: #6a4ce2;
+  --rest: #8b94a3;
   --on-dark-use: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
@@ -32,6 +33,7 @@
     --use5: #e24d8b;
     --use6: #0aac23;
     --use7: #9887ef;
+    --rest: #7f8896;
     --on-dark-use: #111111;
   }
 }
@@ -226,6 +228,10 @@ section {
 .part:empty {
   padding: 0;
 }
+/* 項目ごとのリンクは、1%に足りなくても押せる幅にする */
+a.part {
+  min-width: 6px;
+}
 .use1 {
   background: var(--use1);
 }
@@ -247,13 +253,29 @@ section {
 .use7 {
   background: var(--use7);
 }
+.rest {
+  background: var(--rest);
+}
 .part.use1,
 .part.use6,
 .part.use7 {
   color: var(--on-dark-use);
 }
+a.part {
+  text-decoration: none;
+}
+a.part:hover {
+  text-decoration: underline;
+}
+.subtraction p,
+.subtraction ul {
+  margin: 0.5rem 0 0;
+}
 .carried {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 0 1.5rem;
   margin: 0;
   color: var(--soft);
   font-size: 0.875rem;
@@ -328,5 +350,8 @@ details a {
   }
   .row {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .carried {
+    grid-column: 1;
   }
 }

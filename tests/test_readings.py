@@ -4,12 +4,14 @@ import json
 from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from seiji_shikin import readings
 from seiji_shikin.collect import MANIFEST_FILE
 from seiji_shikin.figures import (
+    BUSINESS_TOTAL,
     FIGURES_FILE,
     ITEMS,
     Checked,
@@ -43,9 +45,11 @@ from seiji_shikin.readings import (
 PDF = "R7/みほん党/報告書.pdf"
 SUMMARY = Place("R7", "みほん党", Form.SUMMARY, PDF, 2)
 EXPENSE = Place("R7", "みほん党", Form.EXPENSE, PDF, 9)
+BUSINESS = Place("R7", "みほん党", Form.BUSINESS, PDF, 3)
 # 式が全部合う数
 IN = (900, 300, 600, 500, 400, 50, 10, 0, 20, 30, 60, 0, 5, 65)
 OUT = (100, 10, 20, 30, 160, 40, 50, 100, 60, 25, 10, 5, 30, 110, 10, 340, 500)
+SALES = (70, 5, 75, 75)  # 2つの事業、この頁の小計、合計
 
 
 def line(place: Place, values: tuple[Value, ...], mark: str = "有効") -> str:
@@ -194,8 +198,8 @@ def test_soft_gives_every_page_one_result(monkeypatch: pytest.MonkeyPatch) -> No
 def test_two_equal_readings_become_figures(tmp_path: Path) -> None:
     figures, problems = both(tmp_path, LIVE)
     assert problems == []
-    assert [f.value for f in figures] == [*IN, *OUT]
-    assert {f.method for f in figures} == {Method.TALK}
+    assert [f.value for f in figures] == [*IN, *OUT, 0]  # 事業収入のページは無い
+    assert {f.method for f in figures} == {Method.TALK, Method.NO_BUSINESS}
     assert {f.page for f in figures if f.form is Form.EXPENSE} == {9}
     no_formula = {f.item for f in figures if f.checked is Checked.NO_FORMULA}
     assert "うち特定寄附" in no_formula and "収入総額" not in no_formula
@@ -262,7 +266,7 @@ def test_two_live_pages_are_not_chosen_or_added(tmp_path: Path) -> None:
     second = Place("R7", "みほん党", Form.SUMMARY, PDF, 3)
     figures, problems = both(tmp_path, {**LIVE, second: Reading(Mark.LIVE, IN)})
     assert "どちらか決まらない" in problems[0]
-    assert {f.form for f in figures} == {Form.EXPENSE}
+    assert {f.form for f in figures} == {Form.EXPENSE}  # 出典の無い事業収入の0円も作らない
 
 
 @pytest.mark.parametrize(
@@ -335,11 +339,13 @@ def run(
     places: list[Place],
     command: str,
     more: Iterable[tuple[str, str]] = (),
+    doubtful: Iterable[tuple[str, str]] = (),
 ) -> int:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(readings, "all_places", lambda: places)
     groups = [*dict.fromkeys((p.year, p.org) for p in places), *more]
     monkeypatch.setattr(readings, "all_groups", lambda: groups)
+    monkeypatch.setattr(readings, "doubtful_groups", lambda: set(doubtful))
     monkeypatch.setattr("sys.argv", ["readings", command])
     return readings.main()
 
@@ -423,7 +429,12 @@ def test_a_confirmed_number_is_unconfirmed_when_the_pdf_is_replaced(
     save(folder, again, again)
     run(monkeypatch, tmp_path, list(again), "build")
     after = {(f.form, f.status) for f in load_figures(path)}
-    assert after == {(Form.SUMMARY, Status.UNCONFIRMED), (Form.EXPENSE, Status.CONFIRMED)}
+    # 事業収入の0円は、総括表と同じ PDF を出典にしている
+    assert after == {
+        (Form.SUMMARY, Status.UNCONFIRMED),
+        (Form.EXPENSE, Status.CONFIRMED),
+        (Form.BUSINESS, Status.UNCONFIRMED),
+    }
     assert "未確認に戻した" in capsys.readouterr().out
 
 
@@ -500,10 +511,146 @@ def test_the_real_tables_have_only_the_decided_columns() -> None:
         *(f"{name}.tsv" for name in (*readings.TALKS, readings.SOFT)),
         readings.DECIDED_FILE.name,
     }
-    assert [len(load_readings(n)) for n in (*readings.TALKS, readings.SOFT)] == [93] * 3
+    assert [len(load_readings(n)) for n in (*readings.TALKS, readings.SOFT)] == [123, 123, 93]
     readings.load_decided(readings.DECIDED_FILE)
     # どの読みも、台帳にある PDF の、今の中身を読んだもの
     manifest = json.loads(MANIFEST_FILE.read_text("utf-8"))
     for name in (*readings.TALKS, readings.SOFT):
         for (pdf, _), reading in load_readings(name).items():
             assert reading.sha256 == manifest[pdf]["sha256"]
+
+
+# 事業収入
+
+
+def business(figures: list[Figure]) -> Figure:
+    return next(f for f in figures if f.form is Form.BUSINESS)
+
+
+def test_only_the_total_of_the_business_page_becomes_a_figure(tmp_path: Path) -> None:
+    figures, problems = both(tmp_path, {**LIVE, BUSINESS: Reading(Mark.LIVE, SALES)})
+    assert problems == []
+    found = business(figures)
+    assert (found.item, found.value, found.page) == (BUSINESS_TOTAL, 75, 3)
+    assert (found.method, found.checked) == (Method.TALK, Checked.MATCH)
+    assert len(figures) == len(IN) + len(OUT) + 1
+
+
+@pytest.mark.parametrize(
+    ("values", "result"),
+    [
+        ((70, 5, 75, 75), Checked.MATCH),
+        ((70, State.BLANK, 5, 75, 75), Checked.MATCH),
+        ((70, 5, State.BLANK, 75), Checked.MATCH),  # 小計の欄が無い様式
+        ((71, 5, 75, 75), Checked.MISMATCH),
+        ((70, 5, 76, 75), Checked.MISMATCH),
+        ((70, 5, 75, 76), Checked.MISMATCH),
+        ((70, 5, State.BLANK, 76), Checked.MISMATCH),
+        ((State.UNREADABLE, 5, 75, 75), Checked.UNKNOWN),
+        ((70, 5, State.STATED_UNKNOWN, 75), Checked.UNKNOWN),
+        ((70, 5, 75, State.BLANK), Checked.UNKNOWN),
+        ((State.BLANK, State.BLANK, 0, 0), Checked.UNKNOWN),
+    ],
+)
+def test_business_rows_are_added_up(values: tuple[Value, ...], result: Checked) -> None:
+    assert readings.check_rows(values, values) is result
+
+
+def test_business_rows_read_differently_are_not_a_match(tmp_path: Path) -> None:
+    assert readings.check_rows(SALES, change(SALES, 0, 71)) is Checked.UNKNOWN
+    first = {**LIVE, BUSINESS: Reading(Mark.LIVE, SALES)}
+    save(tmp_path, first, {**LIVE, BUSINESS: Reading(Mark.LIVE, change(SALES, 3, 76))})
+    found = business(build(list(first), tmp_path)[0])
+    assert (found.value, found.previous) == (State.UNREADABLE, (75, 76))
+    assert found.checked is Checked.UNKNOWN
+
+
+def test_a_total_decided_by_the_third_look_is_added_up_again(tmp_path: Path) -> None:
+    first = {**LIVE, BUSINESS: Reading(Mark.LIVE, SALES)}
+    (tmp_path / "decided.tsv").write_text(
+        f"pdf\tpage\titem\tvalue\tsha256\n{PDF}\t{BUSINESS.page}\t{BUSINESS_TOTAL}\t75\t\n",
+        encoding="utf-8",
+    )
+    save(tmp_path, first, {**LIVE, BUSINESS: Reading(Mark.LIVE, change(SALES, 3, 76))})
+    figures, problems = build(list(first), tmp_path)
+    found = business(figures)
+    assert (found.value, found.method) == (75, Method.THIRD_LOOK)
+    assert (found.checked, problems) == (Checked.MATCH, [])
+
+
+def test_business_rows_read_differently_are_told(tmp_path: Path) -> None:
+    first = {**LIVE, BUSINESS: Reading(Mark.LIVE, SALES)}
+    save(tmp_path, first, {**LIVE, BUSINESS: Reading(Mark.LIVE, change(SALES, 0, 71))})
+    assert any("行の読みが" in p for p in build(list(first), tmp_path)[1])
+
+
+def test_another_business_page_may_hide_behind_a_doubtful_page(tmp_path: Path) -> None:
+    pages = {**LIVE, BUSINESS: Reading(Mark.LIVE, SALES)}
+    save(tmp_path, pages, pages)
+    problems = build(list(pages), tmp_path, {("R7", "みほん党")})[1]
+    assert any("ほかにもあるか" in p for p in problems)
+
+
+def test_business_pages_have_any_number_of_rows_but_never_less_than_three(tmp_path: Path) -> None:
+    assert add_talk("talk1", [line(BUSINESS, (75, 75, 75))], [BUSINESS], tmp_path) == 1
+    with pytest.raises(FigureError, match="数が違う"):
+        add_talk("talk2", [line(BUSINESS, (75, 75))], [BUSINESS], tmp_path)
+    more = Reading(Mark.LIVE, (70, 5, 0, 75, 75))
+    assert differences(BUSINESS, Reading(Mark.LIVE, SALES), more) == "行の数が違う"
+
+
+def test_no_business_page_is_zero_only_when_no_page_is_doubtful(tmp_path: Path) -> None:
+    save(tmp_path, LIVE, LIVE)
+    figures, problems = build(list(LIVE), tmp_path)
+    found = business(figures)
+    assert (found.value, found.method, found.page) == (0, Method.NO_BUSINESS, SUMMARY.page)
+    assert found.checked is Checked.NO_FORMULA
+    assert problems == []
+    figures, problems = build(list(LIVE), tmp_path, {("R7", "みほん党")})
+    found = business(figures)
+    assert (found.value, found.method) == (State.UNSURE, Method.UNSURE_BUSINESS)
+    assert found.checked is Checked.UNKNOWN
+    assert any("あるか分からない" in p for p in problems)
+
+
+@pytest.mark.parametrize(
+    "reading", [Reading(Mark.CANCELLED, SALES), Reading(Mark.LIVE, SALES, sha256="old")]
+)
+def test_a_business_page_that_is_not_used_is_not_zero(tmp_path: Path, reading: Reading) -> None:
+    figures, problems = both(tmp_path, {**LIVE, BUSINESS: reading})
+    assert problems
+    assert not [f for f in figures if f.form is Form.BUSINESS and f.value == 0]
+
+
+@pytest.mark.parametrize(
+    ("forms", "doubtful"),
+    [
+        ([1, 2, None, 4], True),
+        ([1, 2, 17, None, 18], True),  # 場所から見て違いそうでも、決めつけない
+        ([1, 2, 4, 13], False),
+    ],
+)
+def test_a_page_without_a_number_is_doubtful(
+    monkeypatch: pytest.MonkeyPatch, forms: list[int | None], doubtful: bool
+) -> None:
+    pages = [SimpleNamespace(form=f) for f in forms]
+    monkeypatch.setattr(readings, "load_all", lambda: {("R7", "みほん党"): pages})
+    assert bool(readings.doubtful_groups()) is doubtful
+
+
+def test_the_software_is_not_compared_on_business_pages(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    save(tmp_path, {BUSINESS: Reading(Mark.LIVE, SALES)}, {BUSINESS: Reading(Mark.LIVE, SALES)})
+    assert print_comparison([BUSINESS], tmp_path) == 0
+    assert "ソフト" not in capsys.readouterr().out
+
+
+def test_the_build_command_tells_about_a_doubtful_group(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    save(tmp_path / readings.FOLDER, LIVE, LIVE)
+    group = [("R7", "みほん党")]
+    assert run(monkeypatch, tmp_path, list(LIVE), "build", doubtful=group) == 1
+    assert "事業収入のページがあるか分からない" in capsys.readouterr().out
+    assert business(load_figures(tmp_path / FIGURES_FILE)).value is State.UNSURE

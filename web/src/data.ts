@@ -9,7 +9,9 @@ export type Num = {
   status: string;
   checked: string;
 };
-export type Use = Num & { name: string };
+export type Part = Num & { name: string };
+/** 本年の収入額から、分かっている内訳を引いた残り。from は、引き算に使った数字 */
+export type Rest = Part & { from: (Num & { item: string })[] };
 export type Check = {
   name: string;
   result: string;
@@ -24,11 +26,13 @@ export type Group = {
   carried: Num;
   expense: Num;
   next: Num;
-  uses: Use[];
+  sources: Part[];
+  rest: Rest;
+  uses: Part[];
   usesTotal: Num;
   checks: Check[];
 };
-export type Screen = { years: string[]; uses: string[]; groups: Group[] };
+export type Screen = { years: string[]; uses: string[]; sources: string[]; groups: Group[] };
 
 const OKU = 100_000_000;
 
@@ -70,24 +74,39 @@ export type Shares =
   | { kind: 'different' }
   | { kind: 'unknown'; names: string[] };
 
+/** 支出の使い道の割合。支出の総額は、総括表と支出の表の両方と比べる */
+export const useShares = (g: Group): Shares =>
+  shares(g.uses, [g.expense, g.usesTotal], '支出の総額');
+
+/** 収入の内訳の割合。残りは引き算なので、分かっている内訳だけで足りない・多すぎるときは出さない */
+export function sourceShares(g: Group): Shares {
+  if (g.rest.state === '数字の食い違い') return { kind: 'different' };
+  const result = shares([...g.sources, g.rest], [g.income], '本年の収入');
+  if (result.kind !== 'unknown') return result;
+  const names = result.names.filter((name) => name !== g.rest.name);
+  if (names.length > 0) return { kind: 'unknown', names };
+  // 残っているのは、事業収入の表の合計が空欄で、0円とは言えないとき（screen.py の _left_over）
+  return { kind: 'unknown', names: g.sources.slice(-1).map((s) => s.name) };
+}
+
 /**
- * 使い道の割合。金額の分からない項目があるか、支出の総額が分からなければ、残りだけで100%にせず「分からない」にする。
+ * 割合。金額の分からない項目があるか、総額が分からなければ、残りだけで100%にせず「分からない」にする。
  * 空欄は、報告書に何も書いていない項目なので、0円として扱う（screen.py の検算と同じ）。
  * tenths は 0.1% を1とした整数で、足すと必ず 1000 になる
  */
-export function shares({ uses, expense, usesTotal }: Group): Shares {
-  const amounts = uses.map((u) => (u.state === '空欄' ? 0 : u.value));
-  const bad = uses.filter((_, i) => {
+function shares(parts: Part[], totals: Num[], totalName: string): Shares {
+  const amounts = parts.map((u) => (u.state === '空欄' ? 0 : u.value));
+  const bad = parts.filter((_, i) => {
     const value = amounts[i];
     return value === null || value === undefined || value < 0;
   });
   const names = bad.map((u) => u.name);
-  if (expense.value === null || usesTotal.value === null) names.push('支出の総額');
+  if (totals.some((t) => t.value === null)) names.push(totalName);
   if (names.length > 0) return { kind: 'unknown', names };
   const known = amounts.map((a) => a ?? 0);
   const total = known.reduce((sum, a) => sum + a, 0);
   // 足した額が総額と違えば、何を100%とするか決まらない
-  if (total !== expense.value || total !== usesTotal.value) return { kind: 'different' };
+  if (totals.some((t) => t.value !== total)) return { kind: 'different' };
   if (total === 0) return { kind: 'zero' };
   const exact = known.map((a) => (a / total) * 1000);
   const tenths = exact.map(Math.floor);
@@ -126,11 +145,20 @@ export function marks(g: Group): Mark[] {
   if (unknown.length > 0) {
     found.push({
       label: '計算できない',
-      reason: `${unknown.join('')}を確かめられません。報告書に「不明」と書いてあるか、読み取れない数字があります。`,
+      reason: `${unknown.join('')}を確かめられません。報告書に「不明」と書いてあるか、読み取れない数字か、空欄の合計か、載っているページを決められない数字があります。`,
       strong: true,
     });
   }
-  const numbers = [g.income, g.carried, g.expense, g.next, g.usesTotal, ...g.uses];
+  const numbers = [
+    g.income,
+    g.carried,
+    g.expense,
+    g.next,
+    g.usesTotal,
+    ...g.uses,
+    ...g.sources,
+    g.rest,
+  ];
   if (numbers.some((n) => n.status !== '確認済み')) {
     found.push({
       label: '未確認',
