@@ -173,7 +173,11 @@ def check_donations(lines: list[Line], carried: list[Line] | None = None) -> Pag
     checks = _walk(lines, carried)[0]
     rows = [line.amount for line in lines if line.kind is Kind.ROW]
     totals = [line.amount for line in lines if line.kind is Kind.PAGE_TOTAL]
-    checks.append(compare("この頁の小計", rows, totals[0] if len(totals) == 1 else None))
+    whole_page = totals[0] if len(totals) == 1 else None
+    if not rows and whole_page == 0 and [c.result for c in checks] == [Result.MATCH]:
+        # 前のページから続く寄附者の小計だけがあり、その小計が前のページの行と合うページ
+        rows = [0]
+    checks.append(compare("この頁の小計", rows, whole_page))
     ends = [line for line in lines if line.kind in (Kind.OTHER, Kind.TOTAL)]
     # 合計は前のページの分も含むので、このページの分より小さいことだけは無い
     here = [x.amount for x in lines if x.kind in (Kind.PAGE_TOTAL, Kind.OTHER)]

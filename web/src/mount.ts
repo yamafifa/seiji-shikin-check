@@ -1,5 +1,6 @@
 // 番地に合う画面を出す
 import { type Screen, yearName } from './data';
+import type { Donations } from './donation';
 import { partyView, type Reports } from './party';
 import { compareAddress, type Place, partyAddress, placeOf } from './route';
 import { h, tips, yearView } from './view';
@@ -26,7 +27,12 @@ function yearButtons(years: string[], now: string, go: (year: string) => void): 
 
 const nameOf = (place: Place) => (place.kind === 'party' ? place.party : '');
 
-export function mount(root: HTMLElement, screen: Screen, reports: Reports): void {
+export function mount(
+  root: HTMLElement,
+  screen: Screen,
+  reports: Reports,
+  donations: Donations,
+): void {
   const page = h('div', {});
   let shown: Place = { kind: 'missing' };
 
@@ -68,7 +74,7 @@ export function mount(root: HTMLElement, screen: Screen, reports: Reports): void
           h('p', { class: 'scope' }, SCOPE),
         ),
         yearButtons(screen.years, year, (to) => change(partyAddress(to, party))),
-        partyView(screen, reports, party, year),
+        partyView(screen, reports, donations, party, year),
       );
     } else {
       document.title = TITLE;

@@ -252,7 +252,9 @@ def test_lost_digit_is_unread(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [x.amount for x in lines] == [1_000_000, None, 300_000, 800_000, 1_800_000]
 
 
-@pytest.mark.parametrize("date", [("7", "13", "2"), ("7", "2", "32"), ("7", "0", "5")])
+@pytest.mark.parametrize(
+    "date", [("7", "13", "2"), ("7", "2", "32"), ("7", "0", "5"), ("0", "1", "3")]
+)
 def test_impossible_date_is_unread(
     monkeypatch: pytest.MonkeyPatch, date: tuple[str, str, str]
 ) -> None:

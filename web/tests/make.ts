@@ -1,4 +1,5 @@
 import type { Group, Num, Screen } from '../src/data';
+import type { DonationOrg, Donations } from '../src/donation';
 import type { Report, Reports } from '../src/party';
 
 export const USES = [
@@ -104,3 +105,28 @@ export const reportsOf = (screen: Screen, more: Report[] = []): Reports => {
   const reports = [...own.filter((a) => !more.some((b) => same(a, b))), ...more];
   return { years: screen.years, parties: [...new Set(reports.map((r) => r.party))], reports };
 };
+
+/** 令和7年分の団体の全部がある、会社・団体の寄附の一覧。書かなければ、明細の無い0円の団体 */
+export const donationsOf = (
+  screen: Screen,
+  more: (Partial<DonationOrg> & { org: string })[] = [],
+): Donations => ({
+  years: ['R7'],
+  orgs: screen.groups
+    .filter((g) => g.year === 'R7')
+    .map((g) => ({
+      year: g.year,
+      party: g.party,
+      role: g.role,
+      org: g.org,
+      total: 0,
+      result: '合う',
+      pages: 0,
+      unread: [],
+      unsorted: 0,
+      others: [],
+      unnamed: [],
+      companies: [],
+      ...more.find((x) => x.org === g.org),
+    })),
+});

@@ -1,0 +1,304 @@
+// 会社・団体の寄附の、多い順の一覧。まとめ方と検算は Python の donations.py が決める
+import { amount, type Group, yearName, yen } from './data';
+import type { Report } from './party';
+import { type Child, h, outside, pageLink, table } from './view';
+
+type Place = { part: number; page: number };
+/** 寄附1件。amount の null は「読めない」、date の空も「読めない」 */
+type Money = Place & { amount: number | null; method: string; status: string };
+export type Gift = Money & { date: string };
+/** name の null は「団体の名前か確かめ中」。apart は、離れた所にも同じ名前が出る会社 */
+export type Company = { name: string | null; similar: string[]; apart: boolean; gifts: Gift[] };
+export type DonationOrg = {
+  year: string;
+  party: string;
+  role: string;
+  org: string;
+  /** 総括表の、会社・団体の寄附の額 */
+  total: number;
+  result: string;
+  /** 明細のページの数と、そのうち読めていないページ */
+  pages: number;
+  unread: Place[];
+  /** 種類の分からない明細のページの数。会社・団体の明細かもしれない */
+  unsorted: number;
+  /** その他の寄附（名前が載っていない分） */
+  others: Money[];
+  /** 名前が読めない寄附 */
+  unnamed: Gift[];
+  companies: Company[];
+};
+export type Donations = { years: string[]; orgs: DonationOrg[] };
+
+const TOP = 30;
+const ITEM = '会社・団体の寄附';
+
+const sum = (rows: Money[]) => rows.reduce((all, row) => all + (row.amount ?? 0), 0);
+const unreadable = (rows: Money[]) => rows.filter((row) => row.amount === null).length;
+const allLost = (rows: Money[]) => rows.length > 0 && unreadable(rows) === rows.length;
+/** 合計。金額が1つも読めなければ、0円と言わない */
+const total = (rows: Money[]) => (allLost(rows) ? '読めない' : yen(sum(rows)));
+
+function link(report: Report, { part, page }: Place): HTMLElement {
+  const file = report.files[part - 1];
+  if (file === undefined) throw new Error('報告書の番号が一覧と合いません');
+  return outside(`${file.url}#page=${page}`, {}, `${part}番目の PDF の${page}ページ`);
+}
+
+/** 7-12-1 を 令和7年12月1日 にする */
+function day(date: string): string {
+  if (date === '') return '読めない';
+  const [year, month, date_] = date.split('-');
+  return `令和${year}年${month}月${date_}日`;
+}
+
+function gifts(report: Report, rows: Gift[]): HTMLElement {
+  return table(
+    ['日付', '金額', '確認の状態', '読み方', '出典'],
+    rows.map((row) =>
+      h(
+        'tr',
+        {},
+        h('td', {}, day(row.date)),
+        h('td', {}, row.amount === null ? '読めない' : yen(row.amount)),
+        h('td', {}, row.status),
+        h('td', {}, row.method),
+        h('td', {}, link(report, row)),
+      ),
+    ),
+  );
+}
+
+/** 開いたときに中身を作る。会社が千を超えるので、始めから全部は作らない */
+function opened(summary: Child[], make: () => Child[]): HTMLElement {
+  const details = h('details', {}, h('summary', {}, ...summary));
+  details.addEventListener('toggle', () => {
+    if (details.open && details.childElementCount === 1) details.append(...make());
+  });
+  return details;
+}
+
+const states = (rows: Money[]) => [...new Set(rows.map((row) => row.status))].join('・');
+
+function companyRow(report: Report, company: Company, rank: number): HTMLElement {
+  const lost = unreadable(company.gifts);
+  const cautions = [
+    ...(company.name === null
+      ? ['団体の名前だと確かめられていないので、名前を出していません。出典の PDF で見られます。']
+      : []),
+    ...(company.similar.length > 0
+      ? [
+          `1字だけ違う名前があります：${company.similar.join('、')}。読み違いか、別の会社かは分かりません。同じ会社なら、合計と順位が変わります。`,
+        ]
+      : []),
+    ...(company.apart
+      ? ['報告書の離れた所に、同じ名前がもう一度出ます。同じ名前の別の会社かもしれません。']
+      : []),
+  ];
+  const marks = [
+    ...(company.similar.length > 0 ? ['似た名前がある'] : []),
+    ...(company.apart ? ['離れた所にも出る'] : []),
+  ];
+  return h(
+    'li',
+    {},
+    opened(
+      [
+        h('span', { class: 'rank' }, `${rank}位`),
+        h(
+          'span',
+          { class: 'giver' },
+          company.name ?? h('span', { class: 'missing' }, '団体の名前か確かめ中'),
+          ...marks.flatMap((mark) => [' ', h('span', { class: 'mark' }, mark)]),
+        ),
+        h(
+          'span',
+          { class: 'sum' },
+          total(company.gifts),
+          ...(lost > 0 ? [h('small', {}, `読めた分の合計（読めない金額 ${lost}件）`)] : []),
+        ),
+        h('span', { class: 'count' }, `${company.gifts.length}件`),
+        h('span', { class: 'state' }, states(company.gifts)),
+      ],
+      () => [...cautions.map((text) => h('p', {}, text)), gifts(report, company.gifts)],
+    ),
+  );
+}
+
+/** 上位30社。30番目と同じ額の会社も出す。ボタンで全部を出す */
+function ranking(report: Report, companies: Company[]): Child[] {
+  const sizes = companies.map((company) => sum(company.gifts));
+  const row = (company: Company) =>
+    companyRow(report, company, sizes.indexOf(sum(company.gifts)) + 1);
+  const last = sizes[TOP - 1];
+  const count = last === undefined ? sizes.length : sizes.filter((size) => size >= last).length;
+  const list = h('ol', { class: 'givers' }, ...companies.slice(0, count).map(row));
+  if (count === companies.length) return [list];
+  const button = h('button', { type: 'button', class: 'more' });
+  const label = (all: boolean) => {
+    button.textContent = all
+      ? `上位の${count}社だけにする`
+      : `全部の${companies.length}社を出す（今は上位の${count}社）`;
+    button.setAttribute('aria-expanded', String(all));
+  };
+  button.addEventListener('click', () => {
+    const all = list.childElementCount === count;
+    if (all) {
+      list.append(...companies.slice(count).map(row));
+      list.children[count]?.querySelector('summary')?.focus();
+    } else {
+      list.replaceChildren(...[...list.children].slice(0, count));
+      button.scrollIntoView?.({ block: 'center' });
+    }
+    label(all);
+  });
+  label(false);
+  return [list, button];
+}
+
+const MEANING: Record<string, string> = {
+  合う: '1円まで同じです。合計が合っていても、名前と日付の読み違いは分かりません。',
+  合わない:
+    '数字の食い違いがあります。読み違いのことも、報告書の数字がもともと合っていないこともあります。',
+  計算できない:
+    '読めていないページか数字、または足し算で確かめられない形のページがあるので、まだ確かめられません。',
+};
+
+function inSummary(g: Group) {
+  const whole = g.sources.find((s) => s.name === ITEM);
+  if (whole === undefined) throw new Error(`「${ITEM}」の項目がありません`);
+  return whole;
+}
+
+/** 1ページも読めていない。0円や0件と言わない */
+const nothingRead = (g: Group, data: DonationOrg) =>
+  data.pages > 0 ? data.unread.length >= data.pages : !isZero(g, data);
+
+/** 総括表で0円で、明細のページも無い */
+const isZero = (g: Group, data: DonationOrg) =>
+  data.pages === 0 && data.result === '合う' && inSummary(g).value === 0;
+
+/** 総括表の額と、明細を足した額を並べる */
+function compared(g: Group, data: DonationOrg): HTMLElement {
+  const whole = inSummary(g);
+  // 確認の画面で総括表の額を直したあと、一覧を作り直していないときは、前の「合う」を使わない
+  const none = nothingRead(g, data);
+  const result =
+    whole.value === null || none
+      ? '計算できない'
+      : whole.value !== data.total && data.result === '合う'
+        ? '合わない'
+        : data.result;
+  const rows = [...data.others, ...data.unnamed, ...data.companies.flatMap((c) => c.gifts)];
+  const read = sum(rows);
+  const gap = whole.value === null ? null : whole.value - read;
+  const difference =
+    gap === null
+      ? '総括表の額が分からないので、比べられない'
+      : gap === 0
+        ? '差は0円'
+        : `総括表の額との差 ${yen(Math.abs(gap))}`;
+  const item = (name: string, value: string, ...more: Child[]) =>
+    h('div', {}, h('dt', {}, name), h('dd', { class: 'total' }, value), h('dd', {}, ...more));
+  return h(
+    'dl',
+    { class: 'totals' },
+    item('総括表の額', amount(whole, yen), pageLink(whole)),
+    item(
+      '読めた明細を足した額',
+      none ? 'まだ読めていない' : total(rows),
+      none || allLost(rows) ? '' : difference,
+    ),
+    item('上の2つの額と、明細の中の小計を比べた結果', result, MEANING[result] ?? ''),
+  );
+}
+
+/** 一覧を閉じていても見える、一覧に入っていないもの */
+function outsideList(g: Group, report: Report, data: DonationOrg): HTMLElement {
+  const rows = [...data.companies.flatMap((c) => c.gifts), ...data.unnamed, ...data.others];
+  const links = (places: Place[]) =>
+    places.flatMap((p, i) => [i === 0 ? '' : '、', link(report, p)]);
+  const allRead = data.pages > 0 && data.unread.length === 0 && data.unsorted === 0;
+  const other = data.others.map((row) =>
+    h(
+      'li',
+      {},
+      `その他の寄附（名前が載っていない分）：${row.amount === null ? '読めない' : yen(row.amount)} `,
+      link(report, row),
+    ),
+  );
+  return h(
+    'ul',
+    { class: 'starts' },
+    ...(other.length > 0
+      ? other
+      : [
+          h(
+            'li',
+            {},
+            `その他の寄附（名前が載っていない分）：${allRead ? '読んだページに載っていない' : '載っているページをまだ読めていない'}`,
+          ),
+        ]),
+    h(
+      'li',
+      {},
+      `金額が読めない行：${nothingRead(g, data) ? 'まだ分からない' : `${unreadable(rows)}件`}`,
+    ),
+    h(
+      'li',
+      {},
+      `まだ読めていないページ：${data.unread.length}ページ（全部で${data.pages}ページ）`,
+      ...(data.unread.length > 0 ? ['：', ...links(data.unread)] : []),
+    ),
+    ...(data.unsorted > 0
+      ? [
+          h(
+            'li',
+            {},
+            `会社・団体の明細かもしれない、種類の分からないページ：${data.unsorted}ページ`,
+          ),
+        ]
+      : []),
+    ...(data.unnamed.length > 0
+      ? [
+          h(
+            'li',
+            {},
+            opened([`名前が読めない寄附：${data.unnamed.length}件 ${total(data.unnamed)}`], () => [
+              gifts(report, data.unnamed),
+            ]),
+          ),
+        ]
+      : []),
+  );
+}
+
+/** ある団体の、会社・団体の寄附。明細を読んでいない年・0円・読めていないを、別の言葉で出す */
+export function givers(g: Group, report: Report, donations: Donations): Child[] {
+  const nothing = (text: string) => h('p', { class: 'nothing' }, text);
+  if (!donations.years.includes(g.year)) {
+    const years = donations.years.map(yearName).join('・');
+    return [nothing(`明細は${years}だけ読んでいる。この年は、内訳の総額だけを上で見られる`)];
+  }
+  const data = donations.orgs.find((x) => x.year === g.year && x.org === g.org);
+  if (data === undefined) throw new Error('数字のある団体が、寄附の一覧にありません');
+  if (isZero(g, data)) {
+    return [nothing('0円。会社・団体からの寄附は、総括表で0円'), compared(g, data)];
+  }
+  const listed = data.companies.length > 0;
+  const state = nothingRead(g, data)
+    ? inSummary(g).value === null
+      ? '明細をまだ読めていない'
+      : '明細をまだ読めていない。総額だけが分かっている'
+    : data.unread.length > 0
+      ? `一部のページをまだ読めていない。${listed ? '下の一覧は、読めた分だけ' : '読めた分には、名前の分かる寄附が無い'}`
+      : listed
+        ? null
+        : '名前の分かる寄附が無いので、一覧は無い';
+  return [
+    ...(state === null ? [] : [nothing(state)]),
+    compared(g, data),
+    outsideList(g, report, data),
+    ...(listed ? ranking(report, data.companies) : []),
+  ];
+}
