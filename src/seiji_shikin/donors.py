@@ -278,11 +278,21 @@ def load_expected(path: Path) -> dict[tuple[str, str], dict[Donor, int]]:
     """総括表の、区分ごとの寄附の金額。会話で読んだもの。3つを足して小計と合うことを確かめる。"""
     result = {}
     with path.open(encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file, delimiter="\t"):
-            amounts = {donor: int(row[donor.value]) for donor in Donor}
-            if sum(amounts.values()) != int(row["小計"]):
-                raise FetchError(f"{path} の足し算が合わない: {row['年']} {row['団体']}")
-            result[row["年"], row["団体"]] = amounts
+        reader = csv.DictReader(file, delimiter="\t")
+        for number, row in enumerate(reader, start=2):
+            if reader.line_num != number:
+                raise FetchError(f"{path} の {number} 行目が空か、1つの行に収まっていない")
+            # 手で書いた文字は、名前かもしれないので出さない
+            try:
+                amounts = {donor: int(row[donor.value]) for donor in Donor}
+                total, key = int(row["小計"]), (row["年"], row["団体"])
+            except (KeyError, TypeError, ValueError):
+                raise FetchError(f"{path} の {number} 行目に、読めない欄がある") from None
+            if sum(amounts.values()) != total:
+                raise FetchError(f"{path} の {number} 行目の足し算が合わない")
+            if key in result:
+                raise FetchError(f"{path} に同じ団体・年が2つある: {number} 行目")
+            result[key] = amounts
     return result
 
 
@@ -364,8 +374,8 @@ def _run() -> int:
     names = {name for listed in places.values() for name, _ in listed}
     if not names or DETAIL_YEARS - {year for year, _ in places}:
         raise FetchError(f"{'・'.join(sorted(DETAIL_YEARS))} の寄附の明細が、一覧に無い")
-    if lost := expected.keys() - places.keys():
-        raise FetchError(f"{TOTALS_FILE} の団体が、一覧に無い: {sorted(lost)}")
+    if lost := [str(n) for n, key in enumerate(expected, start=2) if key not in places]:
+        raise FetchError(f"{TOTALS_FILE} の {'・'.join(lost)} 行目の団体が、一覧に無い")
     check_seen(everything, SEEN_FILE)
     for name in sorted(names):
         check_same(PDFS / name, store.records[name].sha256)

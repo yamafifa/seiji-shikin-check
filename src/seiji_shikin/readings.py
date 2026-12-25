@@ -40,6 +40,7 @@ from seiji_shikin.figures import (
     Value,
     load_figures,
     parse_value,
+    rows_in_order,
     save_figures,
 )
 from seiji_shikin.lines import Kind, Line
@@ -117,10 +118,13 @@ def all_places() -> list[Place]:
 
 
 def _rows(path: Path, columns: tuple[str, ...]) -> list[dict[str, str]]:
-    """列が決めたとおりの表。書き足したメモなど、決めていない欄があれば止める。"""
+    """列が決めたとおりの表。書き足したメモなど、決めていない欄があれば止める。
+
+    手で書く表なので、エラーには行の番号だけを出す。書いた文字は、名前かもしれない。
+    """
     with path.open(encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file, delimiter="\t")
-        rows = list(reader)
+        rows = rows_in_order(path, reader)
     if tuple(reader.fieldnames or ()) != columns:
         raise FigureError(f"{path} の列が違う")
     for number, row in enumerate(rows, start=2):
@@ -134,14 +138,18 @@ def load_readings(name: str, folder: Path = FOLDER) -> Readings:
     if not path.exists():
         return {}
     result: Readings = {}
-    for row in _rows(path, _COLUMNS):
-        key = row["pdf"], int(row["page"])
+    for number, row in enumerate(_rows(path, _COLUMNS), start=2):
+        try:
+            if row["stopped"] not in ("", SHAPE, GUARDED):
+                raise ValueError
+            key = row["pdf"], int(row["page"])
+            values = tuple(map(parse_value, row["values"].split()))
+            reading = Reading(Mark(row["mark"]), values, row["stopped"], row["sha256"])
+        except ValueError:
+            raise FigureError(f"{path} の {number} 行目に、決めていない言葉がある") from None
         if key in result:
-            raise FigureError(f"{path} に同じページが2つある: {key}")
-        if row["stopped"] not in ("", SHAPE, GUARDED):
-            raise FigureError(f"{path} に決めていない言葉がある: {key}")
-        values = tuple(map(parse_value, row["values"].split()))
-        result[key] = Reading(Mark(row["mark"]), values, row["stopped"], row["sha256"])
+            raise FigureError(f"{path} に同じページが2つある: {number} 行目")
+        result[key] = reading
     return result
 
 
@@ -156,17 +164,24 @@ def save_readings(name: str, readings: Readings, folder: Path = FOLDER) -> None:
 
 
 def load_decided(path: Path) -> dict[tuple[str, int, str, str], Value]:
-    """指紋も見出しに入れる。PDF が替わる前の読みは、使われずに残って build が知らせる。"""
+    """指紋も見出しに入れる。PDF が替わる前の読みは、使われずに残って build が知らせる。
+
+    並びは、ファイルに書いてある順。build が行の番号を知らせるのに使う。
+    """
     if not path.exists():
         return {}
-    result = {}
-    for row in _rows(path, _DECIDED_COLUMNS):
-        key = row["pdf"], int(row["page"]), row["item"], row["sha256"]
+    result: dict[tuple[str, int, str, str], Value] = {}
+    for number, row in enumerate(_rows(path, _DECIDED_COLUMNS), start=2):
         if not any(row["item"] in items for items in ITEMS.values()):
-            raise FigureError(f"{path} に決めていない項目がある")
+            raise FigureError(f"{path} の {number} 行目に、決めていない項目がある")
+        try:
+            key = row["pdf"], int(row["page"]), row["item"], row["sha256"]
+            value = parse_value(row["value"])
+        except ValueError:
+            raise FigureError(f"{path} の {number} 行目に、決めていない言葉がある") from None
         if key in result:
-            raise FigureError(f"{path} に同じ項目が2つある: {key}")
-        result[key] = parse_value(row["value"])
+            raise FigureError(f"{path} に同じ項目が2つある: {number} 行目")
+        result[key] = value
     return result
 
 
@@ -355,7 +370,9 @@ def build(
     """
     if reviews is None:
         reviews = load_reviews(folder / REVIEWS_FILE.name).values()
-    desk = Desk(reviews, {(p.pdf, p.page) for p in places})
+    # 政党交付金の記録は、grants.py で使う
+    forms = Form.SUMMARY, Form.EXPENSE, Form.BUSINESS
+    desk = Desk(reviews, {(p.pdf, p.page) for p in places}, forms)
     talk1, talk2 = (load_readings(n, folder) for n in TALKS)
     decided = load_decided(folder / DECIDED_FILE.name)
     unused = set(decided)
@@ -377,7 +394,7 @@ def build(
         if marks == {Mark.LIVE}:
             live.setdefault((place.year, place.org, place.form), []).append(place)
     for year, org in dict.fromkeys((p.year, p.org) for p in places):
-        for form in (Form.SUMMARY, Form.EXPENSE, Form.BUSINESS):  # その6は grants.py
+        for form in forms:
             pages = live.get((year, org, form), [])
             if len(pages) > 1:
                 problems.append(f"どちらか決まらない（有効なページが {len(pages)}）: {pages[0]}")
@@ -462,7 +479,15 @@ def build(
                         before[item],
                     )
                 )
-    problems += [f"使われなかった3回目の読み: {key}" for key in sorted(unused)]
+    known = {(p.pdf, p.page) for p in places}
+    problems += [
+        # 今あるページでなければ、手で書いた文字でありうるので、行の番号だけを出す
+        f"使われなかった3回目の読み: {pdf} の {page} ページ（{item}）"
+        if (pdf, page) in known
+        else f"使われなかった3回目の読み: {DECIDED_FILE} の {number} 行目"
+        for number, (pdf, page, item, sha256) in enumerate(decided, start=2)
+        if (pdf, page, item, sha256) in unused
+    ]
     problems += desk.problems()
     return figures, problems
 
@@ -551,14 +576,20 @@ def make_figures(
 
     reviews と reads（政党交付金の読み）が無ければ、保存してあるものを使う。
     """
-    figures, problems = build(all_places(), doubtful=doubtful_groups(), reviews=reviews)
+    places = all_places()
+    reviews = list(load_reviews().values() if reviews is None else reviews)
+    figures, problems = build(places, doubtful=doubtful_groups(), reviews=reviews)
+    desk = Desk(reviews, {(p.pdf, p.page) for p in places}, (Form.INCOME,))
     paid, more = grants.grant_figures(
         figures,
         grants.income_pages(),
         grants.load_reads() if reads is None else reads,
         grants.load_grants(),
         load_sources(SOURCES_FILE),
+        desk,
+        grants.income_pages(None),
     )
+    more += desk.problems()
     figures += paid
     found = {(f.year, f.org, f.form) for f in figures}
     missing = [

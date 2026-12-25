@@ -172,8 +172,31 @@ def test_only_what_the_report_can_say_is_recorded(value: Value) -> None:
 def test_grants_and_unknown_items_are_not_recorded() -> None:
     with pytest.raises(FigureError):
         review(replace(SUMMARY, form=Form.INCOME), GRANT, 1, 1)
+    income = replace(SUMMARY, form=Form.INCOME)
+    with pytest.raises(FigureError, match="読んだ政党交付金"):
+        review(income, GRANT, 0, 0)  # 0円でも、読んだページなら入れない
+    unlisted = Review("R7", "みほん党", Form.INCOME, GRANT, 0, 0, Basis.BORROWED, PDF, 2, "")
+    assert unlisted.value == 0
+    for value in (5, State.BLANK):
+        with pytest.raises(FigureError, match="読んだ政党交付金"):
+            replace(unlisted, seen=value, value=value)
+    assert replace(unlisted, unsure="0123456789ab 0123456789ab").unsure
+    for words in ("山田", "0123456789ab ", "0123456789AB"):
+        with pytest.raises(FigureError, match="目印の形"):
+            replace(unlisted, unsure=words)
+    with pytest.raises(FigureError, match="目印の形"):
+        replace(review(SUMMARY, DUES, 50, 50), unsure="0123456789ab")
     with pytest.raises(FigureError):
         review(SUMMARY, "メモ", 1, 1)
+
+
+def test_a_table_before_the_last_column_can_be_read(tmp_path: Path) -> None:
+    path = tmp_path / "reviews.tsv"
+    save_reviews([review(SUMMARY, DUES, 50, 50)], path)
+    lines = [line.rsplit("\t", 1)[0] for line in path.read_text("utf-8").splitlines()]
+    path.write_text("\n".join(lines) + "\n", "utf-8")
+    assert "unsure" not in lines[0]
+    assert list(load_reviews(path).values()) == [review(SUMMARY, DUES, 50, 50)]
 
 
 def test_a_broken_table_stops(tmp_path: Path) -> None:

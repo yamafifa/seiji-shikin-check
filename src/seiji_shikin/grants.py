@@ -59,6 +59,7 @@ from seiji_shikin.measure import METHODS
 from seiji_shikin.ocr import OcrError, stop_cleanly
 from seiji_shikin.pages import LayoutError
 from seiji_shikin.reading import Form, PageId, read_pages
+from seiji_shikin.reviews import Basis, Desk, page_mark
 from seiji_shikin.sorting import OTHER_INCOME, PDFS, NotConfirmedError, load_all
 
 GRANTS_FILE = Path("data/grants.tsv")
@@ -272,13 +273,14 @@ def load_reads(path: Path = READS_FILE) -> list[PageRead]:
     return reads
 
 
-def income_pages() -> list[IncomePage]:
+def income_pages(form: int | None = OTHER_INCOME) -> list[IncomePage]:
+    """その他の収入のページ。None なら、様式の番号が分からないページ（その6かもしれない）。"""
     records = Store(LOCAL, MANIFEST_FILE).records
     return [
         IncomePage(year, org, p.pdf, p.page, records[p.pdf].sha256)
         for (year, org), pages in load_all().items()
         for p in pages
-        if p.form == OTHER_INCOME
+        if p.form == form
     ]
 
 
@@ -490,8 +492,14 @@ def grant_figures(
     reads: list[PageRead],
     grants: dict[tuple[str, str], Grant],
     sources: Sources,
+    desk: Desk | None = None,
+    unnumbered: Iterable[IncomePage] = (),
 ) -> tuple[list[Figure], list[str]]:
-    """団体・年ごとに1つの数字と、要確認の一覧。本年の収入額のある団体・年だけを作る。"""
+    """団体・年ごとに1つの数字と、要確認の一覧。本年の収入額のある団体・年だけを作る。
+
+    desk は、一覧に無いので0円とした数字を、人が確かめた記録。人が入れた合計があれば、そちらを使う。
+    unnumbered は、様式の番号が分からないページ。
+    """
     by_key = {(r.pdf, r.page, r.reader): r for r in reads}
     current = {(p.pdf, p.page): p.sha256 for p in pages}
     problems = [
@@ -512,6 +520,20 @@ def grant_figures(
         party = sources.parties.get(base.org, "")
         mine = [p for p in pages if (p.year, p.org) == (base.year, base.org)]
         figure = grant_figure(base, mine, by_key, grants.get((base.year, party)))
+        if desk and figure.method is Method.NOT_LISTED:
+            unsure = [
+                page_mark(p.pdf, p.page, p.sha256)
+                for p in mine
+                if _page_amounts(p, by_key)[0] is None
+            ]
+            unsure += [
+                page_mark(p.pdf, p.page, p.sha256)
+                for p in unnumbered
+                if (p.year, p.org) == (base.year, base.org)
+            ]
+            at = _place(figure)
+            _, status = desk.settle(figure.key, Basis.BORROWED, at, figure.value, unsure)
+            figure = replace(figure, status=status)
         found.append(figure)
         if figure.checked in (Checked.UNKNOWN, Checked.MISMATCH):
             places = "・".join(map(str, (figure.page, *figure.more)))
@@ -534,6 +556,7 @@ class GrantView:
     pages: tuple[IncomePage, ...]  # その団体・年の、その他の収入のページ全部
     unclear: tuple[IncomePage, ...]  # 交付金の行があるか、ソフトでは言えないページ
     with_rows: tuple[IncomePage, ...]
+    unnumbered: tuple[IncomePage, ...] = ()  # 様式の番号が分からないページ
 
 
 def grant_views(
@@ -542,6 +565,7 @@ def grant_views(
     reads: list[PageRead],
     grants: dict[tuple[str, str], Grant],
     sources: Sources,
+    unnumbered: Iterable[IncomePage] = (),
 ) -> dict[tuple[str, str], GrantView]:
     """年と団体から、画面で見るもの。引数は grant_figures と同じ。"""
     by_key = {(r.pdf, r.page, r.reader): r for r in reads}
@@ -558,6 +582,7 @@ def grant_views(
             tuple(mine),
             tuple(p for p, values in amounts.items() if values is None),
             tuple(p for p, values in amounts.items() if values),
+            tuple(p for p in unnumbered if (p.year, p.org) == (base.year, base.org)),
         )
     return views
 

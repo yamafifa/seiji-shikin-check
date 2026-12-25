@@ -1,10 +1,20 @@
 """確認の画面の HTML。JavaScript は使わない。どの文字も、書き出す前に escape を通す。"""
 
+import re
 from collections.abc import Collection, Mapping
 from html import escape
 
-from seiji_shikin.confirm import ADDED, MONEY_ONLY, Now, Sheet, Shown, show_entry
-from seiji_shikin.figures import SEEN, Checked, Figure, Method, State, Status
+from seiji_shikin.confirm import (
+    ADDED,
+    MONEY_ONLY,
+    Absence,
+    Now,
+    Sheet,
+    Shown,
+    address,
+    show_entry,
+)
+from seiji_shikin.figures import ITEMS, SEEN, Checked, Figure, Method, State, Status
 from seiji_shikin.grants import GrantView, IncomePage
 from seiji_shikin.reading import Form
 
@@ -14,8 +24,17 @@ FORM_NAMES = {
     Form.BUSINESS: "事業収入",
     Form.INCOME: "政党交付金",
 }
+# 報告書にページが無い（か、交付先の一覧に無い）数字
+ABSENT_NAMES = {
+    Form.EXPENSE: "支出の表の17項目（報告書にページが無い）",
+    Form.BUSINESS: "事業収入の合計（報告書にページが無い）",
+    Form.INCOME: "政党交付金（公表額の表に名前が無い）",
+}
+# 総務省のサイトか、どこにもつながらない見本の番地
+_SAFE_URL = re.compile(r"https://(www\.soumu\.go\.jp|mihon\.invalid)/[!-~]*")
+_UNCLEAR = "。政党交付金の行があるかをソフトで読めていないので、目で見るだけが頼りです"
 ZOOMS = {"1": "幅に合わせる", "2": "2倍", "3": "3倍"}
-SHOWS = {"all": "全部", "left": "未確認だけ", "doubt": "要確認だけ"}
+SHOWS = {"all": "全部", "left": "未確認だけ", "doubt": "要確認だけ", "none": "ページが無い数字だけ"}
 _RESULTS = {
     Checked.MATCH: "足し算が合う",
     Checked.MISMATCH: "数字の食い違い",
@@ -38,8 +57,25 @@ def _year(year: str) -> str:
     return f"令和{year[1:]}年分"
 
 
+def _name(sheet: Sheet) -> str:
+    return (ABSENT_NAMES if sheet.absent else FORM_NAMES)[sheet.form]
+
+
 def _where(sheet: Sheet) -> str:
-    return escape(f"{_year(sheet.year)} {sheet.org} {FORM_NAMES[sheet.form]}")
+    return escape(f"{_year(sheet.year)} {sheet.org} {_name(sheet)}")
+
+
+def _open(url: str, page: int, text: str) -> str:
+    """報告書や公表額の表を開くリンク。行き先が総務省のサイトでなければ、押せない文字にする。"""
+    if not _SAFE_URL.fullmatch(url):
+        return (
+            f'{escape(text)}<br><span class="alert">行き先が総務省のサイトではないので、'
+            "開けないようにしています。data/manifest.json を確かめてください</span>"
+        )
+    return (
+        f'<a href="{escape(f"{url}#page={page}")}" target="_blank" rel="noopener">'
+        f"{escape(text)}を開く</a>"
+    )
 
 
 def _frame(title: str, body: str, *, sample: bool, wide: bool = False) -> str:
@@ -72,11 +108,14 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
     chosen = [
         s
         for s in now.sheets
-        if show == "all" or (show == "left" and s.left) or (show == "doubt" and s.doubtful)
+        if show == "all"
+        or (show == "left" and s.left)
+        or (show == "doubt" and s.doubtful)
+        or (show == "none" and s.absent)
     ]
     following = now.next_left()
     start = (
-        f'<p><a class="go" href="/page/{following.number}">'
+        f'<p><a class="go" href="/page/{following.address}">'
         f"続きから見る（{_where(following)}）</a></p>"
         if following
         else f"<p>{_finished(now)}</p>"
@@ -88,9 +127,9 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
     problems = "".join(f"<li>{escape(p)}</li>" for p in now.problems)
     rows = "".join(
         f"<tr><td>{_year(s.year)}</td><td>{escape(s.org)}</td>"
-        f'<td><a href="/page/{s.number}">{FORM_NAMES[s.form]}</a></td>'
+        f'<td><a href="/page/{s.address}">{escape(_name(s))}</a></td>'
         f'<td class="number">{f"{s.left}個" if s.left else "済み"}</td>'
-        f"<td{_alert(s.checked)}>{_result(s.form, s.checked)}</td></tr>"
+        f"{_checked_cell(s)}</tr>"
         for s in chosen
     )
     table = (
@@ -102,7 +141,8 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
     body = f"""<main>
 <h1>読み取りの確認</h1>
 <p>残りは {pages}件・{left}個です（全部で {len(now.sheets)}件）。1件は、報告書の1ページです。
-政党交付金だけは、1つの団体の1年分を1件にしています。報告書にページの無い数字は、この画面にはまだ出ません。</p>
+政党交付金だけは、1つの団体の1年分を1件にしています。報告書にページが無いので0円とした数字は、
+1つの理由を1件にして、一覧の最後に出します。</p>
 {start}
 {f'<section class="notice"><h2>要確認</h2><ul>{problems}</ul></section>' if problems else ""}
 <nav>{tabs}</nav>
@@ -114,9 +154,20 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
 def _finished(now: Now) -> str:
     if not now.sheets:
         return "見るページがありません。読みが欠けているかもしれません。"
-    if now.problems:
-        return "ここに出ているページは見終わりましたが、「要確認」が残っています。"
+    if not now.finished:
+        return (
+            f"残りは0ですが、「要確認」が {now.doubts}件あります。食い違いや計算できない所は、"
+            "報告書のとおりに入れてあれば、そのままでかまいません。下の「要確認だけ」で見られます。"
+        )
     return "この画面で見るページは、全部見終わりました。"
+
+
+def _checked_cell(sheet: Sheet) -> str:
+    if sheet.undecided:
+        return '<td class="alert">0円と言えない</td>'
+    if sheet.absent:
+        return "<td>比べる数字が無い</td>"
+    return f"<td{_alert(sheet.checked)}>{_result(sheet.form, sheet.checked)}</td>"
 
 
 def _alert(checked: Checked) -> str:
@@ -141,27 +192,8 @@ def sheet_page(
     entries と why は、保存できなかったときに、打った値と、直してほしいわけを出すため。
     """
     entries, why = entries or {}, why or {}
-    link = (
-        f'<a href="{escape(f"{url}#page={sheet.page}")}" target="_blank" rel="noopener">'
-        f"総務省の PDF の {sheet.page}ページを開く</a>"
-    )
-    if shown.png:
-        sizes = "".join(
-            f'<label><input type="radio" form="save" name="zoom" value="{size}" id="z{size}"'
-            f"{' checked' if size == zoom else ''}>{name}</label>"
-            for size, name in ZOOMS.items()
-        )
-        left = f"""{f"<p>{_limits(sheet)}</p>" if shown.text == MONEY_ONLY else ""}
-<fieldset class="zoom"><legend>画像の大きさ</legend>{sizes}</fieldset>
-<div class="picture" tabindex="0" role="region" aria-label="報告書のページ">
-<img src="/page/{sheet.number}/image" alt="報告書の {sheet.page}ページ"></div>"""
-    else:
-        left = (
-            '<p class="alert">このページは、画像を出せません。'
-            f"上のリンクから、総務省の PDF を見てください。</p><p>理由：{shown.text}</p>"
-            # 次のページで画像が出るとき、選んだ大きさに戻す
-            f'<input type="hidden" form="save" name="zoom" value="{escape(zoom)}">'
-        )
+    link = _open(url, sheet.page, f"総務省の PDF の {sheet.page}ページ")
+    left = _picture(sheet, shown, zoom)
     only = (
         "<p>確認するのは、いちばん下の「合計」の1つだけです。</p>"
         if sheet.form is Form.BUSINESS
@@ -171,18 +203,10 @@ def sheet_page(
         _row(i, f, entries.get(f.item, show_entry(f.value)), why.get(f.item, ""))
         for i, f in enumerate(sheet.figures)
     )
-    hidden = (
-        f'<input type="hidden" name="token" value="{escape(token)}">'
-        f'<input type="hidden" name="stamp" value="{sheet.stamp}">'
-        f'<input type="hidden" name="of" value="{escape(sheet.place)}">'
-    )
+    hidden = _hidden(sheet, token)
     seen = len(sheet.figures) - sheet.left
     fixed = any(f.status is Status.FIXED for f in sheet.figures)
-    goes = (
-        f' <a href="/page/{following.number}?zoom={zoom}">次の未確認のページへ</a>'
-        if following
-        else ""
-    )
+    goes = _goes(following, zoom)
     all_seen = "全部見た" if shown.png else "総務省の PDF で全部見た"
     undo = (
         '<button name="do" value="undo">このページの確認を全部取り消す'
@@ -197,7 +221,7 @@ def sheet_page(
 <div class="desk">
 <section>{only}{left}</section>
 <section>
-<form method="post" action="/page/{sheet.number}" id="save" autocomplete="off">{hidden}
+<form method="post" action="/page/{sheet.address}" id="save" autocomplete="off">{hidden}
 <button name="do" value="changed" class="enter" tabindex="-1" aria-hidden="true">保存</button>
 <table><thead><tr><th>項目</th><th>金額（円）</th><th>検算</th><th>状態</th></tr></thead>
 <tbody>{rows}</tbody></table>
@@ -211,6 +235,189 @@ def sheet_page(
 </div>{undo}</form>
 </section></div>"""
     return _frame(f"{_year(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
+
+
+def _picture(sheet: Sheet, shown: Shown, zoom: str) -> str:
+    if not shown.png:
+        return (
+            '<p class="alert">このページは、画像を出せません。'
+            f"上のリンクから、総務省の PDF を見てください。</p><p>理由：{shown.text}</p>"
+            # 次のページで画像が出るとき、選んだ大きさに戻す
+            f"{_keep_zoom(zoom)}"
+        )
+    sizes = "".join(
+        f'<label><input type="radio" form="save" name="zoom" value="{size}" id="z{size}"'
+        f"{' checked' if size == zoom else ''}>{name}</label>"
+        for size, name in ZOOMS.items()
+    )
+    return f"""{f"<p>{_limits(sheet)}</p>" if shown.text == MONEY_ONLY else ""}
+<fieldset class="zoom"><legend>画像の大きさ</legend>{sizes}</fieldset>
+<div class="picture" tabindex="0" role="region" aria-label="報告書のページ">
+<img src="/page/{sheet.address}/image" alt="報告書の {sheet.page}ページ"></div>"""
+
+
+def _keep_zoom(zoom: str) -> str:
+    return f'<input type="hidden" form="save" name="zoom" value="{escape(zoom)}">'
+
+
+def _hidden(sheet: Sheet, token: str) -> str:
+    return (
+        f'<input type="hidden" name="token" value="{escape(token)}">'
+        f'<input type="hidden" name="stamp" value="{sheet.stamp}">'
+    )
+
+
+def _goes(following: Sheet | None, zoom: str) -> str:
+    if following is None:
+        return ""
+    return f' <a href="/page/{following.address}?zoom={escape(zoom)}">次の未確認のページへ</a>'
+
+
+def _file_name(pdf: str, page: int, *, several: bool) -> str:
+    return f"{pdf.rsplit('/', 1)[-1]} の {page}ページ" if several else f"{page}ページ"
+
+
+def absent_page(
+    sheet: Sheet,
+    absent: Absence,
+    *,
+    urls: Mapping[str, str],
+    token: str,
+    shown: Shown,
+    sample: bool,
+    following: Sheet | None = None,
+    zoom: str = "1",
+    notice: str = "",
+) -> str:
+    """ページが無い数字。見る所と、押すと何を確かめたことになるかを出す。金額は変えられない。"""
+    several = len({sheet.pdf, *(look.pdf for look in absent.looks)}) > 1
+
+    def link(pdf: str, page: int) -> str:
+        return _open(urls[pdf], page, f"総務省の PDF の {_file_name(pdf, page, several=several)}")
+
+    looks = "".join(
+        f"<li>{link(x.pdf, x.page)}<br><small>読んだ様式の番号：{_form_number(x.form)}"
+        f"{_UNCLEAR if x.unclear else ''}</small></li>"
+        for x in absent.looks
+    )
+    if sheet.form is Form.EXPENSE:
+        see = f"""<p>総括表の「支出総額」が0円であることを見ます。</p>
+<p>{link(sheet.pdf, sheet.page)}</p>
+{_picture(sheet, shown, zoom)}"""
+    elif sheet.form is Form.BUSINESS:
+        see = f"""<p>総括表のすぐ後ろに、事業収入の表（様式の番号が「その3」）が無いことを見ます。
+様式は番号の順に並ぶので、「その4」以降のページまで見れば足ります。
+人の名前が載りうるので、この画面には画像を出しません。</p>
+<p>総括表：{link(sheet.pdf, sheet.page)}</p>
+<h2>総括表の後ろのページ</h2><ul>{looks}</ul>"""
+    else:
+        see = _see_unlisted(absent, looks, sample=sample)
+    if sheet.pictured is None:
+        see += _keep_zoom(zoom)
+    rows = "".join(
+        f'<tr><th scope="row">{escape(f.item)}</th><td class="number">{_amount(f)}</td>'
+        f'<td><span class="{"seen" if f.status in SEEN else "soft"}">{f.status}</span></td></tr>'
+        for f in sheet.figures
+    )
+    summary = f'<a href="/page/{address(sheet.year, sheet.org, Form.SUMMARY)}">総括表の画面</a>'
+    main = (
+        '<div class="buttons"><button name="do" value="all" class="main">'
+        "見る所を全部見た（確認済みにして次へ）</button></div>"
+        if sheet.confirmable and sheet.left
+        else ""
+    )
+    undo = (
+        '<button name="do" value="undo">確認を取り消す（この画面の数字の全部）</button>'
+        if absent.recorded
+        else ""
+    )
+    meaning = (
+        f"<h2>押すと、確かめたことになるもの</h2><p>{_meaning(sheet, absent)}</p>"
+        if sheet.confirmable
+        else f'<p class="alert">{_not_sure(sheet)}</p>'
+    )
+    body = f"""<header><p><a href="/">一覧</a>{_goes(following, zoom)}</p>
+<h1>{_where(sheet)}</h1></header>
+{f'<p class="notice" role="status">{escape(notice)}</p>' if notice else ""}
+<div class="desk grant">
+<section><h2>見る所</h2>{see}</section>
+<section>
+<form method="post" action="/page/{sheet.address}" id="save" autocomplete="off">
+{_hidden(sheet, token)}
+<table><thead><tr><th>項目</th><th>金額</th><th>状態</th></tr></thead><tbody>{rows}</tbody></table>
+{meaning}
+<h2>違ったとき</h2><p>{_if_wrong(sheet, summary)}</p>
+{main}{undo}</form>
+</section></div>"""
+    return _frame(f"{_year(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
+
+
+def _form_number(form: int | None) -> str:
+    return "番号は不明" if form is None else f"その{form}"
+
+
+def _amount(f: Figure) -> str:
+    return (
+        f'<span class="alert">{f.value}</span>' if isinstance(f.value, State) else f"{f.value:,}円"
+    )
+
+
+def _see_unlisted(absent: Absence, looks: str, *, sample: bool) -> str:
+    fund = (
+        f"この団体は、政党ではなく、{escape(absent.fund)}の政治資金団体です。"
+        f"「{escape(absent.fund)}」の名前は、表にあってもかまいません。"
+        if absent.fund
+        else ""
+    )
+    pages = (
+        "<p>「政党交付金」と書いてある行が、どのページにも無いことを見ます。</p>"
+        if absent.has_pages
+        else "<p>この報告書には、「その他の収入」（様式の番号が「その6」）にあたるページが"
+        "見つかっていません。番号が飛ぶ所の前後のページを開き、間に「その6」が無いことを見ます。</p>"
+    )
+    return f"""<h2>1. 総務省による公表額の表</h2>
+<p>表に「{escape(absent.name)}」の名前が無いことを見ます。{fund}</p>
+<p>{_table_link(absent.table, sample=sample)}</p>
+<h2>2. 報告書</h2>{pages}
+<p>人の名前が載りうるので、この画面には画像を出しません。</p><ul>{looks}</ul>"""
+
+
+def _meaning(sheet: Sheet, absent: Absence) -> str:
+    if sheet.form is Form.EXPENSE:
+        return (
+            "総括表の「支出総額」が0円なので、支出の表の17項目も、どれも0円であること。"
+            "17個をまとめて「確認済み」にします。"
+        )
+    if sheet.form is Form.BUSINESS:
+        return "総括表の後ろに事業収入の表が無いので、事業収入の合計が0円であること。"
+    where = "「その他の収入」のページに行が無い" if absent.has_pages else "載るはずのページが無い"
+    return f"公表額の表に名前が無く、報告書にも{where}ので、政党交付金が0円であること。"
+
+
+def _not_sure(sheet: Sheet) -> str:
+    if sheet.form is Form.EXPENSE:
+        why = "総括表の「支出総額」が0円と決まっていないのに、支出の表が見つかっていません。"
+    elif sheet.undecided:
+        why = "事業収入の表があるとも無いとも言えないページがあります。"
+    else:
+        why = "見る所が見つかりません。"
+    return f"{why}0円とは言えないので、確認済みにできません。"
+
+
+def _if_wrong(sheet: Sheet, summary: str) -> str:
+    readme = "README の「ページが無い数字が違ったとき」のとおりに直します。"
+    if sheet.absent and sheet.absent.recorded:
+        stop = "先に、下の「確認を取り消す」を押してください。"
+    else:
+        stop = "押さないでください。" if sheet.confirmable else ""
+    if sheet.form is Form.EXPENSE:
+        return (
+            f"{stop}「支出総額」が違えば、{summary}で直します。"
+            f"支出の表のページが報告書にあれば、{readme}"
+        )
+    if sheet.form is Form.BUSINESS:
+        return f"{stop}事業収入の表があれば、そのページの番号を控えて、{readme}"
+    return f"{stop}政党交付金の行か「その6」のページがあったとき、表に名前があったときは、{readme}"
 
 
 def grant_page(
@@ -237,13 +444,10 @@ def grant_page(
     several = len({p.pdf for p in grant.pages}) > 1
 
     def name(p: IncomePage) -> str:
-        return f"{p.pdf.rsplit('/', 1)[-1]} の {p.page}ページ" if several else f"{p.page}ページ"
+        return _file_name(p.pdf, p.page, several=several)
 
     def link(p: IncomePage) -> str:
-        return (
-            f'<a href="{escape(f"{urls[p.pdf]}#page={p.page}")}" target="_blank" rel="noopener">'
-            f"総務省の PDF の {escape(name(p))}を開く</a>"
-        )
+        return _open(urls[p.pdf], p.page, f"総務省の PDF の {name(p)}")
 
     places = {(sheet.pdf, n) for n in (sheet.page, *figure.more)}
     main = "".join(f"<li>{link(p)}</li>" for p in grant.pages if (p.pdf, p.page) in places)
@@ -272,11 +476,7 @@ def grant_page(
     wrong = f'<span class="alert" id="whypages">{escape(why[ADDED])}</span>' if ADDED in why else ""
     entry = entries.get(figure.item, show_entry(figure.value))
     row = _row(0, figure, entry, why.get(figure.item, ""), alone=True)
-    goes = (
-        f' <a href="/page/{following.number}?zoom={escape(zoom)}">次の未確認のページへ</a>'
-        if following
-        else ""
-    )
+    goes = _goes(following, zoom)
     undo = (
         f'<button name="do" value="undo">{_undo_grant(figure, grant)}</button>'
         if figure.status in SEEN
@@ -298,10 +498,8 @@ def grant_page(
 {_published(grant, sample=sample)}
 </section>
 <section>
-<form method="post" action="/page/{sheet.number}" id="save" autocomplete="off">
-<input type="hidden" name="token" value="{escape(token)}">
-<input type="hidden" name="stamp" value="{sheet.stamp}">
-<input type="hidden" name="of" value="{escape(sheet.place)}">
+<form method="post" action="/page/{sheet.address}" id="save" autocomplete="off">
+{_hidden(sheet, token)}
 <input type="hidden" name="zoom" value="{escape(zoom)}">
 <button name="do" value="changed" class="enter" tabindex="-1" aria-hidden="true">保存</button>
 <table><thead><tr><th>項目</th><th>1年分の合計（円）</th><th>公表額との比べ</th><th>状態</th></tr>
@@ -340,7 +538,7 @@ def _same_pages(grant: GrantView) -> str:
 def _undo_grant(figure: Figure, grant: GrantView) -> str:
     """取り消すと、どうなるか。"""
     if grant.read.method is Method.NOT_LISTED:
-        return "確認を取り消す（0円に戻り、この画面には出なくなります）"
+        return "確認を取り消す（0円に戻り、ページが無い数字として一覧の最後に出ます）"
     if isinstance(grant.read.value, State):
         return "確認を取り消す（金額が消えて「要確認」に戻ります）"
     if figure.status is Status.FIXED:
@@ -352,22 +550,27 @@ def _published(grant: GrantView, *, sample: bool) -> str:
     paid = grant.published
     if paid is None:
         return "<p>交付先の一覧に、この団体はありません。</p>"
-    table = "総務省の公表額の表（PDF）"
-    # 見本の公表額も、形の決まりで総務省のサイトの名前になる。押せないようにする
-    shown = (
-        f"{table}（見本なので開けません）"
-        if sample
-        else f'<a href="{escape(paid.url)}#page=1" target="_blank" rel="noopener">{table}を開く</a>'
-    )
     return f"""<p class="number"><strong>{paid.total:,}円</strong><br>
 <small>12月より前に {paid.before:,}円、12月に {paid.december:,}円</small></p>
-<p>{shown}</p>"""
+<p>{_table_link(paid.url, sample=sample)}</p>"""
+
+
+def _table_link(url: str, *, sample: bool) -> str:
+    table = "総務省の公表額の表（PDF）"
+    # 見本の公表額も、形の決まりで総務省のサイトの名前になる。押せないようにする
+    return f"{table}（見本なので開けません）" if sample else _open(url, 1, table)
 
 
 def _limits(sheet: Sheet) -> str:
     """金額の欄だけの画像の見方。"""
     if sheet.form is Form.BUSINESS:
         return "金額の欄だけを写しています。"
+    if sheet.absent:
+        at = ITEMS[Form.SUMMARY].index("支出総額") + 1
+        return (
+            "金額の欄だけを写しています。項目の名前は写りません。"
+            f"上から{at}つ目が「支出総額」です。"
+        )
     text = "金額の欄だけを写しています。項目の名前は写りません。上から、右の表と同じ順です。"
     if sheet.form is Form.SUMMARY:
         text += "「党費・会費」のすぐ下の「員数」（党費を払った人の数）は、右の表にはありません。"
@@ -404,14 +607,15 @@ def _not_included(sheet: Sheet) -> str:
     if not sheet.borrowed:
         return ""
     unsure = any(f.method is Method.UNSURE_BUSINESS for f in sheet.borrowed)
-    names = {
-        Form.BUSINESS: "事業収入の合計（報告書にそのページが"
-        f"{'あるか分からない' if unsure else '無い'}）",
-        Form.EXPENSE: "支出の表の17項目（報告書にそのページが無い）",
-        Form.INCOME: "政党交付金（総務省の交付先の一覧に無い）",
-    }
-    found = "・".join(names[form] for form in dict.fromkeys(f.form for f in sheet.borrowed))
-    return f'<p class="hint">次の数字は、この確認に入りません：{escape(found)}</p>'
+    names = dict(ABSENT_NAMES)
+    if unsure:
+        names[Form.BUSINESS] = "事業収入の合計（報告書にページがあるか分からない）"
+    found = "・".join(
+        f'<a href="/page/{address(sheet.year, sheet.org, form, absent=True)}">'
+        f"{escape(names[form])}</a>"
+        for form in dict.fromkeys(f.form for f in sheet.borrowed)
+    )
+    return f'<p class="hint">次の数字は、この確認に入りません。別の画面で確かめます：{found}</p>'
 
 
 STYLE = """:root { color-scheme: light dark; --surface: #fff; --band: #eef1f5; --ink: #1b2330;

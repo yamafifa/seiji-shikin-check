@@ -376,8 +376,38 @@ def test_summary_amounts_must_add_up(tmp_path: Path) -> None:
     path.write_text(head + "R7\t甲党\t100\t20\t3\t123\n", "utf-8")
     assert load_expected(path) == {("R7", "甲党"): amounts(100, 20, 3)}
     path.write_text(head + "R7\t甲党\t100\t20\t3\t124\n", "utf-8")
-    with pytest.raises(FetchError, match="足し算が合わない"):
+    with pytest.raises(FetchError, match="2 行目の足し算が合わない"):
         load_expected(path)
+
+
+@pytest.mark.parametrize("row", ["R7\t山田\t山田\t20\t3\t123", "R7\t山田\t1\t1\t1\t山田", "山田"])
+def test_written_words_are_not_shown(tmp_path: Path, row: str) -> None:
+    path = tmp_path / "totals.tsv"
+    path.write_text(f"年\t団体\t個人\t会社・団体\t政治団体\t小計\n{row}\n", "utf-8")
+    with pytest.raises(FetchError, match="2 行目に、読めない欄がある") as told:
+        load_expected(path)
+    assert "山田" not in str(told.value)
+
+
+@pytest.mark.parametrize("between", ["\n", "R7\t甲党\t1\t1\t1\t3\n"])
+def test_line_numbers_are_the_real_ones(tmp_path: Path, between: str) -> None:
+    path = tmp_path / "totals.tsv"
+    row = "R7\t甲党\t1\t1\t1\t3\n"
+    path.write_text(f"年\t団体\t個人\t会社・団体\t政治団体\t小計\n{row}{between}{row}", "utf-8")
+    with pytest.raises(FetchError, match="3 行目"):
+        load_expected(path)
+
+
+def test_an_unknown_group_is_told_by_the_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "totals.tsv"
+    text = donors.TOTALS_FILE.read_text("utf-8")
+    path.write_text(text + "R7\t山田\t1\t1\t1\t3\n", "utf-8")
+    monkeypatch.setattr(donors, "TOTALS_FILE", path)
+    with pytest.raises(FetchError, match=f"の {len(text.splitlines()) + 1} 行目の団体") as told:
+        donors._run()
+    assert "山田" not in str(told.value)
 
 
 def test_summary_amounts_in_the_repository_add_up() -> None:

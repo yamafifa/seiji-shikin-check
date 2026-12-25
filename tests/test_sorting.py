@@ -151,6 +151,29 @@ def test_seen_number_out_of_range_is_told(tmp_path: Path) -> None:
         with_seen(forms, seen_file(tmp_path / "b.tsv", (NAME, 2, 99, "x")))
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "pdf\tpage\tform\tsha256\n山田\t1\t7\tx\n",
+        "pdf\tpage\tform\tsha256\n山田\t山田\t7\tx\n",
+        "pdf\tpage\tform\tsha256\n山田\t1\t山田\tx\n",
+        "pdf\tpage\tform\tsha256\n山田\t1\t7\n",
+        "pdf\tpage\tform\tsha256\n山田\t1\t7\tx\t山田\n",
+        "pdf\tpage\tform\tsha256\n\n山田\t1\t7\tx\n",
+        f"pdf\tpage\tform\tsha256\n{NAME}\t312345678\t7\tx\n",
+        f"pdf\tpage\tform\tsha256\n{NAME}\t2\t312345678\tx\n",
+        "pdf\tpage\tform\t山田\n",
+    ],
+)
+def test_words_written_by_hand_are_never_told(tmp_path: Path, text: str) -> None:
+    path = tmp_path / "a.tsv"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(FetchError, match=r"2 行目|列が違う") as error:
+        with_seen({NAME: FormRecord("x", (2, None, 13))}, path)
+    assert "山田" not in str(error.value)
+    assert "312345678" not in str(error.value)
+
+
 def test_seen_number_is_never_overwritten(home: Path) -> None:
     digest = hashlib.sha256((Path("local/pdf") / NAME).read_bytes()).hexdigest()
     seen_file(sorting.SEEN_FILE, (NAME, 4, 2, digest))
