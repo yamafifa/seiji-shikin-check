@@ -104,7 +104,7 @@ test.each([
   ['assets/e.css', `a { background: url(${IMAGE_URL}webp;base64,UklGRg) }`],
   ['assets/f.js', `fetch("http://127.0.0.1:5180/")`],
   ['assets/g.js', `open("http://[::1]:5180/")`],
-  ['assets/h.js', 'open("/page/1/image")'],
+  ['assets/h.js', 'open("/page/R7-13-none-0123456789ab/image")'],
   ['assets/i.js', 'open("http://[::1]:5181/?show=left")'],
   ['assets/j.js', `const a = "Qk${'AbC0'.repeat(50)}"`],
   ['assets/k.js', `const a = "${['SUk', 'qAAgAAAA'].join('')}"`],

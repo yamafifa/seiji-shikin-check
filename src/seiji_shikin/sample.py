@@ -211,7 +211,11 @@ def _reports() -> list[_Report]:
         _Report(
             "R7",
             b,
-            [(1, _plain("SAMPLE R7-B 1")), (2, _summary("SAMPLE R7-B 2", unknown))],
+            [
+                (1, _plain("SAMPLE R7-B 1")),
+                (2, _summary("SAMPLE R7-B 2", unknown)),
+                (20, _plain("SAMPLE R7-B 3")),  # その3・その6・その13が、どれも無い
+            ],
             {2: unknown},
         ),
         _Report(

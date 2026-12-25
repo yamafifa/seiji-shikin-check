@@ -20,10 +20,10 @@ import pypdfium2 as pdfium
 import pytest
 from PIL import Image
 
-from fakes import Browser
+from fakes import Browser, page
 from seiji_shikin import confirm, confirm_html, confirm_server, ocr
 from seiji_shikin.collect import LOCAL, MANIFEST_FILE
-from seiji_shikin.confirm import make_sheets, parse_entry
+from seiji_shikin.confirm import Work, address, make_sheets, parse_entry
 from seiji_shikin.confirm_server import Server
 from seiji_shikin.fetch import one_writer
 from seiji_shikin.figures import (
@@ -47,6 +47,7 @@ from seiji_shikin.screen import SCREEN_FILE
 FILES = (REVIEWS_FILE, FIGURES_FILE, SCREEN_FILE)
 SMALL = Image.new("L", (30, 20), 0)
 ALL, CHANGED = "all", "changed"
+OPEN = f"/page/{address('R7', 'みほん党', Form.SUMMARY)}"
 
 
 def contents() -> list[bytes | None]:
@@ -55,7 +56,9 @@ def contents() -> list[bytes | None]:
 
 def number(form: Form, year: str = "R7", org: str = "みほん党") -> int:
     sheets = make_sheets(load_figures())
-    return next(s.number for s in sheets if (s.form, s.year, s.org) == (form, year, org))
+    return next(
+        i for i, s in enumerate(sheets, start=1) if (s.form, s.year, s.org) == (form, year, org)
+    )
 
 
 def figures(form: Form, year: str = "R7", org: str = "みほん党") -> list[Figure]:
@@ -72,7 +75,7 @@ def test_only_this_computer_can_connect(server: Server) -> None:
 @pytest.mark.parametrize(
     "host", ["evil.example", "evil.example:5180", "127.0.0.1", "", "0.0.0.0:1"]
 )
-@pytest.mark.parametrize("path", ["/", "/page/1", "/page/1/image", "/style.css"])
+@pytest.mark.parametrize("path", ["/", OPEN, f"{OPEN}/image", "/style.css"])
 def test_another_host_name_sees_nothing(browser: Browser, host: str, path: str) -> None:
     answer = browser.get(path, Host=host)
     assert answer.code == 403
@@ -81,12 +84,12 @@ def test_another_host_name_sees_nothing(browser: Browser, host: str, path: str) 
 
 @pytest.mark.parametrize("site", ["cross-site", "same-site"])
 def test_another_site_cannot_show_the_pages(browser: Browser, site: str) -> None:
-    for path in ("/", "/page/1", "/page/1/image"):
+    for path in ("/", OPEN, f"{OPEN}/image"):
         assert browser.get(path, Sec_Fetch_Site=site).code == 403
 
 
 def test_every_answer_forbids_keeping_and_framing(browser: Browser) -> None:
-    for path in ("/", "/page/1", "/page/1/image", "/style.css", "/nothing"):
+    for path in ("/", OPEN, f"{OPEN}/image", "/style.css", "/nothing"):
         headers = browser.get(path).headers
         assert headers["Cache-Control"] == "no-store"
         assert headers["X-Frame-Options"] == "DENY"
@@ -97,7 +100,7 @@ def test_every_answer_forbids_keeping_and_framing(browser: Browser) -> None:
 
 def test_writing_from_elsewhere_is_refused(browser: Browser) -> None:
     before = contents()
-    fields = browser.fields("/page/1") | {"do": ALL}
+    fields = browser.fields(page(1)) | {"do": ALL}
     for headers in (
         {"Origin": "http://evil.example"},
         {"Origin": "null"},
@@ -110,33 +113,34 @@ def test_writing_from_elsewhere_is_refused(browser: Browser) -> None:
         {"Content-Length": "99999"},
         {"Content-Length": "x"},
     ):
-        assert browser.post("/page/1", fields, headers).code in (400, 403, 411, 413, 415), headers
+        assert browser.post(page(1), fields, headers).code in (400, 403, 411, 413, 415), headers
     named = {"Content-Type": "application/x-www-form-urlencoded"}
-    assert browser.ask("POST", "/page/1", urlencode(fields), named).code == 403  # Origin が無い
+    assert browser.ask("POST", page(1), urlencode(fields), named).code == 403  # Origin が無い
     for token in ("", "x", fields["token"][:-1], "あ"):
-        assert browser.post("/page/1", fields | {"token": token}).code == 403
+        assert browser.post(page(1), fields | {"token": token}).code == 403
     without = {k: v for k, v in fields.items() if k != "token"}
-    assert browser.post("/page/1", without).code == 403
-    assert browser.get("/page/1?" + urlencode(fields)).code == 200  # 見るだけ
+    assert browser.post(page(1), without).code == 403
+    assert browser.get(f"{page(1)}?" + urlencode(fields)).code == 200  # 見るだけ
     for method in ("PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"):
-        assert browser.ask(method, "/page/1", None, {}).code == 501
+        assert browser.ask(method, page(1), None, {}).code == 501
     assert contents() == before
 
 
 @pytest.mark.parametrize(
     "path",
     [
-        "/page/0",
-        "/page/999",
-        "/page/-1",
+        "/page/",
+        "/page/1",  # 一覧の中の順番では開けない
         "/page/１",
-        "/page/1/image/x",
-        "/page/1/../../local/pdf/R7",
+        f"{OPEN}x",
+        f"{OPEN[:-1]}",
+        f"{OPEN}/image/x",
+        f"{OPEN}/../../local/pdf/R7",
         "/../data/figures.tsv",
         "/%2e%2e/data/figures.tsv",
         "/local/pdf/R7/%E3%81%BF%E3%81%BB%E3%82%93%E5%85%9A/%E5%8F%8E%E6%94%AF%E5%A0%B1%E5%91%8A%E6%9B%B8_01-01.pdf",
         "/page/R7/image",
-        "//evil.example/page/1",
+        f"//evil.example{OPEN}",
         "/?show=x",
     ],
 )
@@ -161,14 +165,14 @@ def test_a_silent_connection_does_not_stop_the_others(browser: Browser) -> None:
 
 
 def test_a_changed_list_stops_everything_until_restarted(browser: Browser) -> None:
-    fields = browser.fields("/page/1") | {"do": ALL}
+    fields = browser.fields(page(1)) | {"do": ALL}
     before = contents()
     MANIFEST_FILE.write_bytes(MANIFEST_FILE.read_bytes() + b"\n")
-    for path in ("/", "/page/1", "/page/1/image"):
+    for path in ("/", page(1), f"{page(1)}/image"):
         answer = browser.get(path)
         assert answer.code == 409
         assert "動かし直して" in answer.text
-    assert browser.post("/page/1", fields).code == 409
+    assert browser.post(page(1), fields).code == 409
     assert contents() == before
 
 
@@ -207,11 +211,11 @@ def test_the_list_shows_what_is_left_and_can_be_narrowed(browser: Browser) -> No
     summary = "令和7年分", "みほん党", "支出の表", "17個", "数字の食い違い"
     rows = [re.findall(r"<td[^>]*>(.*?)</td>", row) for row in text.split("<tr>")]
     assert summary in [tuple(re.sub("<[^>]*>", "", cell) for cell in row) for row in rows]
-    assert text.count("<tr>") - 1 == len(make_sheets(load_figures())) + 3 == 11
-    assert "残りは 10件" in text  # かり党の交付金だけ、人が見てある
+    assert text.count("<tr>") - 1 == len(Work().now().sheets) == 20
+    assert "残りは 19件" in text  # かり党の交付金だけ、人が見てある
     browser.press(number(Form.BUSINESS), ALL)
     assert "済み" in browser.get("/").text
-    assert browser.get("/?show=left").text.count("<tr>") - 1 == 9
+    assert browser.get("/?show=left").text.count("<tr>") - 1 == 18
     doubt = browser.get("/?show=doubt").text
     assert doubt.count("<tr>") - 1 == 2
     assert "足し算が合う" not in doubt
@@ -226,12 +230,12 @@ def test_the_page_is_shown_from_memory_only(browser: Browser, sample: Path) -> N
         return {p for p in sample.rglob("*") if p.name != ".write.lock"}
 
     before = files()
-    text = browser.get(f"/page/{number(Form.SUMMARY)}").text
+    text = browser.get(page(number(Form.SUMMARY))).text
     assert "金額の欄だけを" not in text
     assert files() == before
     for name in ("z1", "z2", "z3"):  # 画像の大きさ
         assert f'id="{name}"' in text
-    answer = browser.get(f"/page/{number(Form.SUMMARY)}/image")
+    answer = browser.get(f"{page(number(Form.SUMMARY))}/image")
     assert (answer.code, answer.headers["Content-Type"]) == (200, "image/png")
     assert answer.body.startswith(b"\x89PNG")
     assert files() == before
@@ -248,13 +252,13 @@ def test_a_refused_page_falls_back_and_then_shows_only_the_link(
     browser: Browser, server: Server, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     refused = number(Form.EXPENSE, "R6")
-    assert browser.get(f"/page/{refused}/image").code == 200
-    assert "金額の欄だけを" in browser.get(f"/page/{refused}").text
+    assert browser.get(f"{page(refused)}/image").code == 200
+    assert "金額の欄だけを" in browser.get(page(refused)).text
     for error in (LayoutError("x"), OcrError("x"), OSError("x")):
         monkeypatch.setattr(confirm, "render_amount_page", refuse(error))
         server.work.pictures._kept.clear()
-        assert browser.get(f"/page/{refused}/image").code == 404
-        text = browser.get(f"/page/{refused}").text
+        assert browser.get(f"{page(refused)}/image").code == 404
+        text = browser.get(page(refused)).text
         assert "画像を出せません" in text
         assert "https://mihon.invalid/2.pdf#page=6" in text
         assert "<img" not in text
@@ -267,8 +271,8 @@ def test_business_pages_never_use_the_whole_page(
 ) -> None:
     monkeypatch.setattr(confirm, "render_table_page", refuse(AssertionError("ページ全体を作った")))
     business = number(Form.BUSINESS)
-    assert browser.get(f"/page/{business}/image").code == 200
-    assert "「合計」の1つだけ" in browser.get(f"/page/{business}").text
+    assert browser.get(f"{page(business)}/image").code == 200
+    assert "「合計」の1つだけ" in browser.get(page(business)).text
 
 
 @pytest.mark.parametrize("program", ["raise SystemExit(1)", "pass"])
@@ -293,10 +297,10 @@ def test_a_failed_check_of_names_shows_nothing_and_leaves_nothing(
 
 def test_a_replaced_pdf_is_not_shown_even_if_remembered(browser: Browser) -> None:
     summary = number(Form.SUMMARY)
-    assert browser.get(f"/page/{summary}/image").code == 200
+    assert browser.get(f"{page(summary)}/image").code == 200
     path = LOCAL / "pdf" / figures(Form.SUMMARY)[0].pdf
     path.write_bytes(path.read_bytes() + b"\n")
-    assert browser.get(f"/page/{summary}/image").code == 404
+    assert browser.get(f"{page(summary)}/image").code == 404
 
 
 def test_the_check_command_only_counts(
@@ -336,12 +340,12 @@ def test_broken_parts_do_not_stop_the_page(
     summary = number(Form.SUMMARY)
     for error in (pdfium.PdfiumError("YAMADA"), cv2.error("YAMADA")):
         monkeypatch.setattr(confirm, "render_table_page", refuse(error))
-        answer = browser.get(f"/page/{summary}")
+        answer = browser.get(page(summary))
         assert answer.code == 200
         assert "PDF を画像にできない" in answer.text
         assert "総務省の PDF で全部見た" in answer.text
     monkeypatch.setattr(confirm, "render_table_page", refuse(KeyError("YAMADA")))
-    answer = browser.get(f"/page/{summary}")
+    answer = browser.get(page(summary))
     assert answer.code == 500
     assert "YAMADA" not in answer.text
     assert "YAMADA" not in capfd.readouterr().err
@@ -375,8 +379,9 @@ def test_stopping_the_server_stops_the_reader_too(
     assert process.stdout
     port = re.search(r":([0-9]+)/", process.stdout.readline())
     assert port
+    business = f"/page/{address('R7', 'みほん党', Form.BUSINESS)}"
     with socket.create_connection(("127.0.0.1", int(port[1]))) as line:
-        line.sendall(f"GET /page/3 HTTP/1.1\r\nHost: 127.0.0.1:{port[1]}\r\n\r\n".encode())
+        line.sendall(f"GET {business} HTTP/1.1\r\nHost: 127.0.0.1:{port[1]}\r\n\r\n".encode())
         deadline = time.monotonic() + 20
         while not begun.exists() and time.monotonic() < deadline:
             time.sleep(0.05)
@@ -401,37 +406,45 @@ def test_one_page_is_confirmed_at_once_and_can_be_undone(browser: Browser) -> No
     # 同じページを出典に借りている数字は、見たことにならない
     others = [f for f in load_figures() if f.key not in load_reviews() and f.org != "かり党"]
     assert {f.status for f in others} == {Status.UNCONFIRMED}
-    text = browser.get(f"/page/{first}").text
+    text = browser.get(page(first)).text
     assert "この確認に入りません" in text
     assert "支出の表の17項目" in text
-    assert answer.headers["Location"] != f"/page/{first}?note=saved"
+    assert answer.headers["Location"] != f"{page(first)}?note=saved"
 
     one = figures(Form.SUMMARY, "R7", "ためし党")[0].item
-    fields = browser.fields(f"/page/{first}")
-    assert browser.post(f"/page/{first}", fields | {"item": one}).code == 303
+    fields = browser.fields(page(first))
+    assert browser.post(page(first), fields | {"item": one}).code == 303
     left = [f.item for f in figures(Form.SUMMARY, "R7", "ためし党") if f.status not in SEEN]
     assert left == [one]
-    fields = browser.fields(f"/page/{first}")
-    assert browser.post(f"/page/{first}", fields | {"do": "undo"}).code == 303
+    fields = browser.fields(page(first))
+    assert browser.post(page(first), fields | {"do": "undo"}).code == 303
     assert contents()[1:] == empty[1:]
     assert load_reviews() == {}
 
 
 def test_all_pages_can_be_finished_one_after_another(browser: Browser) -> None:
-    path = "/page/1"
+    path = page(1)
     seen = []
-    for _ in range(10):
+    for _ in range(19):
         seen.append(path)
-        place = browser.press(int(path.split("/")[2]), ALL).headers["Location"]
+        place = browser.press(path, ALL).headers["Location"]
         if "mismatch" in place:  # 食い違いがあれば同じページに残り、リンクで進む
             assert place.startswith(f"{path}?")
             answer = browser.get(place)
             assert "このページに、数字の食い違いがあります" in answer.text
-            following = re.search(r'href="(/page/[0-9]+)[^"]*">次の未確認', answer.text)
+            following = re.search(r'href="(/page/[0-9A-Za-z-]+)[^"]*">次の未確認', answer.text)
             assert following
             place = following[1]
         path = place.split("?")[0]
-    assert len(set(seen)) == 10
+    assert len(set(seen)) == 19
+    # 合わない支出の表と、「不明」のある総括表がある。残りが0でも、終わったとは言わない
+    text = browser.get("/").text
+    assert "残りは 0件・0個" in text
+    assert "「要確認」が 2件あります" in text
+    assert "見終わりました" not in text
+    assert browser.press(number(Form.EXPENSE), CHANGED, {"v11": "5000000"}).code == 303
+    unknown = number(Form.SUMMARY, "R7", "ためし党")
+    assert browser.press(unknown, CHANGED, {"v1": "6900000"}).code == 303
     assert "全部見終わりました" in browser.get("/").text
 
 
@@ -441,13 +454,13 @@ def test_the_rest_can_be_continued_after_a_restart(browser: Browser) -> None:
         now = again.work.now()
         following = now.next_left()
         assert following
-        assert following.number == 2
+        assert f"/page/{following.address}" == page(2)
 
 
 def test_nothing_is_saved_over_a_change_made_meanwhile(browser: Browser) -> None:
     """2つの窓で同じページを開いた場合と、開いている間に読みが変わった場合。"""
     summary = number(Form.SUMMARY)
-    path = f"/page/{summary}"
+    path = page(summary)
     old = browser.fields(path)
     dues = "v5"
     assert browser.post(path, old | {dues: "50000000", "do": CHANGED}).code == 303
@@ -469,7 +482,7 @@ def test_nothing_is_saved_over_a_change_made_meanwhile(browser: Browser) -> None
 @pytest.mark.parametrize("first", [ALL, "undo"])
 def test_nothing_is_saved_when_only_the_state_changed(browser: Browser, first: str) -> None:
     """数字は同じで、確認の状態だけが変わったときも、古い窓からは保存しない。"""
-    path = f"/page/{number(Form.SUMMARY)}"
+    path = page(number(Form.SUMMARY))
     if first == "undo":
         browser.press(number(Form.SUMMARY), ALL)
     old = browser.fields(path)
@@ -484,16 +497,16 @@ def test_an_unreadable_number_stays_unconfirmed(browser: Browser) -> None:
     talk = Path("data/readings/talk2.tsv")
     talk.write_text(talk.read_text("utf-8").replace("56000000", "57000000", 1), encoding="utf-8")
     summary = number(Form.SUMMARY)
-    assert browser.fields(f"/page/{summary}")["v5"] == ""
-    assert "読めない" in browser.get(f"/page/{summary}").text
+    assert browser.fields(page(summary))["v5"] == ""
+    assert "読めない" in browser.get(page(summary)).text
     assert browser.press(summary, ALL).code == 303
     left = [f for f in figures(Form.SUMMARY) if f.status is Status.UNCONFIRMED]
     assert [f.value for f in left] == [State.UNREADABLE]
     # ほかを全部見ても、残っているとはっきり出る
-    for n in range(1, 12):
+    for n in range(1, 21):
         place = browser.press(n, ALL).headers["Location"]
         assert ("note=rest" in place) == (n == summary)
-    text = browser.get(f"/page/{summary}?note=rest").text
+    text = browser.get(f"{page(summary)}?note=rest").text
     assert "読めない数字が残っています" in text
     assert "見終わりました" not in browser.get("/").text
     assert browser.press(summary, CHANGED, {"v5": "50,000,000"}).code == 303
@@ -536,12 +549,12 @@ def test_nothing_recorded_is_not_called_saved(browser: Browser) -> None:
 
 def test_saving_waits_for_other_commands(browser: Browser, monkeypatch: pytest.MonkeyPatch) -> None:
     browser.press(1, ALL)
-    fields = browser.fields("/page/1") | {"v3": "123"}
+    fields = browser.fields(page(1)) | {"v3": "123"}
     before = contents()
     monkeypatch.setattr(confirm, "one_writer", lambda local: one_writer(local, wait=0.1))
     for what in (ALL, "undo"):
         with one_writer(LOCAL):
-            answer = browser.post("/page/1", fields | {"do": what})
+            answer = browser.post(page(1), fields | {"do": what})
         assert answer.code == 500
         assert "何も書いていない" in answer.text
         assert "保存していません" in answer.text
@@ -553,13 +566,13 @@ def test_waiting_does_not_turn_an_old_window_into_a_new_one(
     browser: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """古い窓の保存が、ほかの命令を待てずに止まっても、別の窓で直した値を次の保存で消さない。"""
-    old = browser.fields("/page/1")
+    old = browser.fields(page(1))
     browser.press(1, CHANGED, {"v5": "50000000"})
     saved = contents()
     monkeypatch.setattr(confirm, "one_writer", lambda local: one_writer(local, wait=0.1))
     for what in (ALL, CHANGED, "undo"):
         with one_writer(LOCAL):
-            answer = browser.post("/page/1", old | {"do": what})
+            answer = browser.post(page(1), old | {"do": what})
         assert answer.code == 409
         assert 'value="50,000,000"' in answer.text
     assert contents() == saved
@@ -569,7 +582,7 @@ def test_a_finished_undo_is_not_called_unsaved(
     browser: Browser, server: Server, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     browser.press(1, ALL)
-    fields = browser.fields("/page/1") | {"do": "undo"}
+    fields = browser.fields(page(1)) | {"do": "undo"}
     real, now = server.work.undo, server.work.now
 
     def undo(*args: Any) -> int:
@@ -582,7 +595,7 @@ def test_a_finished_undo_is_not_called_unsaved(
         raise OSError("x")
 
     monkeypatch.setattr(server.work, "undo", undo)
-    answer = browser.post("/page/1", fields)
+    answer = browser.post(page(1), fields)
     assert load_reviews() == {}
     assert "保存していません" not in answer.text
 
@@ -591,14 +604,14 @@ def test_a_page_with_a_mismatch_is_shown_once_more(browser: Browser) -> None:
     """直していなくても、食い違いがあれば、次へ進む前に同じページを見せる。"""
     expense = number(Form.EXPENSE)
     place = browser.press(expense, ALL).headers["Location"]
-    assert place.startswith(f"/page/{expense}?note=mismatch")
+    assert place.startswith(f"{page(expense)}?note=mismatch")
 
 
 def test_a_business_page_without_a_picture_still_says_only_the_total(
     browser: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(confirm, "render_amount_page", refuse(OcrError("x")))
-    text = browser.get(f"/page/{number(Form.BUSINESS)}").text
+    text = browser.get(page(number(Form.BUSINESS))).text
     assert "画像を出せません" in text
     assert "「合計」の1つだけ" in text
 
@@ -606,19 +619,22 @@ def test_a_business_page_without_a_picture_still_says_only_the_total(
 def test_a_corrected_page_is_shown_once_more(browser: Browser) -> None:
     """式の無い項目の打ち間違いは、検算では見つからない。直したときは、もう一度見てもらう。"""
     place = browser.press(1, ALL, {"v5": "50000000"}).headers["Location"]
-    assert place.startswith("/page/1?")
+    assert place.startswith(f"{page(1)}?")
     text = browser.get(place).text
     assert "直した所を、報告書ともう一度見比べて" in text
     assert "次の未確認のページへ" in text
-    assert browser.press(1, ALL).headers["Location"].startswith("/page/2?")
+    assert browser.press(1, ALL).headers["Location"].startswith(f"{page(2)}?")
 
 
 def test_the_last_page_with_a_mismatch_says_it_is_the_last(browser: Browser) -> None:
-    for n in (1, *range(3, 11), 2):
+    order = [n for n, s in enumerate(Work().now().sheets, start=1) if s.left]
+    order.remove(number(Form.EXPENSE))
+    for n in (*order, number(Form.EXPENSE)):
         place = browser.press(n, ALL).headers["Location"]
     text = browser.get(place).text
     assert "数字の食い違いがあります" in text
-    assert "これで全部見終わりました" in text
+    assert "残りはこれで0です" in text
+    assert "見終わりました" not in text
     assert "次の未確認のページへ" not in text
 
 
@@ -637,7 +653,7 @@ def test_check_does_not_print_what_is_in_the_tables(
 def test_undoing_one_number_keeps_what_was_typed_elsewhere(browser: Browser) -> None:
     summary = number(Form.SUMMARY)
     browser.press(summary, ALL)
-    path = f"/page/{summary}"
+    path = page(summary)
     names = [f.item for f in figures(Form.SUMMARY)]
     typed = {"v5": "50000000", "v3": "やまだ", "item": names[0]}
     answer = browser.post(path, browser.fields(path) | typed)
@@ -664,7 +680,7 @@ def test_the_size_stays_past_a_page_without_a_picture(
     browser: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(confirm, "render_table_page", refuse(OcrError("x")))
-    text = browser.get(f"/page/{number(Form.SUMMARY)}?zoom=3").text
+    text = browser.get(f"{page(number(Form.SUMMARY))}?zoom=3").text
     assert "画像を出せません" in text
     assert re.search(r'type="hidden" form="save" name="zoom" value="3"', text)
 
@@ -681,17 +697,17 @@ def test_an_empty_list_is_not_called_finished(browser: Browser) -> None:
 def test_why_borrowed_numbers_are_left_out(sample: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(sample)
     sheet = next(s for s in make_sheets(load_figures()) if s.org == "ためし党")
-    assert "総務省の交付先の一覧に無い" in confirm_html._not_included(sheet)
-    assert "報告書にそのページが無い" in confirm_html._not_included(sheet)
+    assert "公表額の表に名前が無い" in confirm_html._not_included(sheet)
+    assert "報告書にページが無い" in confirm_html._not_included(sheet)
     unsure = tuple(replace(f, method=Method.UNSURE_BUSINESS) for f in sheet.borrowed)
     assert "あるか分からない" in confirm_html._not_included(replace(sheet, borrowed=unsure))
 
 
 def test_two_windows_on_different_pages_both_stay(browser: Browser) -> None:
-    numbers = [s.number for s in make_sheets(load_figures())]
-    ready = {n: browser.fields(f"/page/{n}") | {"do": ALL} for n in numbers}
+    numbers = range(1, len(make_sheets(load_figures())) + 1)
+    ready = {n: browser.fields(page(n)) | {"do": ALL} for n in numbers}
     with ThreadPoolExecutor(4) as pool:
-        codes = pool.map(lambda n: browser.post(f"/page/{n}", ready[n]).code, numbers)
+        codes = pool.map(lambda n: browser.post(page(n), ready[n]).code, numbers)
         assert set(codes) == {303}
     assert all(s.left == 0 for s in make_sheets(load_figures()))
 
@@ -704,7 +720,7 @@ def test_a_fixed_number_is_added_up_again_and_reaches_the_graph(browser: Browser
     assert figures(Form.EXPENSE)[11].checked is Checked.MISMATCH
     assert browser.press(expense, CHANGED, {"v11": "5,000,000"}).code == 303
     fixed = figures(Form.EXPENSE)[11]
-    assert "前の読み 6,000,000" in browser.get(f"/page/{expense}").text
+    assert "前の読み 6,000,000" in browser.get(page(expense)).text
     assert (fixed.value, fixed.previous) == (5_000_000, (6_000_000,))
     assert (fixed.status, fixed.checked) == (Status.FIXED, Checked.MATCH)
     assert [f.status for f in figures(Form.EXPENSE)].count(Status.UNCONFIRMED) == 16
@@ -730,7 +746,7 @@ def test_a_number_that_does_not_add_up_is_still_saved(browser: Browser) -> None:
     found = figures(Form.SUMMARY)
     assert [found[i].value for i in (3, 7, 11)] == [1, State.STATED_UNKNOWN, State.BLANK]
     assert found[3].checked is Checked.MISMATCH
-    assert "数字の食い違い" in browser.get(f"/page/{summary}").text
+    assert "数字の食い違い" in browser.get(page(summary)).text
 
 
 def test_putting_the_reading_back_is_a_plain_confirmation(browser: Browser) -> None:
@@ -799,7 +815,7 @@ def test_entries_that_are_refused(text: str) -> None:
 
 def test_items_must_match_the_page(browser: Browser) -> None:
     before = contents()
-    fields = browser.fields("/page/1") | {"do": ALL}
+    fields = browser.fields(page(1)) | {"do": ALL}
     for bad in (
         {k: v for k, v in fields.items() if k != "v3"},
         fields | {"v99": "1"},
@@ -807,7 +823,7 @@ def test_items_must_match_the_page(browser: Browser) -> None:
         {k: v for k, v in fields.items() if k != "do"},
         fields | {"stamp": "x"},
     ):
-        assert browser.post("/page/1", bad).code in (400, 409)
+        assert browser.post(page(1), bad).code in (400, 409)
     assert browser.press(1, CHANGED).code == 200  # 変えた所が無い
     assert contents() == before
 
@@ -834,12 +850,12 @@ def test_words_written_by_hand_in_the_record_are_never_shown(browser: Browser) -
 def test_nothing_is_saved_when_a_group_has_no_numbers(
     browser: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fields = browser.fields("/page/1") | {"do": ALL}
+    fields = browser.fields(page(1)) | {"do": ALL}
     before = contents()
     monkeypatch.setattr(
         confirm, "make_figures", lambda *x: (*make_figures(*x)[:2], ["R7 みほん党"])
     )
-    assert browser.post("/page/1", fields).code == 500
+    assert browser.post(page(1), fields).code == 500
     assert contents() == before
 
 
@@ -852,10 +868,10 @@ def test_a_save_that_stops_halfway_can_be_finished(
 ) -> None:
     """計算で止まれば何も変わらない。書く途中で止まっても、作り直せばそろう。"""
     before = contents()
-    fields = browser.fields("/page/1") | {"v3": "1", "do": ALL}
+    fields = browser.fields(page(1)) | {"v3": "1", "do": ALL}
     real = getattr(confirm, stop)
     monkeypatch.setattr(confirm, stop, refuse(OSError("止まった")))
-    stopped = browser.post("/page/1", fields)
+    stopped = browser.post(page(1), fields)
     assert stopped.code == 500
     assert "止まった" not in stopped.text
     monkeypatch.setattr(confirm, stop, real)
@@ -874,8 +890,8 @@ def test_a_save_that_stops_halfway_can_be_finished(
     first = make_sheets(load_figures())[0]
     assert (first.figures[3].value, first.left) == (1, 0)
     # 途中で止まらずに保存した場合と、同じ中身になる
-    now = browser.fields("/page/1")
-    assert browser.post("/page/1", now | {"do": ALL}).code == 303
+    now = browser.fields(page(1))
+    assert browser.post(page(1), now | {"do": ALL}).code == 303
     assert contents() == halfway
 
 

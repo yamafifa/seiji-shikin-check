@@ -363,7 +363,7 @@ def run(
     monkeypatch.setattr(readings, "all_groups", lambda: groups)
     monkeypatch.setattr(readings, "doubtful_groups", lambda: set(doubtful))
     # 政党交付金は test_grants.py で試す
-    monkeypatch.setattr(grants, "income_pages", list)
+    monkeypatch.setattr(grants, "income_pages", lambda *_: [])
     monkeypatch.setattr(grants, "load_grants", lambda: {("R7", "ほか党"): None})
     monkeypatch.setattr(readings, "load_sources", lambda _: Sources([], {}, {}, set()))
     monkeypatch.setattr("sys.argv", ["readings", command])
@@ -477,6 +477,50 @@ def test_notes_cannot_be_hidden_in_the_tables(tmp_path: Path, extra: str) -> Non
     decided.write_text(f"pdf\tpage\titem\tvalue\tsha256\n{PDF}\t2\tメモ\t7\t\n", encoding="utf-8")
     with pytest.raises(FigureError, match="決めていない項目"):
         readings.load_decided(decided)
+
+
+TALK_HEAD = "pdf\tpage\tmark\tvalues\tstopped\tsha256"
+DECIDED_HEAD = "pdf\tpage\titem\tvalue\tsha256"
+
+
+@pytest.mark.parametrize(
+    ("name", "head", "row"),
+    [
+        ("talk1", TALK_HEAD, "山田\t山田\t有効\t1\t\t"),
+        ("talk1", TALK_HEAD, "山田\t2\t山田\t1\t\t"),
+        ("talk1", TALK_HEAD, "山田\t2\t有効\t山田\t\t"),
+        ("talk1", TALK_HEAD, "山田\t2\t有効\t007\t\t山田"),
+        ("talk1", TALK_HEAD, "山田\t2\t有効\t1\t山田\t"),
+        ("talk2", TALK_HEAD, "山田\t2\t有効\t1\t\t\n山田\t2\t有効\t1\t\t"),
+        ("talk2", TALK_HEAD, "\n山田\t2\t有効\t1\t\t"),
+        ("decided", DECIDED_HEAD, "山田\t山田\t支出総額\t1\t"),
+        ("decided", DECIDED_HEAD, "山田\t2\t山田\t1\t"),
+        ("decided", DECIDED_HEAD, "山田\t2\t支出総額\t山田\t"),
+        ("decided", DECIDED_HEAD, "山田\t2\t支出総額\t1\t山田\n山田\t2\t支出総額\t1\t山田"),
+        ("decided", DECIDED_HEAD, "山田\t2\t支出総額\t1"),
+    ],
+)
+def test_words_written_by_hand_in_the_tables_are_never_told(
+    tmp_path: Path, name: str, head: str, row: str
+) -> None:
+    save(tmp_path, LIVE, LIVE)
+    (tmp_path / f"{name}.tsv").write_text(f"{head}\n{row}\n", encoding="utf-8")
+    with pytest.raises(FigureError, match=r"[23] 行目") as error:
+        build(list(LIVE), tmp_path)
+    assert "山田" not in str(error.value)
+    assert "007" not in str(error.value)
+
+
+def test_an_unused_third_look_is_told_without_its_words(tmp_path: Path) -> None:
+    save(tmp_path, LIVE, LIVE)
+    known = f"{PDF}\t2\t支出総額\t1\t山田"  # 今あるページなら、ページの名前で知らせる
+    rows = f"{DECIDED_HEAD}\n{known}\n山田.pdf\t2\t支出総額\t1\t山田\n"
+    (tmp_path / "decided.tsv").write_text(rows, encoding="utf-8")
+    problems = [p for p in build(list(LIVE), tmp_path)[1] if "使われなかった" in p]
+    assert len(problems) == 2
+    assert f"{PDF} の 2 ページ（支出総額）" in problems[0]
+    assert "decided.tsv の 3 行目" in problems[1]
+    assert "山田" not in "".join(problems)
 
 
 def test_the_real_tables_have_only_the_decided_columns() -> None:

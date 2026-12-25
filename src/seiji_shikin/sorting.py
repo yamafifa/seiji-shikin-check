@@ -115,25 +115,42 @@ def load_forms(path: Path) -> dict[str, FormRecord]:
     return {k: FormRecord(v["sha256"], tuple(v["forms"])) for k, v in data.items()}
 
 
+_SEEN_COLUMNS = ("pdf", "page", "form", "sha256")
+
+
 def load_seen(path: Path) -> list[tuple[str, int, int, str]]:
+    """人が手で書く表。エラーには行の番号だけを出す。書いた文字は、名前かもしれない。
+
+    並びは、ファイルに書いてある順。1つ目が2行目。
+    """
     if not path.exists():
         return []
+    rows = []
     with path.open(encoding="utf-8", newline="") as file:
-        return [
-            (row["pdf"], int(row["page"]), int(row["form"]), row["sha256"])
-            for row in csv.DictReader(file, delimiter="\t")
-        ]
+        reader = csv.DictReader(file, delimiter="\t")
+        if tuple(reader.fieldnames or ()) != _SEEN_COLUMNS:
+            raise FetchError(f"{path} の列が違う")
+        for number, row in enumerate(reader, start=2):
+            if reader.line_num != number:
+                raise FetchError(f"{path} の {number} 行目が空か、1つの行に収まっていない")
+            if None in row or None in row.values():
+                raise FetchError(f"{path} の {number} 行目の欄の数が違う")
+            try:
+                rows.append((row["pdf"], int(row["page"]), int(row["form"]), row["sha256"]))
+            except ValueError:
+                raise FetchError(f"{path} の {number} 行目に、決めていない言葉がある") from None
+    return rows
 
 
 def with_seen(forms: dict[str, FormRecord], path: Path) -> dict[str, FormRecord]:
     """ソフトが読めず、人か会話が目で見て決めた番号を入れる。PDF が替わっていたら止まる。"""
     result = dict(forms)
-    for name, page, form, sha256 in load_seen(path):
+    for number, (name, page, form, sha256) in enumerate(load_seen(path), start=2):
         record = result.get(name)
         if record is None or record.sha256 != sha256 or not 1 <= page <= len(record.forms):
-            raise FetchError(f"{path} の行が、今の PDF と合わない: {name} の {page} ページ")
+            raise FetchError(f"{path} の {number} 行目が、今の PDF と合わない")
         if not 1 <= form <= LAST_FORM:
-            raise FetchError(f"{path} の様式の番号が違う: {name} の {page} ページの {form}")
+            raise FetchError(f"{path} の {number} 行目の、様式の番号が違う")
         seen = [*record.forms]
         seen[page - 1] = form
         result[name] = FormRecord(record.sha256, tuple(seen))
@@ -301,9 +318,9 @@ def load_all() -> dict[tuple[str, str], list[Page]]:
 def check_seen(sorted_pages: dict[tuple[str, str], list[Page]], path: Path) -> None:
     """目で見て決めた番号が、並びの確かめで捨てられていないか。"""
     found = {(p.pdf, p.page): p.form for pages in sorted_pages.values() for p in pages}
-    for name, page, form, _ in load_seen(path):
+    for number, (name, page, form, _) in enumerate(load_seen(path), start=2):
         if found.get((name, page), form) != form:
-            raise FetchError(f"目で見た番号が、前後の番号と合わない: {name} の {page} ページ")
+            raise FetchError(f"{path} の {number} 行目の番号が、前後の番号と合わない")
 
 
 @lru_cache(maxsize=1)

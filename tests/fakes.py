@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 
 import pypdfium2 as pdfium
 
+from seiji_shikin.confirm import Work
 from seiji_shikin.fetch import Client
 
 
@@ -85,6 +86,11 @@ def quick(site: FakeSite) -> Client:
 # ---- ふつうのブラウザの代わり
 
 
+def page(number: int) -> str:
+    """一覧の number 番目の、画面の番地。"""
+    return f"/page/{Work().now().sheets[number - 1].address}"
+
+
 @dataclass
 class Answer:
     code: int
@@ -140,6 +146,7 @@ class Browser:
         named = {"Origin": self.origin, "Content-Type": "application/x-www-form-urlencoded"}
         return self.ask("POST", path, urlencode(fields), named | (headers or {}))
 
-    def press(self, number: int, what: str, new: dict[str, str] | None = None) -> Answer:
-        path = f"/page/{number}"
+    def press(self, number: int | str, what: str, new: dict[str, str] | None = None) -> Answer:
+        """number は、一覧の中の順番か、画面の番地。"""
+        path = page(number) if isinstance(number, int) else number
         return self.post(path, self.fields(path) | (new or {}) | {"do": what})

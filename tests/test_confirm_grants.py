@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 import pypdfium2 as pdfium
 import pytest
 
-from fakes import Answer, Browser
+from fakes import Answer, Browser, page
 from seiji_shikin import confirm
 from seiji_shikin.collect import LOCAL
 from seiji_shikin.confirm import Sheet, Work, make_sheets
@@ -56,7 +56,7 @@ def send(
     browser: Browser, group: tuple[str, str], what: str, amount: str = "", *boxes: int
 ) -> Answer:
     """画面の値を送る。amount か boxes（その6の中の位置）があれば、書き換えてから。"""
-    path = f"/page/{sheet(group).number}"
+    path = f"/page/{sheet(group).address}"
     fields = browser.fields(path)
     if boxes:
         fields = {k: v for k, v in fields.items() if not re.fullmatch("p[0-9]+", k)}
@@ -76,9 +76,10 @@ def chosen(text: str) -> list[str]:
 def test_every_grant_is_listed_after_the_pages_with_pictures(browser: Browser) -> None:
     sheets = Work().now().sheets
     before = make_sheets(load_figures())
-    assert [(s.number, s.pdf, s.page) for s in sheets[: len(before)]] == [
-        (s.number, s.pdf, s.page) for s in before
+    assert [(s.address, s.pdf, s.page) for s in sheets[: len(before)]] == [
+        (s.address, s.pdf, s.page) for s in before
     ]
+    sheets = [s for s in sheets if s.absent is None]
     assert [(s.year, s.org) for s in sheets[len(before) :]] == [LATER, MIHON, KARI]
     text = browser.get("/").text
     assert text.count(">政党交付金</a>") == 3
@@ -86,7 +87,7 @@ def test_every_grant_is_listed_after_the_pages_with_pictures(browser: Browser) -
 
 
 def test_the_page_shows_the_amounts_and_where_to_look(browser: Browser) -> None:
-    text = browser.get(f"/page/{sheet(MIHON).number}").text
+    text = browser.get(f"/page/{sheet(MIHON).address}").text
     assert 'value="300,000,000"' in text
     assert "<strong>300,000,000円</strong>" in text
     counted, other = text.split("<h2>ほかに見る所</h2>")
@@ -95,15 +96,15 @@ def test_the_page_shows_the_amounts_and_where_to_look(browser: Browser) -> None:
     assert re.findall(r"invalid/2\.pdf#page=([0-9]+)", other) == ["3"]
     assert "表の形が分からず" in other
     assert "ほかに見る所」に、政党交付金の行が無いことも" in text
-    assert "ほかに見る所" not in browser.get(f"/page/{sheet(KARI).number}").text
+    assert "ほかに見る所" not in browser.get(f"/page/{sheet(KARI).address}").text
 
 
 def test_the_other_places_are_quiet_when_nothing_is_in_doubt(browser: Browser) -> None:
-    text = browser.get(f"/page/{sheet(KARI).number}").text
+    text = browser.get(f"/page/{sheet(KARI).address}").text
     assert "行が無いと読んだページ" in text
     assert "<details>" in text  # 合計が公表額と合うので、閉じておく
     send(browser, MIHON, ALL, "200000000", 1)
-    path, note = f"/page/{sheet(MIHON).number}", "行が無いことも見てください"
+    path, note = f"/page/{sheet(MIHON).address}", "行が無いことも見てください"
     assert note in browser.get(path).text
     save_reads(  # 形の分からなかったページが読め、行のあるページだけが残る
         replace(r, stopped="") if (r.pdf, r.page) == (grant(MIHON).pdf, 3) else r
@@ -116,7 +117,7 @@ def test_the_other_places_are_quiet_when_nothing_is_in_doubt(browser: Browser) -
 
 def test_every_page_that_can_be_chosen_has_a_link(browser: Browser) -> None:
     """ソフトが行を見落とすと、足りない合計を入れさせてしまう。読んだ行が無いページも出す。"""
-    path = f"/page/{sheet(MIHON).number}"
+    path = f"/page/{sheet(MIHON).address}"
     assert "行が無いと読んだページ" not in browser.get(path).text
     save_reads(
         replace(r, amounts=()) if (r.pdf, r.page) == (grant(MIHON).pdf, 5) else r
@@ -129,14 +130,14 @@ def test_every_page_that_can_be_chosen_has_a_link(browser: Browser) -> None:
 
 def test_rows_that_were_not_added_are_shown_as_another_place(browser: Browser) -> None:
     send(browser, MIHON, ALL, "200000000", 1)
-    text = browser.get(f"/page/{sheet(MIHON).number}").text.split("<h2>ほかに見る所</h2>")[1]
+    text = browser.get(f"/page/{sheet(MIHON).address}").text.split("<h2>ほかに見る所</h2>")[1]
     assert re.findall(r"#page=([0-9]+)", text.split("</ul>")[0]) == ["3", "5"]
     assert "合計に足していません" in text
 
 
 def test_the_link_to_the_published_table(browser: Browser, server: Server) -> None:
     """見本では、押せない文字にする。本物では、公表額の表が開く。"""
-    path = f"/page/{sheet(MIHON).number}"
+    path = f"/page/{sheet(MIHON).address}"
     text = browser.get(path).text
     assert "soumu.go.jp" not in text
     assert "見本なので開けません" in text
@@ -161,14 +162,14 @@ def test_no_picture_is_ever_made_of_these_pages(
         monkeypatch.setattr(confirm, name, note(name))
     for group in (MIHON, KARI, LATER):
         found = sheet(group)
-        assert browser.get(f"/page/{found.number}/image").code == 404
-        text = browser.get(f"/page/{found.number}").text
+        assert browser.get(f"/page/{found.address}/image").code == 404
+        text = browser.get(f"/page/{found.address}").text
         assert "<img" not in text
         assert "/image" not in text
         assert server.work.pictures.get(found).png == b""
     assert send(browser, MIHON, ALL).code == 303
     assert made == []
-    browser.get("/page/1/image")  # ほかのページでは、この見張りが働く
+    browser.get(f"{page(1)}/image")  # ほかのページでは、この見張りが働く
     assert made
 
 
@@ -195,7 +196,7 @@ def test_confirming_adds_only_the_person_rows(browser: Browser) -> None:
 
 
 def test_undoing_an_entered_total_says_that_the_amount_goes_away(browser: Browser) -> None:
-    path = f"/page/{sheet(KARI).number}"
+    path = f"/page/{sheet(KARI).address}"
     assert "金額が消えて「要確認」に戻ります" in browser.get(path).text
     assert send(browser, KARI, UNDO).code == 303
     now = grant(KARI)
@@ -233,7 +234,7 @@ def test_nothing_is_saved_over_a_change_made_meanwhile(
     browser: Browser, what: str, change: str
 ) -> None:
     send(browser, MIHON, ALL)
-    path = f"/page/{sheet(MIHON).number}"
+    path = f"/page/{sheet(MIHON).address}"
     old = browser.fields(path) | {"v0": "5", "do": what}
     reads, f = load_reads(), grant(MIHON)
 
@@ -268,7 +269,7 @@ def test_nothing_is_saved_over_a_change_made_meanwhile(
 
 def test_pages_changed_in_another_window_are_not_put_back(browser: Browser) -> None:
     """金額も状態も同じで、続きのページだけが変わったとき。"""
-    path = f"/page/{sheet(KARI).number}"
+    path = f"/page/{sheet(KARI).address}"
     old = browser.fields(path)
     assert send(browser, KARI, CHANGED, "", 0, 1).code == 303
     before = contents()
@@ -282,7 +283,7 @@ def test_another_window_s_work_is_not_lost_while_waiting(
 ) -> None:
     """順番を待っている間に、別の窓が、別の団体か同じ団体を書いた場合。"""
     real = one_writer
-    path = f"/page/{sheet(MIHON).number}"
+    path = f"/page/{sheet(MIHON).address}"
 
     def after(group: tuple[str, str]) -> Callable[[Path], Any]:
         def wait(local: Path) -> Any:
@@ -311,7 +312,7 @@ def test_saving_uses_the_same_turn_as_the_commands(
     monkeypatch.setattr(confirm, "one_writer", lambda local: one_writer(local, wait=0.1))
     before = contents()
     for what, group in ((ALL, MIHON), (UNDO, KARI)):
-        path = f"/page/{sheet(group).number}"
+        path = f"/page/{sheet(group).address}"
         fields = browser.fields(path) | {"do": what, "v0": "123", "p0": "on"}
         with one_writer(LOCAL):
             answer = browser.post(path, fields)
@@ -397,7 +398,7 @@ def test_the_smallest_and_largest_amounts(browser: Browser) -> None:
 
 def test_the_same_box_twice_or_too_many_boxes_are_refused(browser: Browser) -> None:
     before = contents()
-    path = f"/page/{sheet(MIHON).number}"
+    path = f"/page/{sheet(MIHON).address}"
     body = urlencode(browser.fields(path) | {"do": ALL, "v0": "5"})
     headers = {"Origin": browser.origin, "Content-Type": "application/x-www-form-urlencoded"}
     for more in ("&p1=on", "".join(f"&x{i}=on" for i in range(100))):
@@ -407,7 +408,7 @@ def test_the_same_box_twice_or_too_many_boxes_are_refused(browser: Browser) -> N
 
 def test_pages_that_cannot_be_the_source_are_refused(browser: Browser) -> None:
     before = contents()
-    path = f"/page/{sheet(MIHON).number}"
+    path = f"/page/{sheet(MIHON).address}"
     fields = browser.fields(path) | {"do": ALL, "v0": "5"}
     answer = browser.post(path, {k: v for k, v in fields.items() if k not in ("p1", "p2")})
     assert answer.code == 422
@@ -450,9 +451,9 @@ def test_other_pages_with_the_same_amount_are_told_to_be_put_back(browser: Brows
 def test_the_rule_about_pages_is_shown_only_where_it_holds(browser: Browser) -> None:
     rule = "ページの選び方を変えても"
     assert f"ソフトなどが読んだ金額（300,000,000円）と同じなら、{rule}" in (
-        browser.get(f"/page/{sheet(MIHON).number}").text
+        browser.get(f"/page/{sheet(MIHON).address}").text
     )
-    assert rule not in browser.get(f"/page/{sheet(KARI).number}").text
+    assert rule not in browser.get(f"/page/{sheet(KARI).address}").text
 
 
 def test_only_the_pages_of_an_entered_total_can_be_changed(browser: Browser) -> None:
@@ -471,7 +472,7 @@ def test_what_was_typed_stays_after_undoing(browser: Browser) -> None:
 
 
 def put_unlisted() -> tuple[str, str]:
-    """一覧に無い団体に、命令で0円を入れた形にする。取り消すと画面から消え、後ろの番号がずれる。"""
+    """一覧に無い団体に、命令で0円を入れた形にする。取り消すと、この画面は一覧から消える。"""
     pdf = "R6/ためし党/収支報告書_01-01.pdf"
     sha256 = next(r.sha256 for r in load_reads() if r.pdf == pdf)
     save_reads([*load_reads(), PageRead(pdf, 3, Reader.PERSON, (0,), "", sha256)])
@@ -479,11 +480,11 @@ def put_unlisted() -> tuple[str, str]:
 
 
 def test_a_zero_that_leaves_the_list_goes_back_to_the_list(browser: Browser) -> None:
-    """一覧に無い団体に、人が命令で0円を入れていた場合。取り消すと、この画面には出なくなる。"""
+    """一覧に無い団体に、人が命令で0円を入れていた場合。取り消すと、ページが無い数字の画面に移る。"""
     group = put_unlisted()
-    text = browser.get(f"/page/{sheet(group).number}").text
+    text = browser.get(f"/page/{sheet(group).address}").text
     assert "交付先の一覧に、この団体はありません" in text
-    assert "この画面には出なくなります" in text
+    assert "ページが無い数字として一覧の最後に出ます" in text
     assert "ページの選び方を変えても" not in text  # 0円は、読んだ金額ではない
     answer = send(browser, group, UNDO)
     assert (answer.code, answer.headers["Location"]) == (303, "/")
@@ -491,12 +492,13 @@ def test_a_zero_that_leaves_the_list_goes_back_to_the_list(browser: Browser) -> 
 
 
 @pytest.mark.parametrize("what", [ALL, CHANGED, UNDO])
-def test_a_number_that_now_means_another_group_is_refused(browser: Browser, what: str) -> None:
-    """団体が一覧から消えると、後ろの番号がずれる。古い窓に、別の団体の画面を返さない。"""
-    path = f"/page/{sheet(put_unlisted()).number}"
+def test_an_old_window_of_a_group_that_left_the_list_is_refused(
+    browser: Browser, what: str
+) -> None:
+    """一覧から消えた団体の古い窓に、別の団体の画面を返さない。"""
+    path = f"/page/{sheet(put_unlisted()).address}"
     old = browser.fields(path)
     assert browser.post(path, old | {"do": UNDO}).code == 303
-    assert sheet(KARI).number == int(path.rsplit("/", 1)[1])
     before = contents()
     answer = browser.post(path, old | {"do": what})
     assert answer.code == 409
@@ -507,7 +509,7 @@ def test_a_number_that_now_means_another_group_is_refused(browser: Browser, what
 
 def test_no_other_site_can_save_a_grant(browser: Browser) -> None:
     before = contents()
-    path = f"/page/{sheet(MIHON).number}"
+    path = f"/page/{sheet(MIHON).address}"
     fields = browser.fields(path) | {"do": ALL}
     assert browser.post(path, fields, {"Origin": "http://evil.example"}).code == 403
     assert browser.post(path, fields | {"token": "x"}).code == 403
@@ -521,34 +523,38 @@ def test_every_real_group_that_got_a_grant_is_listed_after_the_same_112_pages() 
     sheets = Work().now().sheets
     before = make_sheets(load_figures())
     assert len(before) == 112
-    assert [(s.number, s.pdf, s.page, s.form) for s in sheets[:112]] == [
-        (s.number, s.pdf, s.page, s.form) for s in before
+    assert [(s.address, s.pdf, s.page, s.form) for s in sheets[:112]] == [
+        (s.address, s.pdf, s.page, s.form) for s in before
     ]
     grants = [s for s in sheets if s.grant]
-    assert sheets[112:] == grants
+    assert sheets[112 : 112 + len(grants)] == grants
+    assert all(s.absent for s in sheets[112 + len(grants) :])
     assert len([s for s in grants if s.grant and s.grant.published]) == 28
     assert all(s.form is Form.INCOME for s in grants)
 
 
-def test_the_last_number_of_an_old_window_is_told_the_same(browser: Browser) -> None:
-    """団体が減って、番号が一覧の数を超えたとき。無くなった団体のように言わない。"""
+def test_an_address_stays_when_another_group_leaves_the_list(browser: Browser) -> None:
+    """ほかの団体が一覧から消えても、同じ番地は同じ団体のまま。知らせも、別の団体の画面に出ない。"""
     group = put_unlisted()
-    path = f"/page/{sheet(KARI).number}"
-    old = browser.fields(path) | {"do": ALL, "v0": "123"}
+    before = {(s.year, s.org, s.form): s.address for s in Work().now().sheets if not s.absent}
+    path = f"/page/{sheet(KARI).address}"
+    old = browser.fields(path) | {"do": CHANGED, "v0": "123"}
+    gone = f"/page/{sheet(group).address}"
     send(browser, group, UNDO)
-    before = contents()
-    answer = browser.post(path, old)
-    assert answer.code == 409
-    assert "一覧から開き直して" in answer.text
-    assert contents() == before
-    assert browser.get(path).code == 404
+    after = {(s.year, s.org, s.form): s.address for s in Work().now().sheets if not s.absent}
+    assert after == {key: value for key, value in before.items() if key != (*group, Form.INCOME)}
+    assert browser.get(f"{gone}?note=saved").code == 404  # 後ろの団体の画面にならない
+    place = browser.post(path, old).headers["Location"]
+    assert place.startswith(path)
+    assert grant(KARI).value == 123
+    assert "かり党" in browser.get(place).text
 
 
 def test_a_number_that_moves_while_waiting_or_right_after_saving(
     browser: Browser, server: Server, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     group = put_unlisted()
-    path = f"/page/{sheet(group).number}"
+    path = f"/page/{sheet(group).address}"
     fields = browser.fields(path) | {"do": ALL}
 
     def wait(local: Path) -> Any:

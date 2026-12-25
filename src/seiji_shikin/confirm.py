@@ -2,7 +2,7 @@
 
 画面（HTML）は confirm_html.py、手元のサーバーは confirm_server.py。
 保存するのは人が見比べた記録だけで、数字と画面のデータは、いつも作り直す。
-記録は data/readings/reviews.tsv。政党交付金だけは data/readings/grants.tsv の person の行。
+記録は data/readings/reviews.tsv。読んだ政党交付金だけは data/readings/grants.tsv の person の行。
 """
 
 import hashlib
@@ -12,7 +12,8 @@ import re
 import threading
 from collections.abc import Callable, Collection, Iterable, Mapping
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from itertools import pairwise
 
 import cv2
 from PIL import Image, ImageOps
@@ -23,6 +24,7 @@ from seiji_shikin.collect import (
     LOCAL,
     MANIFEST_FILE,
     SOURCES_FILE,
+    Sources,
     load_sources,
 )
 from seiji_shikin.fetch import one_writer, write_whole
@@ -37,6 +39,7 @@ from seiji_shikin.figures import (
     save_figures,
 )
 from seiji_shikin.grants import (
+    Grant,
     GrantView,
     IncomePage,
     PageRead,
@@ -53,14 +56,25 @@ from seiji_shikin.ocr import OcrError
 from seiji_shikin.pages import LayoutError, render_table_page
 from seiji_shikin.reading import Form
 from seiji_shikin.readings import make_figures
-from seiji_shikin.reviews import Basis, Key, Review, is_stated, load_reviews, save_reviews
+from seiji_shikin.reviews import (
+    Basis,
+    Key,
+    Review,
+    is_stated,
+    load_reviews,
+    page_mark,
+    save_reviews,
+)
 from seiji_shikin.screen import SCREEN_FILE, make_from_files, screen_bytes
 from seiji_shikin.sorting import (
     DONORS_FILE,
     FORMS_FILE,
+    OTHER_INCOME,
     PDFS,
     SEEN_FILE,
     NotConfirmedError,
+    Page,
+    load_all,
     require_readable,
 )
 
@@ -98,13 +112,42 @@ class EntryError(Exception):
 
 
 @dataclass(frozen=True)
+class Look:
+    """報告書に無いことを確かめるために見る1ページ。form が None なら、様式の番号が分からない。"""
+
+    pdf: str
+    page: int
+    form: int | None
+    unclear: bool = False  # 政党交付金の行があるか、ソフトでは言えない
+
+
+@dataclass(frozen=True)
+class Absence:
+    """報告書にページが無い（か、交付先の一覧に無い）数字を、人が確かめるときに見る所。"""
+
+    looks: tuple[Look, ...] = ()
+    table: str = ""  # その年の公表額の表の URL。ここから下は、政党交付金だけ
+    name: str = ""  # その表に無いことを見る名前
+    fund: str = ""  # 政治資金団体なら、その党の名前
+    has_pages: bool = False  # looks が「その他の収入」のページか。無ければ、番号が飛ぶ所の前後
+    unsure: tuple[str, ...] = ()  # looks のうち、行があるかソフトでは言えないページの目印
+    recorded: bool = False  # この画面で前に確かめた記録がある。今は使っていないものも含む
+
+
+def address(year: str, org: str, form: Form, *, absent: bool = False) -> str:
+    """画面の番地に使う目印。一覧の中の順番と違い、ほかの数字が増えても減っても変わらない。"""
+    name = hashlib.sha256(org.encode()).hexdigest()[:12]
+    return f"{year}-{form}{'-none' if absent else ''}-{name}"
+
+
+@dataclass(frozen=True)
 class Sheet:
-    """見比べる1ページと、そこから読んだ数字。number は一覧の中の番号。
+    """見比べる1ページと、そこから読んだ数字。
 
     政党交付金だけは、1つの団体・年の合計1つで、いくつかのページにまたがる。grant に見る所を持つ。
+    absent があれば、ページが無い数字。1つの理由の数字だけを持ち、出典は総括表のページを借りている。
     """
 
-    number: int
     year: str
     org: str
     form: Form
@@ -114,11 +157,30 @@ class Sheet:
     figures: tuple[Figure, ...]
     borrowed: tuple[Figure, ...]  # このページを出典に借りているだけの数字。確認には入らない
     grant: GrantView | None = None
+    absent: Absence | None = None
 
     @property
-    def place(self) -> str:
-        """どの年・団体・様式か。番号は、一覧から消える団体があるとずれる。"""
-        return f"{self.year} {self.org} {self.form}"
+    def address(self) -> str:
+        return address(self.year, self.org, self.form, absent=self.absent is not None)
+
+    @property
+    def pictured(self) -> Form | None:
+        """画像にするページの様式。None なら、人の名前が載りうるなどの理由で、画像にしない。"""
+        if self.absent:  # 支出の表が無い数字は、総括表の「支出総額」を見る
+            return Form.SUMMARY if self.form is Form.EXPENSE else None
+        return self.form if self.form in FORMS else None
+
+    @property
+    def undecided(self) -> bool:
+        """ページが無い数字のうち、0円と言えないもの。"""
+        return self.absent is not None and any(f.value != 0 for f in self.figures)
+
+    @property
+    def confirmable(self) -> bool:
+        """ページが無い数字を、0円と確かめられるか。見る所が決まらなければ、確かめられない。"""
+        if self.absent is None or self.undecided:
+            return False
+        return self.form is Form.EXPENSE or bool(self.absent.looks)
 
     @property
     def left(self) -> int:
@@ -133,7 +195,7 @@ class Sheet:
 
     @property
     def doubtful(self) -> bool:
-        return self.checked in (Checked.MISMATCH, Checked.UNKNOWN)
+        return self.checked in (Checked.MISMATCH, Checked.UNKNOWN) or self.undecided
 
     @property
     def stamp(self) -> str:
@@ -143,6 +205,8 @@ class Sheet:
             parts += [f.item, f.value, f.status, f.method, *f.more, *f.previous]
         if self.grant:
             parts.append(self.grant)  # 公表額・その6のページと指紋・読みのどれが変わっても違う
+        if self.absent:
+            parts.append(self.absent)  # 見る所が変われば、前に見たことにならない
         return hashlib.sha256("\t".join(map(str, parts)).encode()).hexdigest()
 
     @property
@@ -181,28 +245,101 @@ def _positions(grant: GrantView, f: Figure) -> frozenset[int]:
     return frozenset(i for i, p in enumerate(grant.pages) if (p.pdf, p.page) in pages)
 
 
+Group = tuple[str, str]
+
+
+def _next_pages(pages: list[Page], summary: int) -> list[Page]:
+    """総括表のすぐ後ろから、その4より後ろの様式のページまで。事業収入（その3）が入るはずの所。"""
+    found = []
+    for page in pages[summary + 1 :]:
+        found.append(page)
+        if page.form is not None and page.form > int(Form.BUSINESS):
+            break
+    return found
+
+
+def _around_other_income(pages: list[Page]) -> list[Page]:
+    """「その他の収入」（その6）が1つも無いとき、入るはずの所の前後。番号が6を飛びこえる所。"""
+    known = [(i, p.form) for i, p in enumerate(pages) if p.form is not None]
+    chosen: set[int] = set()
+    for (i, before), (j, after) in pairwise(known):
+        if before < OTHER_INCOME < after:
+            chosen |= set(range(i, j + 1))
+    return [pages[i] for i in sorted(chosen)]
+
+
+def find_absences(
+    figures: Iterable[Figure],
+    pages: Mapping[Group, list[Page]],
+    sources: Sources,
+    grants: Mapping[Group, Grant],
+    views: Mapping[Group, GrantView],
+) -> dict[tuple[str, str, Form], Absence]:
+    """ページが無い数字の、理由（年・団体・様式）ごとの見る所。"""
+    tables = {grant.year: grant.url for grant in grants.values()}
+    found: dict[tuple[str, str, Form], Absence] = {}
+    for f in figures:
+        key = f.year, f.org, f.form
+        if not f.borrowed or key in found:
+            continue
+        mine = pages[f.year, f.org]
+        unknown = [p for p in mine if p.form is None]
+        if f.form is Form.BUSINESS:
+            summary = next(i for i, p in enumerate(mine) if (p.pdf, p.page) == (f.pdf, f.page))
+            looks = _next_pages(mine, summary)
+            looks += [p for p in mine if p.form in (None, int(Form.BUSINESS)) and p not in looks]
+            found[key] = Absence(_looks(looks))
+        elif f.form is Form.INCOME:
+            own = [p for p in mine if p.form == OTHER_INCOME]
+            looks = own or _around_other_income(mine)
+            looks += [p for p in unknown if p not in looks]
+            fund = sources.funds.get(f.org, "")
+            name = f.org if fund else sources.parties.get(f.org, f.org)
+            view = views[f.year, f.org]
+            unclear = *view.unclear, *view.unnumbered
+            unsure = tuple(page_mark(p.pdf, p.page, p.sha256) for p in unclear)
+            seen = _looks(looks, {(p.pdf, p.page) for p in unclear})
+            found[key] = Absence(seen, tables[f.year], name, fund, bool(own), unsure)
+        else:
+            found[key] = Absence()
+    return found
+
+
+def _looks(pages: Iterable[Page], unclear: Collection[tuple[str, int]] = ()) -> tuple[Look, ...]:
+    return tuple(Look(p.pdf, p.page, p.form, (p.pdf, p.page) in unclear) for p in pages)
+
+
 def make_sheets(
-    figures: Iterable[Figure], views: Mapping[tuple[str, str], GrantView] | None = None
+    figures: Iterable[Figure],
+    views: Mapping[Group, GrantView] | None = None,
+    absences: Mapping[tuple[str, str, Form], Absence] | None = None,
 ) -> list[Sheet]:
-    """画像で見比べるページの一覧。views があれば、その後ろに政党交付金を足す。"""
+    """画像で見比べるページの一覧。views があれば政党交付金、absences があれば無い数字も。"""
     grants = []
+    none: dict[tuple[str, str, Form], list[Figure]] = {}
     pages: dict[tuple[str, str, Form, str, int, str], list[Figure]] = {}
     borrowed: dict[tuple[str, int], list[Figure]] = {}
     for f in figures:
         if f.borrowed:
             borrowed.setdefault((f.pdf, f.page), []).append(f)
+            none.setdefault((f.year, f.org, f.form), []).append(f)
         elif f.form in FORMS:
             pages.setdefault((f.year, f.org, f.form, f.pdf, f.page, f.sha256), []).append(f)
         elif views is not None:
             grants.append(f)
     sheets = [
-        Sheet(number, *key, tuple(found), tuple(borrowed.get((key[3], key[4]), ())))
-        for number, (key, found) in enumerate(pages.items(), start=1)
+        Sheet(*key, tuple(found), tuple(borrowed.get((key[3], key[4]), ())))
+        for key, found in pages.items()
     ]
     for f in grants:
         place = f.year, f.org, f.form, f.pdf, f.page, f.sha256
         view = (views or {})[f.year, f.org]
-        sheets.append(Sheet(len(sheets) + 1, *place, (f,), (), view))
+        sheets.append(Sheet(*place, (f,), (), view))
+    if absences is not None:
+        for reason, found in none.items():
+            f = found[0]
+            at = f.pdf, f.page, f.sha256
+            sheets.append(Sheet(*reason, *at, tuple(found), (), None, absences[reason]))
     return sheets
 
 
@@ -221,7 +358,7 @@ def picture(sheet: Sheet) -> tuple[Image.Image, str]:
     事業収入は、事業の名前や備考に人の名前が載りうるので、いつも金額の欄だけ。
     """
     path = PDFS / sheet.pdf
-    if sheet.form is not Form.BUSINESS:
+    if sheet.pictured is not Form.BUSINESS:
         try:
             return render_table_page(path, sheet.page, _DPI), WHOLE_PAGE
         except LayoutError:
@@ -267,13 +404,13 @@ class Pictures:
         self._kept: dict[tuple[str, int, str], Shown] = {}
 
     def get(self, sheet: Sheet) -> Shown:
-        if sheet.form not in FORMS:  # その6の摘要には、人の名前が載りうる
-            return Shown(b"", "政党交付金のページは、画像にしない")
+        if sheet.pictured is None:  # その6の摘要や、寄附の内訳には、人の名前が載りうる
+            return Shown(b"", "このページは、画像にしない")
         key = sheet.pdf, sheet.page, sheet.sha256
         with self._lock:
             try:
                 # 覚えている画像でも、開いてよいページか、PDF が替わっていないかを毎回確かめる
-                require_readable(PDFS / sheet.pdf, sheet.page, int(sheet.form))
+                require_readable(PDFS / sheet.pdf, sheet.page, int(sheet.pictured))
                 if key not in self._kept:
                     file = io.BytesIO()
                     image, how = picture(sheet)
@@ -312,13 +449,24 @@ class Now:
     sheets: list[Sheet]
     problems: list[str]
 
-    def sheet(self, number: int) -> Sheet | None:
-        return self.sheets[number - 1] if 1 <= number <= len(self.sheets) else None
+    def sheet(self, address: str) -> Sheet | None:
+        return next((s for s in self.sheets if s.address == address), None)
 
-    def next_left(self, after: int = 0) -> Sheet | None:
-        """after 番より後ろの、まだ見ていない数字のあるページ。無ければ始めに戻って探す。"""
-        order = [*self.sheets[after:], *self.sheets[: max(after - 1, 0)]]
+    def next_left(self, after: str = "") -> Sheet | None:
+        """after より後ろの、まだ見ていない数字のあるページ。無ければ始めに戻って探す。"""
+        at = next((i for i, s in enumerate(self.sheets) if s.address == after), None)
+        order = self.sheets if at is None else [*self.sheets[at + 1 :], *self.sheets[:at]]
         return next((s for s in order if s.left), None)
+
+    @property
+    def doubts(self) -> int:
+        """「要確認」の数。知らせと、数字の食い違いや決まらない数字のあるページ。"""
+        return len(self.problems) + sum(s.doubtful for s in self.sheets)
+
+    @property
+    def finished(self) -> bool:
+        """全部見終わったか。「残り」と「要確認」の両方が0のときだけ。"""
+        return bool(self.sheets) and self.next_left() is None and not self.doubts
 
 
 class Work:
@@ -342,12 +490,16 @@ class Work:
         figures, problems, missing = make_figures(reviews.values(), reads)
         problems += [f"数字が1つも無い: {where}" for where in missing]
         sources = load_sources(SOURCES_FILE)
-        views = grant_views(figures, income_pages(), reads, load_grants(), sources)
-        return Now(make_sheets(figures, views), problems)
+        grants = load_grants()
+        views = grant_views(figures, income_pages(), reads, grants, sources, income_pages(None))
+        absences = find_absences(figures, load_all(), sources, grants, views)
+        recorded = {key[:3] for key, r in reviews.items() if r.basis is Basis.BORROWED}
+        absences = {k: replace(a, recorded=k in recorded) for k, a in absences.items()}
+        return Now(make_sheets(figures, views, absences), problems)
 
     def confirm(
         self,
-        number: int,
+        address: str,
         stamp: str,
         entries: Mapping[str, str],
         *,
@@ -359,14 +511,26 @@ class Work:
         everything が無ければ、画面の値から変えた所だけ。あれば、変えていない所も「見た」とする。
         「読めない」のままの数字は、どちらでも記録しない。
         added は、政党交付金の合計に足したページ（grant.pages の中の位置）。
+        ページが無い数字は、値を変えられず、0円と確かめたことだけを記録する。
         """
         with one_writer(LOCAL):
-            sheet, reviews, reads = self._open(number, stamp)
+            sheet, reviews, reads = self._open(address, stamp)
+            if sheet.absent:
+                if not (everything and sheet.confirmable):
+                    raise StaleError("この数字は確認済みにできないので、保存していません")
+                at = sheet.pdf, sheet.page, sheet.sha256
+                unsure = " ".join(sheet.absent.unsure)
+                seen = {
+                    f.key: Review(*f.key, f.value, f.value, Basis.BORROWED, *at, unsure)
+                    for f in sheet.figures
+                }
+                self._save_reviews({**reviews, **seen}, reads)
+                return len(seen)
             if sheet.grant:
                 new = _person(sheet, sheet.grant, entries, added, reads, everything=everything)
                 if new is None:
                     return 0
-                self._save(reviews, new, lambda: save_reads(new))
+                self._save_reads(sheet, reviews, new)
                 return 1
             values = _parse(sheet, entries)
             # 記録に残す「読み」は、人の値を当てる前のもの
@@ -383,34 +547,58 @@ class Work:
                 self._save_reviews({**reviews, **found}, reads)
         return len(found)
 
-    def undo(self, number: int, stamp: str, item: str | None = None) -> int:
+    def undo(self, address: str, stamp: str, item: str | None = None) -> int:
         """ページ全部か1つの項目の記録を消し、元の読みと「未確認」に戻す。"""
         with one_writer(LOCAL):
-            sheet, reviews, reads = self._open(number, stamp)
+            sheet, reviews, reads = self._open(address, stamp)
             keys = {f.key for f in sheet.figures if f.status in SEEN and item in (None, f.item)}
+            if sheet.absent:  # 使わずに残っている記録も消す。残すと、読みが戻ったとき生き返る
+                # 読んだページで人が直した値は、番号が戻ればまた使うので、ここでは消さない
+                borrowed = {key for key, r in reviews.items() if r.basis is Basis.BORROWED}
+                keys = {f.key for f in sheet.figures} & borrowed
             if keys and sheet.grant:
                 rest = without_person(reads, sheet.year, sheet.org)
-                self._save(reviews, rest, lambda: save_reads(rest))
+                self._save_reads(sheet, reviews, rest, undo=True)
             elif keys:
                 self._save_reviews({k: r for k, r in reviews.items() if k not in keys}, reads)
         return len(keys)
 
-    def _open(self, number: int, stamp: str) -> tuple[Sheet, dict[Key, Review], list[PageRead]]:
+    def _open(self, address: str, stamp: str) -> tuple[Sheet, dict[Key, Review], list[PageRead]]:
         self._check()
         reviews, reads = load_reviews(), load_reads()
-        sheet = self._make(reviews, reads).sheet(number)
+        sheet = self._make(reviews, reads).sheet(address)
         if sheet is None or sheet.stamp != stamp:
             raise StaleError(STALE)
         return sheet, reviews, reads
+
+    def _save_reads(
+        self,
+        sheet: Sheet,
+        reviews: Mapping[Key, Review],
+        reads: list[PageRead],
+        *,
+        undo: bool = False,
+    ) -> None:
+        """政党交付金の、人の値を書く。前に「一覧に無い0円」と確かめた記録があれば、もう使わないので消す。
+
+        2つのファイルの途中で止まっても、人が入れた合計が消えず、取り消した0円が生き返らない順に書く。
+        """
+        key = sheet.figures[0].key
+        rest = {k: r for k, r in reviews.items() if k != key}
+
+        records: list[Callable[[], None]] = [lambda: save_reads(reads)]
+        if len(rest) != len(reviews):
+            records.insert(0 if undo else 1, lambda: save_reviews(rest.values()))
+        self._save(rest, reads, *records)
 
     def _save_reviews(self, reviews: Mapping[Key, Review], reads: list[PageRead]) -> None:
         self._save(reviews, reads, lambda: save_reviews(reviews.values()))
 
     @staticmethod
     def _save(
-        reviews: Mapping[Key, Review], reads: list[PageRead], record: Callable[[], None]
+        reviews: Mapping[Key, Review], reads: list[PageRead], *records: Callable[[], None]
     ) -> None:
-        """全部を作り終えてから、記録・数字・画面のデータの順に書く。record は、変えた記録を書く。
+        """全部を作り終えてから、記録・数字・画面のデータの順に書く。records は記録を1つずつ書く。
 
         途中で止まっても、記録が先にあるので、readings build と screen を動かせばそろう。
         """
@@ -418,7 +606,15 @@ class Work:
         if missing:
             raise FigureError(f"数字が1つも無い所があるので、保存していない: {missing[0]}")
         screen = screen_bytes(make_from_files(figures))
-        record()
+        records[0]()  # ここで止まれば、何も変わっていない
+        try:
+            for record in records[1:]:
+                record()
+        except OSError:
+            raise HalfSavedError(
+                "記録の一部だけを書きました。端末で readings build と screen を順に動かしてから、"
+                "この画面を開き直し、もう一度見てください"
+            ) from None
         try:
             save_figures(figures)
             write_whole(SCREEN_FILE, screen)
