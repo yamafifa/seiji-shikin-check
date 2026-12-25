@@ -341,6 +341,105 @@ details a {
   white-space: pre-line;
   pointer-events: none;
 }
+header a,
+.party {
+  color: inherit;
+}
+h1:focus {
+  outline: none;
+}
+h3,
+.org h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+.colors {
+  margin-top: 0.75rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.colors .legend {
+  margin: 0;
+  color: var(--ink);
+}
+.org {
+  margin-top: 1.5rem;
+}
+.totals a,
+.starts a {
+  white-space: nowrap;
+}
+.org a:not(.bar, .band, .part) {
+  color: inherit;
+}
+.why,
+.starts,
+.files {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.875rem;
+}
+.files {
+  list-style: none;
+  padding-left: 0;
+}
+.nothing {
+  width: fit-content;
+  margin: 1rem 0 0;
+  padding: 0.1rem 0.6rem;
+  border: 1px dashed var(--soft);
+  border-radius: 3px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 1rem 0 0;
+}
+.totals dt {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.totals dd {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.org .total {
+  width: fit-content;
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.5;
+}
+.total small {
+  font-size: 0.875rem;
+}
+.trend {
+  margin-top: 1rem;
+}
+.trend ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trend li {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.trend ~ .scroll td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.trend ~ .scroll table {
+  font-size: 0.875rem;
+}
+.trend .nothing {
+  margin: 0;
+}
 @media (max-width: 52rem) {
   main {
     padding: 1.5rem 1rem 4rem;
@@ -353,5 +452,8 @@ details a {
   }
   .carried {
     grid-column: 1;
+  }
+  .trend li {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -2,15 +2,17 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { Screen } from '../src/data';
+import { mount } from '../src/mount';
 import raw from '../src/screen.json';
-import { mount } from '../src/view';
-import { group, num, screenOf } from './make';
+import { outside } from '../src/view';
+import { group, num, reportsOf, screenOf } from './make';
 
 const real: Screen = raw;
 
 function open(screen: Screen) {
   const root = document.createElement('main');
-  mount(root, screen);
+  history.replaceState(null, '', location.pathname);
+  mount(root, screen, reportsOf(screen));
   const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
   const click = (index: number) => all('nav button')[index]?.click();
   const names = (section: number) =>
@@ -93,6 +95,17 @@ test('棒と帯にさわると、1円までの金額が出て、離れると消�
   expect(tip?.textContent).toBe('組織活動\n6円（60.0%）');
   over(page.all('h2')[0]);
   expect(tip?.hidden).toBe(true);
+});
+
+test('総務省へのリンクの行き先と開き方は、呼ぶ側から上書きできない', () => {
+  const link = outside('https://www.soumu.go.jp/a.pdf', {
+    href: 'x',
+    rel: 'opener',
+    target: '_top',
+  });
+  expect(link.getAttribute('href')).toBe('https://www.soumu.go.jp/a.pdf');
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  expect(link.getAttribute('target')).toBe('_blank');
 });
 
 test('団体が1つも無い年でも壊れない', () => {
@@ -292,7 +305,7 @@ test('本物のデータ：どの年でも、全部の団体が収入と支出�
       );
       expect(total).toBeCloseTo(100, 6);
     }
-    for (const link of page.all('a')) {
+    for (const link of page.all('a:not(.party)')) {
       expect(link.getAttribute('href')).toMatch(/^https:\/\/www\.soumu\.go\.jp\/.+\.pdf#page=\d+$/);
       expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     }
