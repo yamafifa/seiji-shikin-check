@@ -276,6 +276,7 @@ test('金額が1つも読めない団体は、足した額を0円と言わない
   expect(page.text('.totals .total')).toEqual(['9円', '読めない', '計算できない']);
   expect(page.section.textContent).toContain('名前が読めない寄附：2件 読めない');
   expect(page.section.textContent).not.toContain('0円');
+  expect(page.section.textContent).not.toContain('総括表の額との差');
 });
 
 test('その他の寄附の行が無いとき、全部読めていれば「まだ読めていない」と言わない', () => {
