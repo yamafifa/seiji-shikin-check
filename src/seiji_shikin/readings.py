@@ -9,6 +9,7 @@ python -m seiji_shikin.readings build               data/figures.tsv を作る
 
 会話の2回の読みが同じならその値、違えば data/readings/decided.tsv（拡大した画像の3回目の読み）の値、
 それも無ければ「読めない」。ソフトの読みで値を決めることはない。
+人が報告書と見比べた記録（data/readings/reviews.tsv）があれば、その値を使って検算する。
 """
 
 import argparse
@@ -24,11 +25,12 @@ from pathlib import Path
 from seiji_shikin import grants
 from seiji_shikin.check import EXPENSE_FORMULAS, SUMMARY_FORMULAS, Result, compare
 from seiji_shikin.collect import LOCAL, MANIFEST_FILE, SOURCES_FILE, load_sources
-from seiji_shikin.fetch import FetchError, Store, write_whole
+from seiji_shikin.fetch import FetchError, Store, one_writer, write_whole
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
     FIGURES_FILE,
     ITEMS,
+    SEEN,
     Checked,
     Figure,
     FigureError,
@@ -45,6 +47,7 @@ from seiji_shikin.measure import METHODS, check_page
 from seiji_shikin.ocr import OcrError, stop_cleanly
 from seiji_shikin.pages import LayoutError, render_table_page
 from seiji_shikin.reading import Form, PageId, read_pages
+from seiji_shikin.reviews import REVIEWS_FILE, Basis, Desk, Review, load_reviews
 from seiji_shikin.sorting import PDFS, NotConfirmedError, load_all
 
 FOLDER = Path("data/readings")
@@ -332,8 +335,15 @@ def build(
     places: list[Place],
     folder: Path = FOLDER,
     doubtful: Collection[tuple[str, str]] = (),
+    reviews: Iterable[Review] | None = None,
 ) -> tuple[list[Figure], list[str]]:
-    """画面に出す数字と、数字にできなかったわけの一覧。"""
+    """画面に出す数字と、数字にできなかったわけの一覧。
+
+    reviews が無ければ、保存してある記録を使う。
+    """
+    if reviews is None:
+        reviews = load_reviews(folder / REVIEWS_FILE.name).values()
+    desk = Desk(reviews)
     talk1, talk2 = (load_readings(n, folder) for n in TALKS)
     decided = load_decided(folder / DECIDED_FILE.name)
     unused = set(decided)
@@ -363,7 +373,7 @@ def build(
                 if form is Form.SUMMARY and not pages:
                     problems.append(f"有効な総括表が無い: {year} {org}")
                 if form is Form.EXPENSE and not pages:
-                    zeros = _without_page(figures, year, org)
+                    zeros = _seen_without_page(desk, _without_page(figures, year, org))
                     if any(f.value is State.NO_PAGE for f in zeros):
                         problems.append(f"支出が0円でないのに、支出の総括表が無い: {year} {org}")
                     figures += zeros
@@ -373,7 +383,8 @@ def build(
                     )
                     if unsure:
                         problems.append(f"事業収入のページがあるか分からない: {year} {org}")
-                    figures += _without_business(figures, year, org, unsure)
+                    empty = _without_business(figures, year, org, unsure)
+                    figures += _seen_without_page(desk, empty)
                 continue
             place = pages[0]
             if form is Form.BUSINESS and (year, org) in doubtful:
@@ -389,6 +400,8 @@ def build(
             reads1, reads2 = (_items(form, talks[key].values) for talks in (talk1, talk2))
             values: dict[str, Value] = {}
             methods: dict[str, Method] = {}
+            before: dict[str, tuple[Value, ...]] = {}
+            statuses: dict[str, Status] = {}
             for i, item in enumerate(ITEMS[form]):
                 first, second = reads1[i], reads2[i]
                 values[item] = first if first == second else State.UNREADABLE
@@ -398,6 +411,20 @@ def build(
                     values[item] = decided[third]
                     methods[item] = Method.THIRD_LOOK
                     unused.discard(third)
+                read = values[item]
+                at = place.pdf, place.page, place.sha256
+                values[item], statuses[item] = desk.settle(
+                    (year, org, form, item), Basis.PAGE, at, read
+                )
+                if statuses[item] is Status.FIXED:
+                    methods[item] = Method.PERSON
+                before[item] = tuple(
+                    dict.fromkeys(
+                        x
+                        for x in (first, second, read)
+                        if x != values[item] and x is not State.UNREADABLE
+                    )
+                )
             if form is Form.BUSINESS:
                 total = values[BUSINESS_TOTAL]
                 rows1, rows2 = ((*t[key].values[:-1], total) for t in (talk1, talk2))
@@ -406,11 +433,7 @@ def build(
                 checks = {BUSINESS_TOTAL: check_rows(rows1, rows2)}
             else:
                 checks = checked_items(form, values)
-            for i, item in enumerate(ITEMS[form]):
-                reads = reads1[i], reads2[i]
-                before = dict.fromkeys(
-                    x for x in reads if x != values[item] and x is not State.UNREADABLE
-                )
+            for item in ITEMS[form]:
                 figures.append(
                     Figure(
                         year,
@@ -421,19 +444,28 @@ def build(
                         place.pdf,
                         place.page,
                         methods[item],
-                        Status.UNCONFIRMED,
+                        statuses[item],
                         checks[item],
                         place.sha256,
-                        tuple(before),
+                        before[item],
                     )
                 )
     problems += [f"使われなかった3回目の読み: {key}" for key in sorted(unused)]
+    problems += desk.problems()
     return figures, problems
 
 
 def _items(form: Form, values: tuple[Value, ...]) -> tuple[Value, ...]:
     """数字として持つ項目の分。事業収入は、最後の合計だけ。"""
     return values[-1:] if form is Form.BUSINESS else values
+
+
+def _seen_without_page(desk: Desk, figures: list[Figure]) -> list[Figure]:
+    """ページが無いので出典を借りた数字に、人が見た印を付ける。値は変わらない。"""
+    return [
+        replace(f, status=desk.settle(f.key, Basis.BORROWED, (f.pdf, f.page, f.sha256), f.value)[1])
+        for f in figures
+    ]
 
 
 def _without_business(figures: list[Figure], year: str, org: str, unsure: bool) -> list[Figure]:
@@ -479,33 +511,63 @@ def _without_page(figures: list[Figure], year: str, org: str) -> list[Figure]:
     ]
 
 
-def keep_status(figures: list[Figure], old: list[Figure]) -> tuple[list[Figure], list[str]]:
-    """人が確認した印を引き継ぐ。値・出典・PDF の中身が変われば「未確認」に戻し、知らせる。"""
-    before = {f.key: f for f in old if f.status is not Status.UNCONFIRMED}
-    kept, notes = [], []
-    for f in figures:
-        same = before.pop(f.key, None)
-        now = f.value, f.pdf, f.page, f.more, f.sha256
-        if same and (same.value, same.pdf, same.page, same.more, same.sha256) == now:
-            f = replace(f, status=same.status)
-        elif same and f.status is Status.CONFIRMED:
-            notes.append(f"人が入れた数字か出典が変わった: {f.year} {f.org} {f.item}")
-        elif same:
-            notes.append(f"確認したあとに変わったので、未確認に戻した: {f.year} {f.org} {f.item}")
-        kept.append(f)
-    notes += [f"確認した数字が無くなった: {f.year} {f.org} {f.item}" for f in before.values()]
-    return kept, notes
+def lost_marks(figures: list[Figure], old: list[Figure]) -> list[str]:
+    """前に人が見た数字のうち、値か出典が変わったもの、「未確認」に戻ったもの、無くなったもの。
+
+    印は前の data/figures.tsv から引き継がない。引き継ぐと、記録を消しても印が戻ってしまう。
+    """
+    now = {f.key: f for f in figures}
+    notes = []
+    for f in old:
+        if f.status not in SEEN:
+            continue
+        new = now.get(f.key)
+        where = f"{f.year} {f.org} {f.item}"
+        if new is None:
+            notes.append(f"人が見た数字が無くなった: {where}")
+        elif new.status not in SEEN:
+            notes.append(f"人が見た数字が、未確認に戻った: {where}")
+        elif any(getattr(new, x) != getattr(f, x) for x in ("value", "pdf", "page", "more")):
+            notes.append(f"人が見た数字か出典が変わった: {where}")
+    return notes
+
+
+def make_figures(
+    reviews: Iterable[Review] | None = None,
+) -> tuple[list[Figure], list[str], list[str]]:
+    """今ある読みと記録から作った全部の数字、要確認の一覧、数字が1つも無い所。何も書かない。"""
+    figures, problems = build(all_places(), doubtful=doubtful_groups(), reviews=reviews)
+    paid, more = grants.grant_figures(
+        figures,
+        grants.income_pages(),
+        grants.load_reads(),
+        grants.load_grants(),
+        load_sources(SOURCES_FILE),
+    )
+    figures += paid
+    found = {(f.year, f.org, f.form) for f in figures}
+    missing = [
+        f"{year} {org} その{form}"
+        for year, org in all_groups()
+        for form in ITEMS
+        if (year, org, form) not in found
+    ]
+    return figures, problems + more, missing
 
 
 def _run(args: argparse.Namespace) -> int:
     places = all_places()
     if args.command == "add":
-        print(f"{add_talk(args.name, sys.stdin, places)} ページ足した")
+        lines = sys.stdin.readlines()  # 打ち終わるまで、ほかの命令を待たせない
+        with one_writer(LOCAL):
+            count_added = add_talk(args.name, lines, places)
+        print(f"{count_added} ページ足した")
         return 0
     if args.command == SOFT:
         places = [p for p in places if p.form is not Form.BUSINESS]
         soft = read_soft(places)
-        save_readings(SOFT, soft)
+        with one_writer(LOCAL):
+            save_readings(SOFT, soft)
         count: Counter[str] = Counter()
         for place in places:
             result = soft_result(place, soft.get((place.pdf, place.page)))
@@ -519,27 +581,20 @@ def _run(args: argparse.Namespace) -> int:
         return 0
     if args.command == "compare":
         return 1 if print_comparison(places) else 0
-    figures, problems = build(places, doubtful=doubtful_groups())
-    paid, more = grants.grant_figures(
-        figures,
-        grants.income_pages(),
-        grants.load_reads(),
-        grants.load_grants(),
-        load_sources(SOURCES_FILE),
-    )
-    figures += paid
-    problems += more
+    with one_writer(LOCAL):
+        return _build()
+
+
+def _build() -> int:
+    figures, problems, missing = make_figures()
     for problem in problems:
         print(f"要確認 {problem}")
-    found = {(f.year, f.org, f.form) for f in figures}
-    missing = [(*group, form) for group in all_groups() for form in ITEMS]
-    if missing := [m for m in missing if m not in found]:
-        for year, org, form in missing:
-            print(f"要確認 数字が1つも無い: {year} {org} その{form}")
+    if missing:
+        for where in missing:
+            print(f"要確認 数字が1つも無い: {where}")
         print("抜けた団体が画面から消えないよう、前の数字を残して、書かずに止めた")
         return 1
-    figures, notes = keep_status(figures, load_figures() if FIGURES_FILE.exists() else [])
-    for note in notes:
+    for note in lost_marks(figures, load_figures() if FIGURES_FILE.exists() else []):
         print(note)
     save_figures(figures)
     print(f"{len(figures)} 個の数字を書いた。要確認 {len(problems)}")

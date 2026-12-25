@@ -130,6 +130,9 @@ export function percent(tenths: number, value: number): string {
   return `${(tenths / 10).toFixed(1)}%`;
 }
 
+/** 人が元の PDF を見た数字の状態。知らない言葉は、見ていないものとして扱う */
+const SEEN = ['確認済み', '直した'];
+
 export type Mark = { label: string; reason: string; strong: boolean };
 
 /** 団体・年に付ける印と理由 */
@@ -163,7 +166,7 @@ export function marks(g: Group): Mark[] {
     ...g.sources,
     g.rest,
   ];
-  if (numbers.some((n) => n.status !== '確認済み')) {
+  if (numbers.some((n) => !SEEN.includes(n.status))) {
     found.push({
       label: '未確認',
       reason: '人が元の PDF と見比べていない数字があります。',

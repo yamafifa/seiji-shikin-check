@@ -274,6 +274,29 @@ def only_one(local: Path) -> Iterator[None]:
         yield
 
 
+@contextmanager
+def one_writer(local: Path, wait: float = 10.0) -> Iterator[None]:
+    """数字のファイルを読んでから書くまでを、1つずつにする。
+
+    同時に書くと、片方の分が消えるため。wait 秒待っても空かなければ、書かずに止める。
+    この中で、もう一度使わない（自分を待ってしまう）。
+    """
+    local.mkdir(parents=True, exist_ok=True)
+    with (local / ".write.lock").open("w") as lock:
+        end = time.monotonic() + wait
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError as error:
+                if time.monotonic() >= end:
+                    raise FetchError(
+                        "ほかの命令か確認の画面が書いている。何も書いていないので、あとで動かす"
+                    ) from error
+                time.sleep(0.05)
+        yield
+
+
 class Store:
     """手元の PDF と、その記録。"""
 

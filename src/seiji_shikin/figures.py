@@ -62,6 +62,11 @@ class Method(StrEnum):
 class Status(StrEnum):
     UNCONFIRMED = "未確認"
     CONFIRMED = "確認済み"  # 人が報告書と見比べた
+    FIXED = "直した"  # 人が報告書と見比べ、読みと違ったので直した
+
+
+# 人が報告書を見た数字
+SEEN = frozenset({Status.CONFIRMED, Status.FIXED})
 
 
 class Checked(StrEnum):

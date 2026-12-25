@@ -38,6 +38,7 @@ from seiji_shikin.fetch import (
     RefusedError,
     Store,
     fetch_file,
+    one_writer,
     only_one,
     write_whole,
 )
@@ -495,22 +496,27 @@ def _run(args: argparse.Namespace) -> None:
         with only_one(LOCAL):
             store = Store(LOCAL, GRANTS_MANIFEST)
             grants = fetch_grants(Client(), store, load_sources(SOURCES_FILE))
-        save_grants(grants)
+        with one_writer(LOCAL):
+            save_grants(grants)
         print(f"{len(grants)} 党・年の公表額を書いた")
         return
-    pages, old = income_pages(), load_reads()
+    pages = income_pages()
     if args.command == "add":
-        new = add_reads(Reader(args.name), sys.stdin, pages, old)
+        lines = sys.stdin.readlines()  # 打ち終わるまで、ほかの命令を待たせない
+        with one_writer(LOCAL):
+            old = load_reads()
+            new = add_reads(Reader(args.name), lines, pages, old)
+            save_reads(new)
         print(f"{len(new) - len(old)} ページ足した")
     else:
         soft = read_soft(pages)
         # 読んでいる間に足された読みを消さないよう、保存の前に読み直す
-        new = [r for r in load_reads() if r.reader is not Reader.SOFT] + soft
+        with one_writer(LOCAL):
+            save_reads([r for r in load_reads() if r.reader is not Reader.SOFT] + soft)
         print(
             f"{len(soft)} ページ：交付金の行がある {sum(bool(r.amounts) for r in soft)}、"
             f"形が分からない {sum(bool(r.stopped) for r in soft)}"
         )
-    save_reads(new)
 
 
 def main() -> int:
