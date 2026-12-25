@@ -1,0 +1,332 @@
+"""確認の画面を試すための、作り物の報告書とデータ一式を、空のフォルダに作る。
+
+python -m seiji_shikin.sample <空のフォルダ>
+
+本物の報告書には人の名前や住所が写るので、開発の途中や見本の画面写真には、いつもこれを使う。
+作ったあとは、そのフォルダに移って、ほかの命令をそのまま動かす。
+"""
+
+import argparse
+import hashlib
+import subprocess
+import sys
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+from seiji_shikin.collect import (
+    FILES_FILE,
+    HEADQUARTERS,
+    MANIFEST_FILE,
+    REPORT,
+    SOURCES_FILE,
+    save_json,
+)
+from seiji_shikin.fetch import Record, write_whole
+from seiji_shikin.figures import State, Value
+from seiji_shikin.grants import (
+    GRANTS_FILE,
+    READS_FILE,
+    Grant,
+    PageRead,
+    Reader,
+    save_grants,
+    save_reads,
+)
+from seiji_shikin.readings import TALKS, Mark, Reading, save_readings
+from seiji_shikin.sorting import (
+    DONORS_FILE,
+    FORMS_FILE,
+    OTHER_INCOME,
+    PDFS,
+    DonorRecord,
+    FormRecord,
+    save_records,
+)
+
+# このファイルがある置き場は見本。確認の画面が「見本」と出す
+MARKER = Path("data/mihon.txt")
+
+_SIZE = 1755, 1241
+_LEFT, _RIGHT = 110, 1662
+_HEADING = 45
+
+# 総括表の14の項目。式が合う数
+_IN: tuple[Value, ...] = (
+    *(912_345_000, 300_000_000, 612_345_000, 500_000_000, 412_345_000),
+    *(50_000_000, 12_000_000, State.BLANK, 20_000_000, 30_000_000, 62_000_000),
+    *(0, 0, 62_000_000),
+)
+
+
+class SampleError(Exception):
+    """作ってはいけない所、作れない所。"""
+
+
+@dataclass(frozen=True)
+class _Report:
+    year: str
+    org: str
+    pages: list[tuple[int, Image.Image]]  # 様式の番号と、その絵
+    talk: dict[int, tuple[Value, ...]]  # 読み。ページに書いてある数とわざと違えた所がある
+    grants: dict[int, tuple[Value, ...]] = field(default_factory=dict)
+
+    @property
+    def pdf(self) -> str:
+        return f"{self.year}/{self.org}/収支報告書_01-01.pdf"
+
+
+def _across(ratio: float) -> int:
+    return _LEFT + round(ratio * (_RIGHT - _LEFT))
+
+
+class _Sheet:
+    """作り物の1ページ。項目の名前の代わりに、上から数えた番号を書く。"""
+
+    def __init__(self, title: str) -> None:
+        self.image = Image.new("L", _SIZE, 255)
+        self._draw = ImageDraw.Draw(self.image)
+        self._font = ImageFont.load_default(26)
+        self.text(_LEFT, 60, title)
+
+    def text(self, x: int, y: int, text: str, *, right: bool = False) -> None:
+        self._draw.text((x, y), text, fill=0, font=self._font, anchor="rt" if right else "lt")
+
+    def upright(self, ratio: float, top: int, bottom: int) -> None:
+        self._draw.line((_across(ratio), top, _across(ratio), bottom), fill=0, width=2)
+
+    def rows(self, top: int, height: int, count: int) -> None:
+        for i in range(count + 1):
+            y = top + i * height
+            self._draw.line((_LEFT, y, _RIGHT, y), fill=0, width=2)
+
+    def money(self, ratio: float, y: int, value: Value) -> None:
+        words = {State.BLANK: "", State.STATED_UNKNOWN: "FUMEI"}
+        text = words[value] if isinstance(value, State) else f"{value:,}"
+        self.text(_across(ratio) - 20, y + 10, text, right=True)
+
+
+def _summary(title: str, values: tuple[Value, ...]) -> Image.Image:
+    sheet = _Sheet(title)
+    for start, top in ((0, 180), (3, 440)):
+        for ratio in (0.0, 0.673, 1.0):
+            sheet.upright(ratio, top, top + 40 * (3 if start == 0 else 2))
+        sheet.rows(top, 40, 3 if start == 0 else 2)
+        for i, value in enumerate(values[start : 3 if start == 0 else 5]):
+            sheet.text(_across(0.02), top + 40 * i + 8, f"No. {start + i + 1}")
+            sheet.money(1.0, top + 40 * i, value)
+    for ratio in (0.0, 1.0):
+        sheet.upright(ratio, 640 - _HEADING, 640 + 46 * 10)
+    for ratio in (0.345, 0.673):
+        sheet.upright(ratio, 640, 640 + 46 * 10)
+    sheet.rows(640, 46, 10)
+    names = ["No. 6", "NINZU", *(f"No. {i}" for i in range(7, 15))]
+    # 本物と同じに、6番目のすぐ下は人の数。数字としては持たない
+    for i, (name, value) in enumerate(zip(names, (values[5], 1_234, *values[6:]), strict=True)):
+        sheet.text(_across(0.02), 650 + 46 * i, name)
+        sheet.money(0.673, 640 + 46 * i, value)
+    return sheet.image
+
+
+def _expense(title: str, values: tuple[Value, ...], extra: tuple[float, ...] = ()) -> Image.Image:
+    sheet = _Sheet(title)
+    bottom = 250 + 50 * len(values)
+    for ratio in (0.0, 1.0):
+        sheet.upright(ratio, 250 - _HEADING, bottom)
+    for ratio in (0.306, 0.516, 0.726, *extra):
+        sheet.upright(ratio, 250, bottom)
+    sheet.rows(250, 50, len(values))
+    for i, value in enumerate(values):
+        sheet.text(_across(0.02), 262 + 50 * i, f"No. {i + 1}")
+        sheet.money(0.516, 250 + 50 * i, value)
+    return sheet.image
+
+
+def _business(title: str, values: tuple[Value, ...]) -> Image.Image:
+    sheet = _Sheet(title)
+    draw = ImageDraw.Draw(sheet.image)
+    for ratio in (0.0, 1.0):
+        sheet.upright(ratio, 250 - _HEADING, 1100)
+    for ratio in (0.391, 0.629):
+        sheet.upright(ratio, 250, 1100)
+    draw.line((_LEFT, 250 - _HEADING, _RIGHT, 250 - _HEADING), fill=0, width=2)
+    sheet.rows(250, 50, 17)
+    *rows, page_total, total = values
+    for i, value in [*enumerate(rows), (15, page_total), (16, total)]:
+        sheet.text(_across(0.02), 262 + 50 * i, f"Jigyou {i + 1}")  # 写ってはいけない所
+        sheet.money(0.629, 250 + 50 * i, value)
+    return sheet.image
+
+
+def _plain(title: str) -> Image.Image:
+    return _Sheet(title).image
+
+
+def _reports() -> list[_Report]:
+    out: tuple[Value, ...] = (
+        *(100_000_000, 10_000_000, 20_000_000, 30_000_000, 160_000_000),
+        *(40_000_000, 50_000_000, 100_000_000, 60_000_000, 25_000_000),
+        *(10_000_000, 5_000_000, 30_000_000, 110_000_000, 10_000_000),
+        *(340_000_000, 500_000_000),
+    )
+    before = _replace(_IN, {0: 812_345_000, 1: 200_000_000, 4: 312_345_000})
+    before = _replace(before, {4: 300_000_000, 3: 512_345_000})
+    out_before = _replace(out, {5: 52_345_000, 15: 352_345_000, 16: 512_345_000})
+    sales: tuple[Value, ...] = (70_000_000, 5_000_000, 75_000_000, 75_000_000)
+    nothing: tuple[Value, ...] = (
+        *(7_000_000, 6_900_000, 100_000, 0, 7_000_000),
+        *(State.BLANK, 100_000, State.BLANK, 0, 0, 100_000, 0, 0, 100_000),
+    )
+    unknown = _replace(nothing, {1: State.STATED_UNKNOWN})
+    a, b, hidden = "みほん党", "ためし党", (0.13, 0.2, 0.822, 0.951)
+    grant: dict[int, tuple[Value, ...]] = {4: (120_000_000, 80_000_000), 5: (100_000_000,)}
+    return [
+        _Report(
+            "R7",
+            a,
+            [
+                (1, _plain("SAMPLE R7-A 1")),
+                (2, _summary("SAMPLE R7-A 2", _IN)),
+                (3, _business("SAMPLE R7-A 3", sales)),
+                (6, _plain("SAMPLE R7-A 4")),
+                (6, _plain("SAMPLE R7-A 5")),
+                (7, _plain("SAMPLE R7-A 6 KOJIN")),
+                (13, _expense("SAMPLE R7-A 7", out)),
+                (20, _plain("SAMPLE R7-A 8")),
+            ],
+            # 総括表の6番目を、わざと読み違えてある。支出の表の12番目も違い、足し算が合わない
+            {
+                2: _replace(_IN, {5: 56_000_000}),
+                3: sales,
+                7: _replace(out, {11: 6_000_000}),
+            },
+            grant,
+        ),
+        _Report(
+            "R7",
+            b,
+            [(1, _plain("SAMPLE R7-B 1")), (2, _summary("SAMPLE R7-B 2", unknown))],
+            {2: unknown},
+        ),
+        _Report(
+            "R6",
+            a,
+            [
+                (1, _plain("SAMPLE R6-A 1")),
+                (2, _summary("SAMPLE R6-A 2", before)),
+                (6, _plain("SAMPLE R6-A 3")),
+                (6, _plain("SAMPLE R6-A 4")),
+                (6, _plain("SAMPLE R6-A 5")),
+                # 寄附の明細に似た線があるので、画像を断られる
+                (13, _expense("SAMPLE R6-A 6", out_before, hidden)),
+            ],
+            {2: before, 6: out_before},
+            grant,
+        ),
+        _Report(
+            "R6",
+            b,
+            [(1, _plain("SAMPLE R6-B 1")), (2, _summary("SAMPLE R6-B 2", nothing))],
+            {2: nothing},
+        ),
+    ]
+
+
+def _replace(values: tuple[Value, ...], new: Mapping[int, Value]) -> tuple[Value, ...]:
+    return tuple(new.get(i, value) for i, value in enumerate(values))
+
+
+def _sources(reports: list[_Report]) -> str:
+    years = "".join(
+        f'[[year]]\nyear = "{year}"\nreports = "SS"\ngrants = "SK"\nheadquarters = 2\nfunds = 0\n'
+        "report_files = 2\ngrant_files = 0\n\n"
+        for year in dict.fromkeys(r.year for r in reports)
+    )
+    parties = "".join(
+        f'[[party]]\nname = "{org}"\nnames = ["{org}"]\n\n'
+        for org in dict.fromkeys(r.org for r in reports)
+    )
+    return f"fund = []\n\n{years}{parties}"
+
+
+def make_sample(folder: Path) -> None:
+    """folder は、無いか空のフォルダ。git のリポジトリの中には作らない。"""
+    folder = folder.resolve()
+    if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
+        raise SampleError("空のフォルダではない")
+    if any((parent / ".git").exists() for parent in (folder, *folder.parents)):
+        raise SampleError("git のリポジトリの中には作らない")
+    reports = _reports()
+    records: dict[str, Record] = {}
+    forms: dict[str, FormRecord] = {}
+    talk: dict[tuple[str, int], Reading] = {}
+    reads: list[PageRead] = []
+    files: dict[str, list[dict[str, object]]] = {}
+    for number, r in enumerate(reports):
+        path = folder / PDFS / r.pdf
+        path.parent.mkdir(parents=True)
+        first, *rest = (image for _, image in r.pages)
+        first.save(path, "PDF", resolution=150, save_all=True, append_images=rest)
+        content = path.read_bytes()
+        sha256 = hashlib.sha256(content).hexdigest()
+        # .invalid は、どこにもつながらないと決められた名前
+        url = f"https://mihon.invalid/{number}.pdf"
+        records[r.pdf] = Record(url, "見本", "2026-01-01", sha256, len(content), len(r.pages))
+        forms[r.pdf] = FormRecord(sha256, tuple(form for form, _ in r.pages))
+        for page, values in r.talk.items():
+            talk[r.pdf, page] = Reading(Mark.LIVE, values, "", sha256)
+        for page, (form, _) in enumerate(r.pages, start=1):
+            if form == OTHER_INCOME:
+                amounts = r.grants.get(page, ())
+                reads.append(PageRead(r.pdf, page, Reader.SOFT, amounts, "", sha256))
+        files.setdefault(r.year, []).append(
+            {
+                "kind": REPORT,
+                "role": HEADQUARTERS,
+                "org": r.org,
+                "files": [{"name": r.pdf, "url": url, "contents": "見本"}],
+            }
+        )
+    save_json(folder / FILES_FILE, files)
+    save_json(folder / MANIFEST_FILE, {name: asdict(x) for name, x in records.items()})
+    save_records(forms, folder / FORMS_FILE)
+    save_records(
+        {name: DonorRecord(x.sha256, {}) for name, x in forms.items()}, folder / DONORS_FILE
+    )
+    write_whole(folder / SOURCES_FILE, _sources(reports).encode())
+    for name in TALKS:
+        save_readings(name, talk, folder / "data/readings")
+    save_reads(reads, folder / READS_FILE)
+    paid = "https://www.soumu.go.jp/main_content/mihon.pdf"  # 公表額は、この形でないと読めない
+    save_grants(
+        [Grant(year, "みほん党", 200_000_000, 100_000_000, 300_000_000, paid) for year in files],
+        folder / GRANTS_FILE,
+    )
+    write_whole(folder / MARKER, "この置き場の報告書と数字は、全部作り物です。\n".encode())
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="作り物の報告書とデータ一式を作る")
+    parser.add_argument("folder", type=Path, help="空のフォルダ")
+    args = parser.parse_args()
+    try:
+        make_sample(args.folder)
+    except (SampleError, OSError) as error:
+        print(f"止めた: {error}", file=sys.stderr)
+        return 1
+    # 置き場はどれも、動かしたフォルダからの道なので、見本のフォルダで動かす
+    for module in ("readings", "screen"):
+        command = [sys.executable, "-m", f"seiji_shikin.{module}"]
+        if module == "readings":
+            command.append("build")
+        if subprocess.run(command, cwd=args.folder, check=False).returncode:
+            print("止めた: 見本の数字を作れなかった", file=sys.stderr)
+            return 1
+    print(f"見本を作った。そこに移って動かす: {args.folder.resolve()}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

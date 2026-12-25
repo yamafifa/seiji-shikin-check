@@ -21,6 +21,7 @@ from seiji_shikin.figures import (
     save_figures,
 )
 from seiji_shikin.reading import Form
+from seiji_shikin.readings import make_figures
 
 PDF = "R7/みほん党/報告書.pdf"
 GOOD = Figure(
@@ -116,12 +117,31 @@ def test_a_row_with_too_many_cells_or_an_extra_column_is_not_loaded(tmp_path: Pa
         load_figures(path)
 
 
-# ここから下は、本物の data/figures.tsv
+# ここから下は、本物の数字。人が直した値を当てる前の、読みだけから作る。報告書の数字がもともと
+# 合っていなくて、人がそのとおりに直しても落ちず、読みの食い違いは今までどおり見つかるように
 
 
 @pytest.fixture(scope="module")
-def real() -> dict[tuple[str, str, Form, str], Value]:
-    return {f.key: f.value for f in load_figures()}
+def plain() -> list[Figure]:
+    return make_figures([])[0]
+
+
+@pytest.fixture(scope="module")
+def real(plain: list[Figure]) -> dict[tuple[str, str, Form, str], Value]:
+    return {f.key: f.value for f in plain}
+
+
+def test_the_saved_numbers_are_the_readings_and_what_a_person_saw(plain: list[Figure]) -> None:
+    """保存してある data/figures.tsv は、今の読みと見直しの記録から作ったものと同じ。"""
+    saved = load_figures()
+    assert saved == make_figures()[0]
+    # 借りた数字は、総括表の直しにつられて変わる
+    different = [
+        (f.key, f.status)
+        for f, before in zip(saved, plain, strict=True)
+        if f.value != before.value and not (f.borrowed or before.borrowed)
+    ]
+    assert {status for _, status in different} <= {Status.FIXED}
 
 
 def test_every_group_and_year_has_every_item(real: dict[tuple[str, str, Form, str], Value]) -> None:
@@ -131,8 +151,8 @@ def test_every_group_and_year_has_every_item(real: dict[tuple[str, str, Form, st
     assert set(real) == {(*group, *item) for group in groups for item in items}
 
 
-def test_no_figure_breaks_a_formula() -> None:
-    assert [f.key for f in load_figures() if f.checked is Checked.MISMATCH] == []
+def test_no_figure_breaks_a_formula(plain: list[Figure]) -> None:
+    assert [f.key for f in plain if f.checked is Checked.MISMATCH] == []
 
 
 def test_expenses_are_the_same_on_both_forms(

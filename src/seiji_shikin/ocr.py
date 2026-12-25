@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,10 @@ _COMMAND = [
 ]
 _TIMEOUT_SECONDS = 1800
 _PREFIX = "seiji-ocr-"
+
+_gate = threading.Lock()
+_running: set[int] = set()  # 動いている読み取りの番号
+_closed = False
 
 
 class OcrError(Exception):
@@ -71,7 +76,7 @@ def read_images(
     """
     if not images:
         return {}
-    _sweep()
+    sweep()
     with tempfile.TemporaryDirectory(prefix=f"{_PREFIX}{os.getpid()}-") as folder:
         source, output = Path(folder) / "in", Path(folder) / "out"
         source.mkdir()
@@ -100,12 +105,22 @@ def stop_cleanly() -> None:
         signal.signal(number, stop)
 
 
-def _sweep() -> None:
+def sweep() -> None:
     """強制終了で残った一時フォルダを消す。名前の番号のプログラムが動いているものは残す。"""
     for folder in Path(tempfile.gettempdir()).glob(f"{_PREFIX}*-*"):
         owner = folder.name.removeprefix(_PREFIX).partition("-")[0]
         if owner.isdecimal() and not _alive(int(owner)):
             shutil.rmtree(folder, ignore_errors=True)
+
+
+def stop_running() -> None:
+    """プログラムを終える前に、別の処理（スレッド）で動いている読み取りも止める。もう始めさせない。"""
+    global _closed
+    with _gate:
+        _closed = True
+        for pid in _running:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(pid, signal.SIGKILL)
 
 
 def _alive(pid: int) -> bool:
@@ -121,14 +136,18 @@ def _alive(pid: int) -> bool:
 def _run(command: list[str], offline: bool) -> None:
     environment = {**os.environ, **({"UV_OFFLINE": "1"} if offline else {})}
     try:
-        # uv が起こす本体もまとめて止められるよう、新しいグループで動かす
-        process = subprocess.Popen(
-            [*command, "--json-only"],
-            env=environment,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+        with _gate:
+            if _closed:
+                raise OcrError("プログラムを終えるところなので、読み取りを始めない")
+            # uv が起こす本体もまとめて止められるよう、新しいグループで動かす
+            process = subprocess.Popen(
+                [*command, "--json-only"],
+                env=environment,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            _running.add(process.pid)
     except OSError as error:
         raise OcrError(f"読み取りソフトを動かせない（{type(error).__name__}）") from None
     try:
@@ -141,6 +160,8 @@ def _run(command: list[str], offline: bool) -> None:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
             process.wait()
+        with _gate:
+            _running.discard(process.pid)
     if code != 0:
         raise OcrError(
             f"読み取りソフトが失敗した（終了コード {code}）。"

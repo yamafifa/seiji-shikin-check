@@ -59,6 +59,11 @@ class Method(StrEnum):
     PERSON = "人が報告書を見て入れた"
 
 
+_BORROWED = frozenset(
+    {Method.ZERO_TOTAL, Method.NO_BUSINESS, Method.UNSURE_BUSINESS, Method.NOT_LISTED}
+)
+
+
 class Status(StrEnum):
     UNCONFIRMED = "未確認"
     CONFIRMED = "確認済み"  # 人が報告書と見比べた
@@ -109,6 +114,11 @@ class Figure:
             raise FigureError(f"金額でも決めた言葉でもない: {where}")
         if any(type(x) is int and x < 0 for x in (self.value, *self.previous)):
             raise FigureError(f"金額が負の数: {where}")
+
+    @property
+    def borrowed(self) -> bool:
+        """自分のページが無く、出典に総括表のページを借りている数字か。"""
+        return self.method in _BORROWED or self.value is State.NO_PAGE
 
     @property
     def key(self) -> tuple[str, str, Form, str]:

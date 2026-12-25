@@ -2,17 +2,21 @@
 
 import importlib
 import io
+import json
 import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from seiji_shikin import readings
+from seiji_shikin.collect import LOCAL
 from seiji_shikin.fetch import FetchError, one_writer
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
+    FIGURES_FILE,
     GRANT,
     ITEMS,
     Checked,
@@ -22,10 +26,12 @@ from seiji_shikin.figures import (
     State,
     Status,
     Value,
+    load_figures,
 )
 from seiji_shikin.reading import Form
 from seiji_shikin.readings import Mark, Place, Reading, build
 from seiji_shikin.reviews import REVIEWS_FILE, Basis, Review, load_reviews, save_reviews
+from seiji_shikin.screen import SCREEN_FILE, make_from_files
 from test_readings import (
     BUSINESS,
     IN,
@@ -181,6 +187,7 @@ def test_a_broken_table_stops(tmp_path: Path) -> None:
         f"{head}\n{row}\tx\n",
         good.replace("空欄", "たぶん"),
         good.replace("読んだページ", "見たページ"),
+        "",
     ):
         path.write_text(bad, encoding="utf-8")
         with pytest.raises(FigureError) as error:
@@ -234,29 +241,125 @@ def test_a_busy_writer_is_told_and_nothing_is_written(tmp_path: Path) -> None:
         pass
 
 
+def in_sample(folder: Path, module: str, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", f"seiji_shikin.{module}", *args],
+        cwd=folder,
+        capture_output=True,
+        text=True,
+        input="",
+        check=False,
+    )
+
+
+def group(folder: Path, year: str) -> dict[str, Any]:
+    screen: Any = json.loads((folder / SCREEN_FILE).read_text("utf-8"))
+    found: dict[str, Any] = next(
+        g for g in screen["groups"] if (g["year"], g["org"]) == (year, "みほん党")
+    )
+    return found
+
+
+def result(found: dict[str, Any], name: str) -> str:
+    return next(str(c["result"]) for c in found["checks"] if c["name"] == name)
+
+
+def test_a_fixed_value_reaches_the_screen_and_comes_back(sample: Path) -> None:
+    """記録を置いて build と screen を動かすと、引き算と繰越しの検算まで変わる。消すと戻る。"""
+    data = [sample / FIGURES_FILE, sample / SCREEN_FILE]
+    before = [p.read_bytes() for p in data]
+    old = group(sample, "R7")
+    figures = {(f.year, f.org, f.item): f for f in load_figures(sample / FIGURES_FILE)}
+    income = figures["R7", "みほん党", "本年の収入額"]
+    carried = figures["R7", "みほん党", "前年からの繰越額"]
+    save_reviews(
+        [
+            Review(*f.key, f.value, f.value + 1, Basis.PAGE, f.pdf, f.page, f.sha256)
+            for f in (income, carried)
+            if isinstance(f.value, int)
+        ],
+        sample / REVIEWS_FILE,
+    )
+    after = []
+    for _ in range(2):
+        assert in_sample(sample, "readings", "build").returncode == 0
+        assert in_sample(sample, "screen").returncode == 0
+        after.append([p.read_bytes() for p in data])
+    assert after[0] == after[1] != before
+    new = group(sample, "R7")
+    assert (new["income"]["status"], new["income"]["method"]) == ("直した", Method.PERSON)
+    assert new["rest"]["value"] == old["rest"]["value"] + 1
+    assert result(old, "前の年からの繰越し") == "合う"
+    assert result(new, "前の年からの繰越し") == "合わない"
+    save_reviews([], sample / REVIEWS_FILE)
+    told = in_sample(sample, "readings", "build").stdout
+    assert told.count("未確認に戻った") == 2
+    assert in_sample(sample, "screen").returncode == 0
+    assert [p.read_bytes() for p in data] == before
+
+
+@pytest.mark.parametrize("statuses", [("直した",), ("直した", "確認済み")])
+def test_fixed_numbers_count_as_seen_in_the_subtraction(
+    sample: Path, monkeypatch: pytest.MonkeyPatch, statuses: tuple[str, ...]
+) -> None:
+    monkeypatch.chdir(sample)
+    seen = [
+        replace(f, status=Status(statuses[i % len(statuses)])) for i, f in enumerate(load_figures())
+    ]
+    groups: Any = make_from_files(seen)["groups"]
+    assert {g["rest"]["status"] for g in groups} == {"確認済み"}
+    seen[0] = replace(seen[0], status=Status.UNCONFIRMED)
+    figure = next(f for f in seen if f.item == "本年の収入額")
+    seen[seen.index(figure)] = replace(figure, status=Status.UNCONFIRMED)
+    groups = make_from_files(seen)["groups"]
+    assert "未確認" in {g["rest"]["status"] for g in groups}
+
+
+def test_nothing_changes_when_the_numbers_cannot_be_made(sample: Path) -> None:
+    data = [sample / FIGURES_FILE, sample / SCREEN_FILE]
+    before = [p.read_bytes() for p in data]
+    grants = sample / "data/grants.tsv"
+    grants.write_text(grants.read_text("utf-8").replace("300000000", "300000001"), encoding="utf-8")
+    assert in_sample(sample, "readings", "build").returncode == 1
+    assert in_sample(sample, "screen").returncode == 1
+    assert [p.read_bytes() for p in data] == before
+
+
 @pytest.mark.parametrize(
     "command",
     [
-        ["seiji_shikin.readings", "add", "talk1"],
-        ["seiji_shikin.readings", "build"],
-        ["seiji_shikin.grants", "add", "person"],
-        ["seiji_shikin.screen"],
+        ["readings", "add", "talk1"],
+        ["readings", "soft"],
+        ["readings", "build"],
+        ["grants", "add", "person"],
+        ["grants", "soft"],
+        ["grants", "fetch"],
+        ["screen"],
     ],
 )
 def test_every_writing_command_waits_for_its_turn(
-    command: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    command: list[str], sample: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """どの命令も、鍵が取れなければ、読みも書きもせずに止まる。"""
-    module = importlib.import_module(command[0])
+    """どの命令も、鍵が取れなければ書かずに止まる。長い読み取りの間は、鍵を持たない。"""
+    module = importlib.import_module(f"seiji_shikin.{command[0]}")
+    before = {p: p.read_bytes() for p in sample.rglob("*.*") if p.is_file()}
+    monkeypatch.chdir(sample)
+    monkeypatch.setattr(sys, "argv", command)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+    free = []
+
+    def slow(*_: object) -> list[object]:
+        with one_writer(LOCAL, wait=0):
+            free.append(True)
+        return []
 
     def busy(_: Path) -> None:
         raise FetchError("ほかの命令が書いている")
 
-    def never(*_: object) -> None:
-        raise AssertionError("鍵が無いのに書いた")
-
+    if command[1:] in (["soft"], ["fetch"]):
+        name = "fetch_grants" if command[1] == "fetch" else "read_soft"
+        monkeypatch.setattr(module, name, slow)
     monkeypatch.setattr(module, "one_writer", busy)
-    monkeypatch.setattr(module, "write_whole", never)
-    monkeypatch.setattr(sys, "argv", command)
-    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
     assert module.main() == 1
+    assert free == ([True] if command[1:] in (["soft"], ["fetch"]) else [])
+    assert {p: p.read_bytes() for p in before} == before

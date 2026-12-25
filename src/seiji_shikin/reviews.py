@@ -71,9 +71,10 @@ def load_reviews(path: Path = REVIEWS_FILE) -> dict[Key, Review]:
     if not path.exists():
         return {}
     with path.open(encoding="utf-8", newline="") as file:
-        reader = csv.DictReader(file, delimiter="\t")
-        rows = list(reader)
-    if tuple(reader.fieldnames or ()) != _COLUMNS:
+        # 「"」で次の行まで1つの欄と読むと、行がだまって消える
+        reader = csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
+        names, rows = tuple(reader.fieldnames or ()), list(reader)
+    if names != _COLUMNS:
         raise FigureError(f"{path} の列が違う")
     result: dict[Key, Review] = {}
     for number, row in enumerate(rows, start=2):
