@@ -100,9 +100,9 @@ describe('収入の内訳の割合', () => {
 
   test('足すと必ず100%で、空欄は0円', () => {
     for (const parts of [
-      [1, 1, 1, 0, 0, 0],
-      [1, '空欄', 1, 0, 0, 1],
-      [0, 0, 0, 0, 0, 3],
+      [1, 1, 1, 0, 0, 0, 0],
+      [1, '空欄', 1, 0, 0, 0, 1],
+      [0, 0, 0, 0, 0, 0, 3],
     ]) {
       const result = of(3, ...parts);
       if (result.kind !== 'ok') throw new Error(result.kind);
@@ -111,27 +111,27 @@ describe('収入の内訳の割合', () => {
   });
 
   test('収入が0円なら、割合は無い', () => {
-    expect(of(0, 0, 0, 0, 0, 0, 0)).toEqual({ kind: 'zero' });
+    expect(of(0, 0, 0, 0, 0, 0, 0, 0)).toEqual({ kind: 'zero' });
   });
 
   test('分からない項目だけを名指しし、引き算の残りは理由に数えない', () => {
-    expect(of(9, 1, '不明', 1, 1, '読めない', '計算できない')).toEqual({
+    expect(of(9, 1, '不明', 1, 1, '読めない', '要確認', '計算できない')).toEqual({
       kind: 'unknown',
-      names: ['会社・団体の寄附', '事業収入'],
+      names: ['会社・団体の寄附', '事業収入', '政党交付金'],
     });
-    expect(of(9, 1, '空欄', 1, 1, '空欄', '計算できない')).toEqual({
+    expect(of(9, 1, '空欄', 1, 1, '空欄', 1, '計算できない')).toEqual({
       kind: 'unknown',
       names: ['事業収入'],
     });
-    expect(of('不明', 1, 1, 1, 1, 1, '計算できない')).toEqual({
+    expect(of('不明', 1, 1, 1, 1, 1, 1, '計算できない')).toEqual({
       kind: 'unknown',
       names: ['本年の収入'],
     });
   });
 
   test('内訳が収入より多いか、足した額が違えば、割合を出さない', () => {
-    expect(of(4, 1, 1, 1, 1, 1, '数字の食い違い')).toEqual({ kind: 'different' });
-    expect(of(4, 1, 1, 1, 1, 1, 1)).toEqual({ kind: 'different' });
+    expect(of(4, 1, 1, 1, 1, 1, 0, '数字の食い違い')).toEqual({ kind: 'different' });
+    expect(of(4, 1, 1, 1, 1, 1, 0, 1)).toEqual({ kind: 'different' });
   });
 });
 

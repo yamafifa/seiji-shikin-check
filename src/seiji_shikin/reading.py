@@ -145,15 +145,45 @@ def _income_layout(page: PageId) -> tuple[Image.Image, _Layout]:
         layout = _table_layout(image, page.form)
         found.append((sum(len(r.amount.glyphs) for r in layout.rows if r.amount), image, layout))
     _, image, layout = max(found, key=lambda one: one[0])
+    # 行を飛ばして拾った画像では、間が広く見える。狭いほうで、同じ行かを決める
+    pitch = min(one.pitch for _, _, one in found)
     others = [r.amount for _, _, other in found if other is not layout for r in other.rows]
     for row in layout.rows:
         if row.amount and any(
-            abs(other.y - row.amount.y) < layout.pitch / 3
-            and len(other.glyphs) > len(row.amount.glyphs)
+            abs(other.y - row.amount.y) < pitch / 3 and len(other.glyphs) > len(row.amount.glyphs)
             for other in others
             if other
         ):
             row.complete = False
+    # 字の大きさが行ごとに違う様式がある。使わないほうの画像にしか無い行も、黙って落とさない
+    ys = [row.amount.y for row in layout.rows if row.amount]
+    lost = [
+        row  # けたが欠けている印も、そのまま引き継ぐ
+        for _, _, other in found
+        if other is not layout
+        for row in other.rows
+        if row.kind is Kind.ITEM
+        and row.amount
+        and all(abs(row.amount.y - y) >= pitch / 3 for y in ys)
+    ]
+    if lost:
+        # 会話の読みとは、上から何番目かで比べるので、上から順に並べる。下の欄は後ろのまま
+        rows = [row for row in [*lost, *layout.rows] if row.kind is Kind.ITEM]
+        placed = sorted(((r.amount, r) for r in rows if r.amount), key=lambda one: one[0].y)
+        amounts = [amount for amount, _ in placed]
+        # 片方の画像が「百万 千 円」の行だけを拾うことがある。間を広く見ると本物の行まで除くので、
+        # 合わせたあとの間も使う
+        pitch = min(pitch, _pitch([amount.y for amount in amounts]))
+        heading = len(amounts) - len(tables.drop_headings(amounts, pitch))
+        below = [row for row in layout.rows if row.kind is not Kind.ITEM]
+        # 多く拾えたほうの行は、もう見出しを除いてあるので、ここでは落とさない
+        items = [
+            row
+            for at, (_, row) in enumerate(placed)
+            if at >= heading or not any(row is one for one in lost)
+        ]
+        layout.rows = [*items, *below]
+        layout.pitch = pitch
     # 下の欄が片方の画像でしか見つからなければ、あることだけを残す
     kinds = {row.kind for row in layout.rows}
     layout.rows += [

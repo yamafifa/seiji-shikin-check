@@ -10,12 +10,14 @@ import argparse
 import json
 import sys
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 from seiji_shikin.collect import FUND, HEADQUARTERS, MANIFEST_FILE, SOURCES_FILE, load_sources
 from seiji_shikin.fetch import FetchError, write_whole
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
+    GRANT,
     ITEMS,
     Checked,
     Figure,
@@ -25,6 +27,7 @@ from seiji_shikin.figures import (
     Status,
     load_figures,
 )
+from seiji_shikin.grants import Grant, load_grants
 from seiji_shikin.reading import Form
 
 SCREEN_FILE = Path("web/src/screen.json")
@@ -56,8 +59,9 @@ SOURCES: dict[tuple[Form, str], str] = {
     (Form.SUMMARY, "政治団体からの寄附"): "政治団体からの寄附",
     (Form.SUMMARY, "党費・会費"): "党費・会費",
     (Form.BUSINESS, BUSINESS_TOTAL): "事業収入",
+    (Form.INCOME, GRANT): "政党交付金",
 }
-REST = "政党交付金とその他（まだ分けていない）"
+REST = "その他"
 # 画面に出す総額
 TOTALS = {
     "income": "本年の収入額",
@@ -67,15 +71,22 @@ TOTALS = {
 }
 NOTHING_BEFORE = "前の年の数字がこのアプリに無いので、比べていない"
 NOT_CHECKED = "残りを引き算で出しているので、必ず合う。確かめたことにはならない"
+NOT_LISTED = "総務省の交付先の一覧に無いので、比べていない"
 NO_TABLE = "支出の表が無いので、確かめていない（総括表の支出は0円）"
 
 Group = dict[tuple[Form, str], Figure]
 
 
 def make_screen(
-    figures: list[Figure], urls: Mapping[str, str], parties: Mapping[str, tuple[str, str]]
+    figures: list[Figure],
+    urls: Mapping[str, str],
+    parties: Mapping[str, tuple[str, str]],
+    grants: Mapping[tuple[str, str], Grant],
 ) -> dict[str, object]:
-    """urls は PDF から URL、parties は団体の名前から、党の名前と団体の種類。"""
+    """urls は PDF から URL、parties は団体の名前から、党の名前と団体の種類。
+
+    grants は、年と党から、総務省が公表した政党交付金の額。
+    """
     if set(USES) != set(ITEMS[Form.EXPENSE]):
         different = sorted(set(USES) ^ set(ITEMS[Form.EXPENSE]))
         raise FigureError(f"対応表に無い項目か、余分な項目がある: {different}")
@@ -91,6 +102,12 @@ def make_screen(
             raise FigureError(f"どの党の団体か分からない: {org}")
         party, role = parties[org]
         before = groups.get((f"R{int(year[1:]) - 1}", org))
+        # 政治資金団体は、政党ではないので、交付を受けない
+        grant = grants.get((year, party)) if role == HEADQUARTERS else None
+        # 公表額だけが変わったとき、内訳の表に前の「合う」を残さない
+        paid = group[Form.INCOME, GRANT]
+        if (now := _paid(paid, grant)) != NOT_LISTED:
+            group[Form.INCOME, GRANT] = replace(paid, checked=Checked(now))
         rows.append(
             {
                 "year": year,
@@ -108,7 +125,8 @@ def make_screen(
                     {"name": name, **_number(group[key], urls)} for key, name in SOURCES.items()
                 ],
                 "rest": _rest(group, urls),
-                "checks": _checks(group, before, urls),
+                "published": _published(grant) if grant else None,
+                "checks": _checks(group, before, urls, grant),
             }
         )
     years = sorted({year for year, _ in groups}, reverse=True)
@@ -128,9 +146,24 @@ def _number(f: Figure, urls: Mapping[str, str]) -> dict[str, object]:
         "state": str(f.value) if isinstance(f.value, State) else "",
         "source": f"{urls[f.pdf]}#page={f.page}",
         "page": f.page,
+        "more": [{"source": f"{urls[f.pdf]}#page={p}", "page": p} for p in f.more],
         "method": f.method,
         "status": f.status,
         "checked": f.checked,
+    }
+
+
+def _published(grant: Grant) -> dict[str, object]:
+    """総務省が公表した、1年分の交付総額。"""
+    return {
+        "value": grant.total,
+        "state": "",
+        "source": f"{grant.url}#page=1",
+        "page": 1,
+        "more": [],
+        "method": "総務省の公表額",
+        "status": Status.UNCONFIRMED,
+        "checked": Checked.NO_FORMULA,
     }
 
 
@@ -174,13 +207,16 @@ def _breakdown(group: Group) -> tuple[str, str, list[Figure]]:
     return "収入の内訳と本年の収入額", result, [income, *parts]
 
 
-def _checks(group: Group, before: Group | None, urls: Mapping[str, str]) -> list[dict[str, object]]:
+def _checks(
+    group: Group, before: Group | None, urls: Mapping[str, str], grant: Grant | None
+) -> list[dict[str, object]]:
     """団体・年の検算。result は、3つの結果か、比べる相手が無いときの言葉。"""
     uses = [group[Form.EXPENSE, item] for item, name in USES.items() if name]
     expense = group[Form.SUMMARY, "支出総額"]
     total = group[Form.EXPENSE, "合計"]
     carried = group[Form.SUMMARY, "前年からの繰越額"]
     business = group[Form.BUSINESS, BUSINESS_TOTAL]
+    paid = group[Form.INCOME, GRANT]
     left = before[Form.SUMMARY, "翌年への繰越額"] if before else None
     rows: list[tuple[str, str, list[Figure]]] = [
         _page("総括表の中の足し算", [f for f in group.values() if f.form is Form.SUMMARY]),
@@ -188,6 +224,7 @@ def _checks(group: Group, before: Group | None, urls: Mapping[str, str]) -> list
         ("事業収入の表の中の足し算", Method.NO_BUSINESS, [])
         if business.method is Method.NO_BUSINESS
         else _page("事業収入の表の中の足し算", [business]),
+        ("政党交付金と総務省の公表額", _paid(paid, grant), [paid]),
         _breakdown(group),
         ("使い道の合計と支出総額", _same([_sum(uses), _amount(expense)]), [expense, *uses]),
         ("2つの表の支出の額", _same([_amount(expense), _amount(total)]), [expense, total]),
@@ -203,10 +240,28 @@ def _checks(group: Group, before: Group | None, urls: Mapping[str, str]) -> list
         {
             "name": name,
             "result": str(result),
-            "numbers": [{"year": f.year, "item": f.item, **_number(f, urls)} for f in shown],
+            "numbers": [
+                *({"year": f.year, "item": f.item, **_number(f, urls)} for f in shown),
+                *(
+                    [{"year": grant.year, "item": "総務省の公表額", **_published(grant)}]
+                    if grant and shown == [paid]
+                    else []
+                ),
+            ],
         }
         for name, result, shown in rows
     ]
+
+
+def _paid(paid: Figure, grant: Grant | None) -> str:
+    """公表額との比べ。数字を作ったときの結果を写さず、今の公表額ともう一度比べる。"""
+    if paid.method is Method.NOT_LISTED:
+        return NOT_LISTED if grant is None else Checked.UNKNOWN
+    if paid.value is State.TO_CHECK:
+        return Checked.UNKNOWN
+    if grant is None and paid.value == 0:
+        return NOT_LISTED
+    return _same([_amount(paid), grant.total if grant else 0])
 
 
 def _page(name: str, figures: list[Figure]) -> tuple[str, Checked, list[Figure]]:
@@ -249,7 +304,8 @@ def make_from_files() -> dict[str, object]:
     for f in figures:
         if f.pdf not in manifest or f.sha256 != manifest[f.pdf]["sha256"]:
             raise FigureError(f"読んだあとに PDF が替わっている（読み直して build）: {f.pdf}")
-    return make_screen(figures, {pdf: x["url"] for pdf, x in manifest.items()}, parties)
+    urls = {pdf: x["url"] for pdf, x in manifest.items()}
+    return make_screen(figures, urls, parties, load_grants())
 
 
 def main() -> int:

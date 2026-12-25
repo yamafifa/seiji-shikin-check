@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from seiji_shikin import income, reading, tables
+from seiji_shikin import amounts, income, reading, tables
 from seiji_shikin.check import Result, check_income
 from seiji_shikin.income import OTHER, classify, render_income_page
 from seiji_shikin.lines import Kind, Line
@@ -27,6 +27,13 @@ SECRET = "甲野乙郎"  # 作り物の名前
 def confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
     """作り物の PDF は仕分けの一覧に無いので、入口の検査を外す（入口は test_sorting.py で試す）。"""
     monkeypatch.setattr(income, "require_readable", lambda *_: None)
+    says(monkeypatch, "1000")
+
+
+def says(monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+    """会話で見る画像の、名前の確かめに使う文字読み取りの代わり。"""
+    tokens = [Token(text, 0, 0, 1, 1)]
+    monkeypatch.setattr(amounts, "read_images", lambda images: dict.fromkeys(images, tokens))
 
 
 @pytest.mark.parametrize(
@@ -556,9 +563,171 @@ def test_command_writes_the_picture(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
 @pytest.mark.parametrize("text", ["林利子", "森利子 家賃", "利子田", "山田利子"])
 def test_name_is_not_interest(text: str) -> None:
+    """名前は、どれも作り物。"""
     assert classify(text) == (Kind.ITEM, OTHER)
 
 
 @pytest.mark.parametrize("text", ["利子", "3利子", "受取利子", "預金利子", "受取利息(普通預金)"])
 def test_interest(text: str) -> None:
     assert classify(text) == (Kind.ITEM, "利息")
+
+
+@pytest.mark.parametrize("broken", [False, True])
+def test_a_row_found_only_in_the_other_size_is_not_lost(
+    monkeypatch: pytest.MonkeyPatch, broken: bool
+) -> None:
+    """字の大きい行と小さい行が1つの表にあると、どちらの画像でも全部の行は拾えない。"""
+    big = draw_income(amounts=("3000 0" if broken else AMOUNTS[0],))
+    small = draw_income(amounts=("", *AMOUNTS[1:]))
+    lines, _ = run(
+        monkeypatch, lambda _pdf, _page, dpi: (big if dpi == 240 else small).copy(), WORDS, AMOUNTS
+    )
+    assert isinstance(lines, list)
+    assert (lines[0].name, lines[0].amount) == ("政党交付金", None if broken else 300000)
+    assert len(lines) == len(AMOUNTS)
+
+
+@pytest.mark.parametrize("dx", [-400, -150, 0])
+@pytest.mark.parametrize("dy", [-40, 0, 40])
+def test_a_seal_on_an_empty_row_is_not_in_the_picture(
+    monkeypatch: pytest.MonkeyPatch, dx: int, dy: int
+) -> None:
+    page = draw_income(amounts=AMOUNTS[:2])
+    right = LEFT + 0.60 * (RIGHT - LEFT)
+    x, y = right - 200 + dx, TOP + 900 + dy
+    draw = ImageDraw.Draw(page)
+    draw.ellipse((x - 55, y - 55, x + 55, y + 55), outline=0, width=4)
+    for i in range(-2, 3):  # 印の中の字の線
+        draw.line((x - 25, y + i * 14, x + 25, y + i * 14 + 6), fill=0, width=4)
+    draw.line((right - 900, y - 150, right, y + 150), fill=0, width=4)
+    monkeypatch.setattr(income, "render_page", lambda *_: page)
+    image = np.asarray(render_income_page(Path("x.pdf"), 1, tables.DPI))
+    assert image[TOP + 320 :].min() == 255  # 数字の行より下は真っ白
+    assert image[TOP + 140 : TOP + 190].min() < 100
+    assert image[TOP + 240 : TOP + 290].min() < 100
+
+
+@pytest.mark.parametrize("at", range(3))
+def test_rows_from_both_sizes_are_in_order_from_the_top(
+    monkeypatch: pytest.MonkeyPatch, at: int
+) -> None:
+    """1行だけが別の大きさの画像にあっても、行は上から順に並ぶ。"""
+    texts = ("300000", "200000", "500000")
+    big = draw_income(amounts=tuple(a if i == at else "" for i, a in enumerate(texts)))
+    small = draw_income(amounts=tuple("" if i == at else a for i, a in enumerate(texts)))
+    monkeypatch.setattr(
+        income, "render_ocr_page", lambda _pdf, _page, dpi: (big if dpi == 240 else small).copy()
+    )
+    _, layout = reading._income_layout(PageId(Path("x.pdf"), 1, Form.INCOME))
+    ys = [row.amount.y for row in layout.rows if row.amount]
+    assert len(ys) == 3
+    assert ys == sorted(ys)
+
+
+def test_short_amounts_are_hidden_and_seals_beside_the_digits_stay(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """説明に書いた、この画像の限り。3けたまでの行は消え、数字の行の印は残る。"""
+    page = draw_income(amounts=("999", "1000"))
+    x = LEFT + 0.40 * (RIGHT - LEFT)
+    ImageDraw.Draw(page).ellipse((x, TOP + 240, x + 40, TOP + 280), outline=0, width=4)
+    monkeypatch.setattr(income, "render_page", lambda *_: page)
+    image = np.asarray(render_income_page(Path("x.pdf"), 1, tables.DPI))
+    assert image[TOP + 145 : TOP + 185].min() == 255
+    assert image[TOP + 245 : TOP + 275, round(x) : round(x) + 40].min() < 100
+
+
+@pytest.mark.parametrize("text", [SECRET, "甲野", ""])
+def test_no_picture_when_a_name_may_be_left(monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+    """数字の大きさの字が4つ並ぶと、名前でも行に見える。数字が読めないときも、確かめられない。"""
+    monkeypatch.setattr(income, "render_page", lambda *_: draw_income(amounts=("1000",)))
+    says(monkeypatch, text)
+    with pytest.raises(LayoutError) as error:
+        render_income_page(Path("x.pdf"), 1)
+    assert "甲野" not in str(error.value)
+
+
+def test_a_page_without_rows_gives_no_picture(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(income, "render_page", lambda *_: draw_income(amounts=("999",)))
+    with pytest.raises(LayoutError, match="行が見つからない"):
+        render_income_page(Path("x.pdf"), 1)
+
+
+@pytest.mark.parametrize("first", [{0, 2, 4}, {0, 3}, {1, 3}])
+def test_rows_found_in_turns_are_all_kept_with_their_words(
+    monkeypatch: pytest.MonkeyPatch, first: set[int]
+) -> None:
+    """行を飛ばして拾った画像の広い間隔を、そのまま使わない。"""
+    texts = ("300000", "200000", "500000", "400000", "600000")
+    big = draw_income(amounts=tuple(a if i in first else "" for i, a in enumerate(texts)))
+    small = draw_income(amounts=tuple("" if i in first else a for i, a in enumerate(texts)))
+    monkeypatch.setattr(
+        income, "render_ocr_page", lambda _pdf, _page, dpi: (big if dpi == 240 else small).copy()
+    )
+    _, layout = reading._income_layout(PageId(Path("x.pdf"), 1, Form.INCOME))
+    assert len(layout.rows) == 5
+    assert layout.pitch == pytest.approx(100 / HEIGHT, rel=0.05)
+
+
+def test_the_units_found_in_only_one_size_are_not_a_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """片方の画像が、1行目のすぐ上の「百万 千 円」だけを拾っても、行にしない。"""
+    small = draw_income(amounts=("300000", "200000", "500000"))
+    big = draw_income()
+    right = LEFT + 0.60 * (RIGHT - LEFT)
+    for place in range(4):
+        spot = right - 14 - 43 * place, TOP + 140
+        ImageDraw.Draw(big).text(spot, "8", 0, FONT, anchor="rs")
+    monkeypatch.setattr(
+        income, "render_ocr_page", lambda _pdf, _page, dpi: (big if dpi == 240 else small).copy()
+    )
+    _, layout = reading._income_layout(PageId(Path("x.pdf"), 1, Form.INCOME))
+    assert len(layout.rows) == 3
+
+
+@pytest.mark.parametrize("missed", [0, 1, 2])
+def test_every_row_left_in_the_picture_must_be_read(
+    monkeypatch: pytest.MonkeyPatch, missed: int
+) -> None:
+    """ほかの行の数字が読めても、読めない行があれば、名前が無いとは言えない。"""
+    page = draw_income(amounts=("300000", "200000", "500000"))
+    monkeypatch.setattr(income, "render_page", lambda *_: page)
+    seen: list[Token] = []
+    monkeypatch.setattr(amounts, "read_images", lambda images: dict.fromkeys(images, seen))
+    # 残る画像は、1行目の下の端の60画素上から、3行目の12画素下まで。大きさは半分で、まわりに60画素
+    height = (60 + 200 + 12) / 2 + 120
+    for index in range(3):
+        low = 60 + (60 + 100 * index) / 2
+        seen.append(Token("300000", 0, (low - 18) / height, 1, (low + 2) / height))
+    render_income_page(Path("x.pdf"), 1)
+    del seen[missed]
+    with pytest.raises(LayoutError, match="読めない行"):
+        render_income_page(Path("x.pdf"), 1)
+
+
+def test_far_rows_do_not_widen_the_place_of_the_words(monkeypatch: pytest.MonkeyPatch) -> None:
+    """合わせた行がまばらでも、間隔を広げない。広げると、見出しの字が1行目の名前に入る。"""
+    big = draw_income(amounts=("300000", "200000", "500000", "", "", "", "400000"))
+    small = draw_income(amounts=(*[""] * 10, "600000", "", "", "", "700000"))
+    monkeypatch.setattr(
+        income, "render_ocr_page", lambda _pdf, _page, dpi: (big if dpi == 240 else small).copy()
+    )
+    _, layout = reading._income_layout(PageId(Path("x.pdf"), 1, Form.INCOME))
+    assert len(layout.rows) == 6
+    assert layout.pitch == pytest.approx(100 / HEIGHT, rel=0.05)
+
+
+def test_a_blot_in_one_size_does_not_take_the_first_row_away(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    big = draw_income(amounts=("300000", "", "", "400000", "500000", "600000"))
+    small = draw_income()
+    right = LEFT + 0.60 * (RIGHT - LEFT)
+    for place in range(2):
+        spot = right - 14 - 43 * place, TOP + 180 + 55
+        ImageDraw.Draw(small).text(spot, "8", 0, FONT, anchor="rs")
+    monkeypatch.setattr(
+        income, "render_ocr_page", lambda _pdf, _page, dpi: (big if dpi == 240 else small).copy()
+    )
+    _, layout = reading._income_layout(PageId(Path("x.pdf"), 1, Form.INCOME))
+    ys = [round(row.amount.y * HEIGHT) for row in layout.rows if row.amount]
+    assert any(abs(y - (TOP + 180)) < 10 for y in ys)

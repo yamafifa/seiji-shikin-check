@@ -21,8 +21,9 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
+from seiji_shikin import grants
 from seiji_shikin.check import EXPENSE_FORMULAS, SUMMARY_FORMULAS, Result, compare
-from seiji_shikin.collect import LOCAL, MANIFEST_FILE
+from seiji_shikin.collect import LOCAL, MANIFEST_FILE, SOURCES_FILE, load_sources
 from seiji_shikin.fetch import FetchError, Store, write_whole
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
@@ -354,7 +355,7 @@ def build(
         if marks == {Mark.LIVE}:
             live.setdefault((place.year, place.org, place.form), []).append(place)
     for year, org in dict.fromkeys((p.year, p.org) for p in places):
-        for form in ITEMS:
+        for form in (Form.SUMMARY, Form.EXPENSE, Form.BUSINESS):  # その6は grants.py
             pages = live.get((year, org, form), [])
             if len(pages) > 1:
                 problems.append(f"どちらか決まらない（有効なページが {len(pages)}）: {pages[0]}")
@@ -484,9 +485,11 @@ def keep_status(figures: list[Figure], old: list[Figure]) -> tuple[list[Figure],
     kept, notes = [], []
     for f in figures:
         same = before.pop(f.key, None)
-        now = f.value, f.pdf, f.page, f.sha256
-        if same and (same.value, same.pdf, same.page, same.sha256) == now:
+        now = f.value, f.pdf, f.page, f.more, f.sha256
+        if same and (same.value, same.pdf, same.page, same.more, same.sha256) == now:
             f = replace(f, status=same.status)
+        elif same and f.status is Status.CONFIRMED:
+            notes.append(f"人が入れた数字か出典が変わった: {f.year} {f.org} {f.item}")
         elif same:
             notes.append(f"確認したあとに変わったので、未確認に戻した: {f.year} {f.org} {f.item}")
         kept.append(f)
@@ -517,6 +520,15 @@ def _run(args: argparse.Namespace) -> int:
     if args.command == "compare":
         return 1 if print_comparison(places) else 0
     figures, problems = build(places, doubtful=doubtful_groups())
+    paid, more = grants.grant_figures(
+        figures,
+        grants.income_pages(),
+        grants.load_reads(),
+        grants.load_grants(),
+        load_sources(SOURCES_FILE),
+    )
+    figures += paid
+    problems += more
     for problem in problems:
         print(f"要確認 {problem}")
     found = {(f.year, f.org, f.form) for f in figures}

@@ -8,6 +8,7 @@ import pytest
 from seiji_shikin import screen
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
+    GRANT,
     ITEMS,
     Checked,
     Figure,
@@ -18,12 +19,14 @@ from seiji_shikin.figures import (
     Value,
     load_figures,
 )
+from seiji_shikin.grants import Grant
 from seiji_shikin.reading import Form
 from seiji_shikin.screen import NOTHING_BEFORE, SCREEN_FILE, make_screen
 
 PARTIES = {"みほん党": ("みほん党", "政党本部")}
 IN = (900, 300, 600, 500, 400, 50, 10, 0, 20, 30, 60, 0, 5, 65)
 SALES = (75,)
+PAID = (90,)
 OUT = (100, 10, 20, 30, 160, 40, 50, 100, 60, 25, 10, 5, 30, 110, 10, 340, 500)
 
 
@@ -38,21 +41,31 @@ def figures(year: str = "R7", /, **values: Value) -> list[Figure]:
             item,
             values.get(item, value),
             pdf,
-            {Form.SUMMARY: 2, Form.BUSINESS: 3, Form.EXPENSE: 9}[form],
+            {Form.SUMMARY: 2, Form.BUSINESS: 3, Form.INCOME: 4, Form.EXPENSE: 9}[form],
             Method.TALK,
             Status.UNCONFIRMED,
             Checked.MATCH,
             "a1",
         )
-        for form, numbers in ((Form.SUMMARY, IN), (Form.EXPENSE, OUT), (Form.BUSINESS, SALES))
+        for form, numbers in (
+            (Form.SUMMARY, IN),
+            (Form.EXPENSE, OUT),
+            (Form.INCOME, PAID),
+            (Form.BUSINESS, SALES),
+        )
         for item, value in zip(ITEMS[form], numbers, strict=True)
     ]
 
 
-def make(*groups: list[Figure]) -> Any:
+def paid(total: int = 90, year: str = "R7") -> dict[tuple[str, str], Grant]:
+    url = "https://www.soumu.go.jp/paid.pdf"
+    return {(year, "みほん党"): Grant(year, "みほん党", 0, total, total, url)}
+
+
+def make(*groups: list[Figure], grants: dict[tuple[str, str], Grant] | None = None) -> Any:
     every = [f for group in groups for f in group]
     urls = {f.pdf: f"https://www.soumu.go.jp/{f.year}.pdf" for f in every}
-    return make_screen(every, urls, PARTIES)
+    return make_screen(every, urls, PARTIES, paid() if grants is None else grants)
 
 
 def results(row: Any) -> dict[str, str]:
@@ -90,9 +103,9 @@ def test_a_missing_number_party_or_url_stops() -> None:
     with pytest.raises(FigureError, match="足りない"):
         make(figures()[1:])
     with pytest.raises(FigureError, match="どの党"):
-        make_screen(figures(), {"R7/みほん党/報告書.pdf": "u"}, {})
+        make_screen(figures(), {"R7/みほん党/報告書.pdf": "u"}, {}, {})
     with pytest.raises(FigureError, match="URL"):
-        make_screen(figures(), {}, PARTIES)
+        make_screen(figures(), {}, PARTIES, {})
 
 
 @pytest.mark.parametrize("state", [*State])
@@ -174,35 +187,37 @@ def test_a_missing_table_is_not_called_a_match() -> None:
     assert found["事業収入の表の中の足し算"] == "合う"  # ほかの行は変えない
 
 
-# 収入の内訳。本年の収入 600 ＝ 10＋20＋30＋50＋75＋残り 415
+# 収入の内訳。本年の収入 600 ＝ 10＋20＋30＋50＋75＋90＋残り 325
 
 
 def test_the_rest_of_the_income_is_what_the_known_parts_leave() -> None:
     made = make(figures())
     row = made["groups"][0]
-    assert [s["value"] for s in row["sources"]] == [10, 20, 30, 50, 75]
-    assert row["rest"]["value"] == 415
+    assert [s["value"] for s in row["sources"]] == [10, 20, 30, 50, 75, 90]
+    assert row["rest"]["value"] == 325
     assert [*(s["name"] for s in row["sources"]), row["rest"]["name"]] == made["sources"]
-    assert [s["page"] for s in row["sources"]] == [2, 2, 2, 2, 3]
+    assert [s["page"] for s in row["sources"]] == [2, 2, 2, 2, 3, 4]
 
 
 def test_the_subtraction_shows_every_number_it_used() -> None:
     rest = make(figures())["groups"][0]["rest"]
     assert (rest["method"], rest["checked"]) == ("引き算", "確かめていない（引き算）")
-    assert [n["value"] for n in rest["from"]] == [600, 10, 20, 30, 50, 75]
+    assert [n["value"] for n in rest["from"]] == [600, 10, 20, 30, 50, 75, 90]
     assert all("#page=" in n["source"] and n["item"] for n in rest["from"])
 
 
 def test_the_rest_is_as_weak_as_its_weakest_number() -> None:
     confirmed = [replace(f, status=Status.CONFIRMED) for f in figures()]
     assert make(confirmed)["groups"][0]["rest"]["status"] == "確認済み"
-    for item in ("本年の収入額", "党費・会費", BUSINESS_TOTAL):
+    for item in ("本年の収入額", "党費・会費", BUSINESS_TOTAL, GRANT):
         weak = [replace(f, status=Status.UNCONFIRMED) if f.item == item else f for f in confirmed]
         assert make(weak)["groups"][0]["rest"]["status"] == "未確認"
 
 
-@pytest.mark.parametrize("item", ["本年の収入額", "個人からの寄附", BUSINESS_TOTAL])
-@pytest.mark.parametrize("state", [State.STATED_UNKNOWN, State.UNREADABLE, State.NO_PAGE])
+@pytest.mark.parametrize("item", ["本年の収入額", "個人からの寄附", BUSINESS_TOTAL, GRANT])
+@pytest.mark.parametrize(
+    "state", [State.STATED_UNKNOWN, State.UNREADABLE, State.NO_PAGE, State.TO_CHECK]
+)
 def test_one_unknown_number_leaves_no_rest(item: str, state: State) -> None:
     row = make(figures(**{item: state}))["groups"][0]
     assert (row["rest"]["value"], row["rest"]["state"]) == (None, "計算できない")
@@ -211,7 +226,7 @@ def test_one_unknown_number_leaves_no_rest(item: str, state: State) -> None:
 
 def test_a_blank_part_of_the_income_counts_as_nothing() -> None:
     row = make(figures(**{"党費・会費": State.BLANK}))["groups"][0]
-    assert row["rest"]["value"] == 465
+    assert row["rest"]["value"] == 375
     assert (row["sources"][3]["value"], row["sources"][3]["state"]) == (None, "空欄")
     # 事業収入は、表があるのに合計が空欄なら、0円とは言えない
     for item in ("本年の収入額", BUSINESS_TOTAL):
@@ -220,12 +235,12 @@ def test_a_blank_part_of_the_income_counts_as_nothing() -> None:
 
 
 def test_parts_larger_than_the_income_are_told_and_not_shown_as_a_number() -> None:
-    row = make(figures(**{BUSINESS_TOTAL: 491}))["groups"][0]
+    row = make(figures(**{BUSINESS_TOTAL: 401}))["groups"][0]
     assert (row["rest"]["value"], row["rest"]["state"]) == (None, "数字の食い違い")
     assert results(row)["収入の内訳と本年の収入額"] == "合わない"
     check = next(c for c in row["checks"] if c["result"] == "合わない")
-    assert [n["value"] for n in check["numbers"]] == [600, 10, 20, 30, 50, 491]
-    assert make(figures(**{BUSINESS_TOTAL: 490}))["groups"][0]["rest"]["value"] == 0
+    assert [n["value"] for n in check["numbers"]] == [600, 10, 20, 30, 50, 401, 90]
+    assert make(figures(**{BUSINESS_TOTAL: 400}))["groups"][0]["rest"]["value"] == 0
 
 
 def test_a_subtraction_is_never_called_a_match() -> None:
@@ -249,3 +264,48 @@ def test_the_business_table_has_its_own_check() -> None:
         "計算できない",
         unsure,
     )
+
+
+# 政党交付金
+
+
+def test_the_grant_is_compared_with_the_published_amount_again() -> None:
+    name = "政党交付金と総務省の公表額"
+    assert results(make(figures())["groups"][0])[name] == "合う"
+    # 数字を作ったあとに公表額の表が変わっても、前の「合う」を出さない
+    row = make(figures(), grants=paid(91))["groups"][0]
+    assert results(row)[name] == "合わない"
+    assert row["sources"][5]["checked"] == "合わない"
+    assert [n["checked"] for n in row["rest"]["from"] if n["item"] == GRANT] == ["合わない"]
+    check = next(c for c in row["checks"] if c["name"] == name)
+    assert [(n["item"], n["value"]) for n in check["numbers"]] == [
+        (GRANT, 90),
+        ("総務省の公表額", 91),
+    ]
+    assert row["published"]["source"] == "https://www.soumu.go.jp/paid.pdf#page=1"
+    row = make(figures(**{GRANT: State.TO_CHECK}))["groups"][0]
+    assert results(row)[name] == "計算できない"
+    assert row["published"]["value"] == 90
+
+
+def test_a_group_that_is_not_listed_is_not_called_a_match() -> None:
+    name = "政党交付金と総務省の公表額"
+    group = [
+        replace(f, value=0, method=Method.NOT_LISTED, checked=Checked.NO_FORMULA)
+        if f.item == GRANT
+        else f
+        for f in figures()
+    ]
+    row = make(group, grants={})["groups"][0]
+    assert (results(row)[name], row["published"]) == (screen.NOT_LISTED, None)
+    seen = [replace(f, method=Method.PERSON) if f.item == GRANT else f for f in group]
+    assert results(make(seen, grants={})["groups"][0])[name] == screen.NOT_LISTED
+    # 一覧に無いとしていた団体が一覧に載ったら、比べていないとは言わない
+    assert results(make(group)["groups"][0])[name] == "計算できない"
+
+
+def test_every_page_of_the_grant_is_a_source() -> None:
+    group = [replace(f, more=(5, 6)) if f.item == GRANT else f for f in figures()]
+    grant = make(group)["groups"][0]["sources"][5]
+    assert (grant["page"], [m["page"] for m in grant["more"]]) == (4, [5, 6])
+    assert grant["more"][1]["source"] == "https://www.soumu.go.jp/R7.pdf#page=6"

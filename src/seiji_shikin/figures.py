@@ -18,12 +18,15 @@ from seiji_shikin.reading import EXPENSE_ITEMS, SUMMARY_ITEMS, Form
 FIGURES_FILE = Path("data/figures.tsv")
 
 BUSINESS_TOTAL = "事業収入の合計"
+GRANT = "政党交付金"
 # 員数（党費を払った人の数）は金額ではないので持たない
 ITEMS: dict[Form, tuple[str, ...]] = {
     Form.SUMMARY: tuple(x for block in SUMMARY_ITEMS for x in block if x != "員数"),
     Form.EXPENSE: EXPENSE_ITEMS,
     # 行の名前と数は党ごとに違うので、数字として持つのは合計だけ
     Form.BUSINESS: (BUSINESS_TOTAL,),
+    # 1年分の合計。ほかの行は、個人の名前が載りうるので持たない
+    Form.INCOME: (GRANT,),
 }
 
 
@@ -38,6 +41,7 @@ class State(StrEnum):
     STATED_UNKNOWN = "不明"  # 報告書に「不明」と書いてある
     UNREADABLE = "読めない"  # 書いてあるが、読み取れなかった
     NO_PAGE = "ページが無い"
+    TO_CHECK = "要確認"  # 政党交付金の行の合計が、公表額と同じにならない
     UNSURE = "分からない"  # 様式の番号が分からないページがあり、有るとも無いとも言えない
 
 
@@ -50,6 +54,9 @@ class Method(StrEnum):
     ZERO_TOTAL = "総括表の支出が0円"  # 支出の総括表が無いが、総括表の支出が0円
     NO_BUSINESS = "事業収入のページが無い"  # 読んだ0円と区別する
     UNSURE_BUSINESS = "事業収入のページがあるか分からない"
+    SOFT_GRANT = "ソフトで読み、公表額と比べた"
+    NOT_LISTED = "交付先の一覧に無い"  # 読んだ0円と区別する
+    PERSON = "人が報告書を見て入れた"
 
 
 class Status(StrEnum):
@@ -66,7 +73,7 @@ class Checked(StrEnum):
 
 @dataclass(frozen=True)
 class Figure:
-    """previous は、今の値と違った前の読み。"""
+    """previous は、今の値と違った前の読み。more は、金額がまたがるほかのページ。"""
 
     year: str
     org: str
@@ -80,6 +87,7 @@ class Figure:
     checked: Checked
     sha256: str  # 読んだときの PDF の中身の指紋
     previous: tuple[Value, ...] = ()
+    more: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         where = f"{self.year} {self.org} その{self.form} {self.item}"
@@ -87,7 +95,7 @@ class Figure:
             raise FigureError(f"決めていない項目: {where}")
         if not self.pdf.startswith(f"{self.year}/{self.org}/") or not self.pdf.endswith(".pdf"):
             raise FigureError(f"出典の PDF が、年と団体に合わない: {where}")
-        if self.page < 1:
+        if not all(page >= 1 for page in (self.page, *self.more)):
             raise FigureError(f"出典のページが無い: {where}")
         kinds = (Method, self.method), (Status, self.status), (Checked, self.checked)
         if not all(isinstance(value, kind) for kind, value in kinds):
@@ -125,8 +133,9 @@ def save_figures(figures: list[Figure], path: Path = FIGURES_FILE) -> None:
     writer = csv.writer(file, delimiter="\t", lineterminator="\n")
     writer.writerow(_COLUMNS)
     for f in figures:
-        cells = [getattr(f, name) for name in _COLUMNS[:-1]]
-        writer.writerow([*map(str, cells), " ".join(map(str, f.previous))])
+        cells = [getattr(f, name) for name in _COLUMNS[:-2]]
+        lists = [" ".join(map(str, x)) for x in (f.previous, f.more)]
+        writer.writerow([*map(str, cells), *lists])
     write_whole(path, file.getvalue().encode())
 
 
@@ -157,6 +166,7 @@ def _figure(path: Path, number: int, row: dict[str, str]) -> Figure:
             Checked(row["checked"]),
             row["sha256"],
             tuple(map(parse_value, row["previous"].split())),
+            tuple(map(int, row["more"].split())),
         )
     except ValueError as error:
         raise FigureError(f"{path} の {number} 行目：{error}") from error

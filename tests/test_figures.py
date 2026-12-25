@@ -42,6 +42,7 @@ def test_figures_come_back_as_saved(tmp_path: Path) -> None:
     figures = [
         GOOD,
         replace(GOOD, item="支出総額", value=0),
+        replace(GOOD, item="寄附小計", more=(3, 5)),
         replace(GOOD, item="党費・会費", value=State.BLANK, previous=(5, State.STATED_UNKNOWN)),
         replace(GOOD, item="あっせん", value=State.UNREADABLE),
         replace(GOOD, form=Form.EXPENSE, item="合計", value=State.NO_PAGE),
@@ -52,7 +53,7 @@ def test_figures_come_back_as_saved(tmp_path: Path) -> None:
 
 def test_zero_and_the_reasons_for_no_number_are_all_different() -> None:
     texts = ["0", *State]
-    assert len({parse_value(t) for t in texts}) == 6
+    assert len({parse_value(t) for t in texts}) == 7
     assert parse_value("0") == 0
 
 
@@ -72,6 +73,7 @@ def test_only_numbers_and_fixed_words_are_values(text: str) -> None:
         {"pdf": "R6/みほん党/報告書.pdf"},
         {"pdf": "R7/ほかの党/報告書.pdf"},
         {"page": 0},
+        {"more": (3, 0)},
         {"value": -1},
         {"previous": (-1,)},
     ],

@@ -5,6 +5,8 @@ export type Num = {
   state: string;
   source: string;
   page: number;
+  /** 同じ金額がまたがっている、ほかのページ */
+  more: { source: string; page: number }[];
   method: string;
   status: string;
   checked: string;
@@ -28,6 +30,8 @@ export type Group = {
   next: Num;
   sources: Part[];
   rest: Rest;
+  /** 総務省が公表した政党交付金の額。交付先の一覧に無ければ null */
+  published: Num | null;
   uses: Part[];
   usesTotal: Num;
   checks: Check[];
@@ -86,7 +90,7 @@ export function sourceShares(g: Group): Shares {
   const names = result.names.filter((name) => name !== g.rest.name);
   if (names.length > 0) return { kind: 'unknown', names };
   // 残っているのは、事業収入の表の合計が空欄で、0円とは言えないとき（screen.py の _left_over）
-  return { kind: 'unknown', names: g.sources.slice(-1).map((s) => s.name) };
+  return { kind: 'unknown', names: ['事業収入'] };
 }
 
 /**
@@ -145,7 +149,7 @@ export function marks(g: Group): Mark[] {
   if (unknown.length > 0) {
     found.push({
       label: '計算できない',
-      reason: `${unknown.join('')}を確かめられません。報告書に「不明」と書いてあるか、読み取れない数字か、空欄の合計か、載っているページを決められない数字があります。`,
+      reason: `${unknown.join('')}を確かめられません。報告書に「不明」と書いてあるか、読み取れない数字か、空欄の合計か、載っているページを決められない数字か、行を読み取れていないか、足しても公表額と同じにならない政党交付金があります。`,
       strong: true,
     });
   }
