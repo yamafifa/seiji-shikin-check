@@ -1,6 +1,13 @@
 {
   "files": {
-    "includes": ["**", "!dist", "!src/reports.json", "!src/screen.json", "!package-lock.json"]
+    "includes": [
+      "**",
+      "!dist",
+      "!src/donations.json",
+      "!src/reports.json",
+      "!src/screen.json",
+      "!package-lock.json"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "javascript": { "formatter": { "quoteStyle": "single" } }

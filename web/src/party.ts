@@ -1,5 +1,6 @@
 // 1つの党の詳しい画面。政党本部と政治資金団体は、足さずに並べる
 import { amount, type Group, marks, type Num, type Screen, yearName, yen } from './data';
+import { type Donations, givers } from './donation';
 import {
   bar,
   type Child,
@@ -214,7 +215,13 @@ function fileList(report: Report): HTMLElement {
   );
 }
 
-export function partyView(screen: Screen, data: Reports, party: string, year: string): HTMLElement {
+export function partyView(
+  screen: Screen,
+  data: Reports,
+  donations: Donations,
+  party: string,
+  year: string,
+): HTMLElement {
   const all = screen.groups.filter((g) => g.party === party);
   const now = all.filter((g) => g.year === year);
   const max = Math.max(1, ...now.flatMap((g) => [g.income.value ?? 0, g.expense.value ?? 0]));
@@ -222,6 +229,11 @@ export function partyView(screen: Screen, data: Reports, party: string, year: st
     data.reports.find(
       (r) => r.year === year && r.party === party && r.kind === kind && r.role === role,
     );
+  const reportFor = (g: Group) => {
+    const report = reportOf(REPORT, g.role);
+    if (report === undefined) throw new Error('数字のある団体の報告書が一覧にありません');
+    return report;
+  };
   const each = (show: (g: Group) => HTMLElement) =>
     ROLES.map((role) => {
       const g = now.find((x) => x.role === role);
@@ -249,16 +261,23 @@ export function partyView(screen: Screen, data: Reports, party: string, year: st
       ...each((g) => money(g, max)),
     ),
     section(
+      '会社・団体の寄附',
+      [
+        '報告書の「寄附の内訳」にある会社・団体を、1年間の合計が多い順に並べています。行を押すと、1件ずつの日付と金額が出ます。政党本部と政治資金団体の一覧は、足していません。',
+        '名前・金額・日付は、パソコンのソフトなどで読み取ったものです。まだ人が元の PDF と見比べていないものは「未確認」と出します。名前が1字違うだけでも、別の行にしています。会社名の前と後ろのどちらに「株式会社」が付くか、支店の名前が付くかの違いも、別の行です。',
+        '読み方の「会話で2回」は、AI が画像を2回読み、2回が一致したものです。人はまだ見ていません。「総括表」は報告書の始めのほうにある合計の表、「明細」は寄附を1件ずつ載せた表です。',
+      ],
+      ...each((g) =>
+        h('div', { class: 'org' }, orgTitle(g.role, g.org), ...givers(g, reportFor(g), donations)),
+      ),
+    ),
+    section(
       '寄附・交付金（支部のほか、別の団体への寄附も入る）',
       [
         `支出のうち、報告書の「寄附・交付金」の額です。上の使い道の「${DONATION}」と同じ額です。`,
         'だれに渡したかは、このアプリでは読んでいません。下の様式に載っていることがあるので、元の PDF を開いて見てください。「その16」「その15」は、報告書の様式の番号です。その15には、寄附のほかの政治活動費も載っています。リンクは、それぞれの PDF の中で、その様式が始まるページを開きます。',
       ],
-      ...each((g) => {
-        const report = reportOf(REPORT, g.role);
-        if (report === undefined) throw new Error('数字のある団体の報告書が一覧にありません');
-        return donation(g, report);
-      }),
+      ...each((g) => donation(g, reportFor(g))),
     ),
     section(
       `${years.length}年分の移り変わり`,

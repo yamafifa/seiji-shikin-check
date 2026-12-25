@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { amount, type Group, type Screen, yearName, yen } from '../src/data';
+import rawDonations from '../src/donations.json';
 import { mount } from '../src/mount';
 import type { Report, Reports } from '../src/party';
 import rawReports from '../src/reports.json';
 import { partyAddress, placeOf } from '../src/route';
 import raw from '../src/screen.json';
-import { group, num, report, reportsOf, screenOf } from './make';
+import { donationsOf, group, num, report, reportsOf, screenOf } from './make';
 
 const real: Screen = raw;
 const realReports: Reports = rawReports;
@@ -18,7 +19,7 @@ function open(screen: Screen, reports: Reports, address = '') {
   history.replaceState(null, '', address || location.pathname);
   const root = document.createElement('main');
   document.body.replaceChildren(root);
-  mount(root, screen, reports);
+  mount(root, screen, reports, screen === real ? rawDonations : donationsOf(screen));
   const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
   const text = (selector: string) => all(selector).map((e) => e.textContent);
   const section = (index: number) => {
@@ -290,7 +291,7 @@ describe('その年のお金', () => {
     const screen = screenOf([group('甲党', 1, 1), fundOf(group('乙協会', 1, 1), '乙協会')]);
     const page = open(screen, reportsOf(screen), partyAddress('R7', '甲党'));
     expect(texts(page.section(0), '.nothing')).toEqual(['政治資金団体は一覧に無い']);
-    expect(texts(page.section(2), '.nothing')).toContain('政治資金団体は、どの年の一覧にも無い');
+    expect(texts(page.section(3), '.nothing')).toContain('政治資金団体は、どの年の一覧にも無い');
     expect(page.text('.scope')).toEqual(['政党本部と政治資金団体の分だけ。支部の分は含まない']);
     expect(page.root.textContent).not.toContain('乙協会');
   });
@@ -330,7 +331,7 @@ describe('寄附・交付金', () => {
   const donation = (value: number | string, own: Partial<Report>, count = 3) => {
     const screen = screenOf([group('甲党', 100, 100, [0, 0, 0, 0, 0, value, 0])]);
     const main = { ...report('R7', '甲党', undefined, undefined, undefined, count), ...own };
-    return open(screen, reportsOf(screen, [main]), partyAddress('R7', '甲党')).section(1);
+    return open(screen, reportsOf(screen, [main]), partyAddress('R7', '甲党')).section(2);
   };
 
   test('いくつかの PDF にまたがっても、始まりのページが全部出る', () => {
@@ -387,7 +388,7 @@ describe('寄附・交付金', () => {
     const last = (expense: number | string) => {
       const screen = screenOf([group('甲党', 0, expense, [expense, 0, 0, 0, 0, 0, 0])]);
       const page = open(screen, reportsOf(screen), partyAddress('R7', '甲党'));
-      return texts(page.section(1), '.starts li')[1];
+      return texts(page.section(2), '.starts li')[1];
     };
     expect(last(0)).toBe('政治活動費の内訳（その15）：支出が0円で、このページも無い');
     for (const expense of [1, '読めない', '空欄']) {
@@ -409,7 +410,7 @@ describe('3年分の移り変わり', () => {
     const g = (income: number | string, expense: number, year: string) =>
       group('甲党', income, expense, undefined, year);
     const screen = screenOf([g(400, 100, 'R7'), g('読めない', 200, 'R6')], YEARS);
-    const section = open(screen, reportsOf(screen), partyAddress('R7', '甲党')).section(2);
+    const section = open(screen, reportsOf(screen), partyAddress('R7', '甲党')).section(3);
     const [income, expense] = [...section.querySelectorAll<HTMLElement>('.trend')];
     if (!income || !expense) throw new Error('棒が無い');
     expect(texts(income, 'li')).toEqual([
@@ -436,7 +437,7 @@ describe('3年分の移り変わり', () => {
     const before = group('甲党', 1, 1, undefined, 'R6');
     before.checks = [{ name: '検算', result: '計算できない', numbers: [] }];
     const screen = screenOf([now, before], YEARS);
-    const section = open(screen, reportsOf(screen), partyAddress('R7', '甲党')).section(2);
+    const section = open(screen, reportsOf(screen), partyAddress('R7', '甲党')).section(3);
     const rows = [...section.querySelectorAll<HTMLElement>('tbody tr')];
     expect(rows.map((r) => texts(r, '.mark'))).toEqual([
       [],
@@ -451,7 +452,7 @@ describe('3年分の移り変わり', () => {
       group('甲党', 1000, 1000),
       { ...fundOf(group('甲協会', 10, 5), '甲協会'), party: '甲党' },
     ]);
-    const section = open(screen, reportsOf(screen), partyAddress('R7', '甲党')).section(2);
+    const section = open(screen, reportsOf(screen), partyAddress('R7', '甲党')).section(3);
     const orgs = [...section.querySelectorAll<HTMLElement>('.org')];
     expect(orgs.map((o) => texts(o, 'h3')[0])).toEqual([
       '政党本部（甲党）',
@@ -469,7 +470,7 @@ describe('元の報告書', () => {
     const screen = screenOf([group('甲党', 1, 1)]);
     const more = [report('R7', '甲党', '使途等報告書', '政党本部', '甲党', 2)];
     const page = open(screen, reportsOf(screen, more), partyAddress('R7', '甲党'));
-    const section = page.section(3);
+    const section = page.section(4);
     expect(texts(section, '.files li')).toEqual([
       '1番目／全部で1個 中身の説明は、一覧に無い',
       '1番目／全部で2個 支出(1)',
@@ -492,15 +493,15 @@ describe('元の報告書', () => {
     const page = open(screen, reportsOf(screen, more), partyAddress('R7', '甲党'));
     expect(texts(page.section(0), '.nothing')[0]).toBe('この年の収支報告書は一覧に無い');
     expect(page.section(0).textContent).not.toMatch(/\d円/);
-    expect(texts(page.section(3), '.files li')).toHaveLength(1);
-    expect(texts(page.section(3), '.nothing')).toContain('この年の収支報告書は一覧に無い');
+    expect(texts(page.section(4), '.files li')).toHaveLength(1);
+    expect(texts(page.section(4), '.nothing')).toContain('この年の収支報告書は一覧に無い');
     expect(page.all('.legend')).toEqual([]);
     page.all('nav button')[1]?.click();
     expect(texts(page.section(0), '.colors .legend')).toEqual([
       screen.sources.join(''),
       screen.uses.join(''),
     ]);
-    expect(texts(page.section(3), '.nothing')).toContain('この年の使途等報告書は一覧に無い');
+    expect(texts(page.section(4), '.nothing')).toContain('この年の使途等報告書は一覧に無い');
   });
 });
 
@@ -565,7 +566,7 @@ describe('本物のデータ', () => {
   test('行き先のページが無い9つは「見つからない」と出て、その15へ行ける', () => {
     const missing: string[] = [];
     for (const g of real.groups) {
-      const section = open(real, realReports, partyAddress(g.year, g.party)).section(1);
+      const section = open(real, realReports, partyAddress(g.year, g.party)).section(2);
       const own = [...section.querySelectorAll<HTMLElement>('.org')].find((o) =>
         o.querySelector('h3')?.textContent?.startsWith(g.role),
       );

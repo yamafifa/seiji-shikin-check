@@ -353,7 +353,7 @@ def _parse_date(digits: str | None, row: DigitRow | None, span: tuple[float, flo
         return ""
     year, rest = digits[: counts[0]], digits[counts[0] :]
     month, day = int(rest[: counts[1]]), int(rest[counts[1] :])
-    if not (1 <= month <= 12 and 1 <= day <= 31):
+    if not (int(year) >= 1 and 1 <= month <= 12 and 1 <= day <= 31):
         return ""
     return f"{int(year)}-{month}-{day}"
 
