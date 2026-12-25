@@ -1,16 +1,18 @@
 """確認の画面の HTML。JavaScript は使わない。どの文字も、書き出す前に escape を通す。"""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from html import escape
 
-from seiji_shikin.confirm import MONEY_ONLY, Now, Sheet, Shown, show_entry
+from seiji_shikin.confirm import ADDED, MONEY_ONLY, Now, Sheet, Shown, show_entry
 from seiji_shikin.figures import SEEN, Checked, Figure, Method, State, Status
+from seiji_shikin.grants import GrantView, IncomePage
 from seiji_shikin.reading import Form
 
 FORM_NAMES = {
     Form.SUMMARY: "総括表（収入と支出のまとめ）",
     Form.EXPENSE: "支出の表",
     Form.BUSINESS: "事業収入",
+    Form.INCOME: "政党交付金",
 }
 ZOOMS = {"1": "幅に合わせる", "2": "2倍", "3": "3倍"}
 SHOWS = {"all": "全部", "left": "未確認だけ", "doubt": "要確認だけ"}
@@ -20,6 +22,16 @@ _RESULTS = {
     Checked.UNKNOWN: "計算できない",
     Checked.NO_FORMULA: "足し算の式が無い",
 }
+_COMPARED = {
+    Checked.MATCH: "公表額と一致",
+    Checked.MISMATCH: "数字の食い違い",
+    Checked.UNKNOWN: "合計が決まらない",
+    Checked.NO_FORMULA: "比べる公表額が無い",
+}
+
+
+def _result(form: Form, checked: Checked) -> str:
+    return (_COMPARED if form is Form.INCOME else _RESULTS)[checked]
 
 
 def _year(year: str) -> str:
@@ -78,7 +90,7 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
         f"<tr><td>{_year(s.year)}</td><td>{escape(s.org)}</td>"
         f'<td><a href="/page/{s.number}">{FORM_NAMES[s.form]}</a></td>'
         f'<td class="number">{f"{s.left}個" if s.left else "済み"}</td>'
-        f"<td{_alert(s.checked)}>{_RESULTS[s.checked]}</td></tr>"
+        f"<td{_alert(s.checked)}>{_result(s.form, s.checked)}</td></tr>"
         for s in chosen
     )
     table = (
@@ -89,8 +101,8 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
     )
     body = f"""<main>
 <h1>読み取りの確認</h1>
-<p>残りは {pages}ページ・{left}個です（全部で {len(now.sheets)}ページ）。
-政党交付金と、ページの無い数字は、この画面にはまだ出ません。</p>
+<p>残りは {pages}件・{left}個です（全部で {len(now.sheets)}件）。1件は、報告書の1ページです。
+政党交付金だけは、1つの団体の1年分を1件にしています。報告書にページの無い数字は、この画面にはまだ出ません。</p>
 {start}
 {f'<section class="notice"><h2>要確認</h2><ul>{problems}</ul></section>' if problems else ""}
 <nav>{tabs}</nav>
@@ -162,6 +174,7 @@ def sheet_page(
     hidden = (
         f'<input type="hidden" name="token" value="{escape(token)}">'
         f'<input type="hidden" name="stamp" value="{sheet.stamp}">'
+        f'<input type="hidden" name="of" value="{escape(sheet.place)}">'
     )
     seen = len(sheet.figures) - sheet.left
     fixed = any(f.status is Status.FIXED for f in sheet.figures)
@@ -200,6 +213,157 @@ def sheet_page(
     return _frame(f"{_year(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
 
 
+def grant_page(
+    sheet: Sheet,
+    grant: GrantView,
+    *,
+    urls: Mapping[str, str],
+    token: str,
+    sample: bool,
+    following: Sheet | None = None,
+    zoom: str = "1",
+    notice: str = "",
+    entries: Mapping[str, str] | None = None,
+    why: Mapping[str, str] | None = None,
+    added: Collection[int] | None = None,
+) -> str:
+    """政党交付金の1年分。画像は出さず、総務省の PDF のリンクだけを並べる。
+
+    urls は PDF から総務省の URL。added は、選んであるページ（grant.pages の中の位置）。
+    """
+    entries, why = entries or {}, why or {}
+    added = sheet.added if added is None else added
+    figure = sheet.figures[0]
+    several = len({p.pdf for p in grant.pages}) > 1
+
+    def name(p: IncomePage) -> str:
+        return f"{p.pdf.rsplit('/', 1)[-1]} の {p.page}ページ" if several else f"{p.page}ページ"
+
+    def link(p: IncomePage) -> str:
+        return (
+            f'<a href="{escape(f"{urls[p.pdf]}#page={p.page}")}" target="_blank" rel="noopener">'
+            f"総務省の PDF の {escape(name(p))}を開く</a>"
+        )
+
+    places = {(sheet.pdf, n) for n in (sheet.page, *figure.more)}
+    main = "".join(f"<li>{link(p)}</li>" for p in grant.pages if (p.pdf, p.page) in places)
+    more = "".join(
+        f"<li>{link(p)}<br><small>"
+        + (
+            "表の形が分からず、政党交付金の行があるか、ソフトでは言えないページです"
+            if p in grant.unclear
+            else "政党交付金の行がありますが、合計に足していません"
+        )
+        + "</small></li>"
+        for p in sheet.others
+    )
+    unsure = (
+        "<p>「ほかに見る所」に、政党交付金の行が無いことも見てください。</p>"
+        if any(p in grant.unclear for p in sheet.others)
+        else ""
+    )
+    undecided = isinstance(figure.value, State)
+    rest = "".join(f"<li>{link(p)}</li>" for p in sheet.without_rows)
+    boxes = "".join(
+        f'<label><input type="checkbox" name="p{i}" value="on"{" checked" if i in added else ""}>'
+        f"{escape(name(p))}</label>"
+        for i, p in enumerate(grant.pages)
+    )
+    wrong = f'<span class="alert" id="whypages">{escape(why[ADDED])}</span>' if ADDED in why else ""
+    entry = entries.get(figure.item, show_entry(figure.value))
+    row = _row(0, figure, entry, why.get(figure.item, ""), alone=True)
+    goes = (
+        f' <a href="/page/{following.number}?zoom={escape(zoom)}">次の未確認のページへ</a>'
+        if following
+        else ""
+    )
+    undo = (
+        f'<button name="do" value="undo">{_undo_grant(figure, grant)}</button>'
+        if figure.status in SEEN
+        else ""
+    )
+    body = f"""<header><p><a href="/">一覧</a>{goes}</p>
+<h1>{_where(sheet)}</h1></header>
+{f'<p class="notice" role="status">{escape(notice)}</p>' if notice else ""}
+<div class="desk grant">
+<section>
+<h2>{"見るページ" if undecided else ADDED}</h2>
+<p>「その他の収入」のページです。人の名前が載りうるので、この画面には画像を出しません。
+リンクを開き、「政党交付金」と書いてある行の金額を、全部足してください。
+×印や訂正印で取り消した行とページは足しません。</p>
+<ul>{main}</ul>
+{f"<h2>ほかに見る所</h2><ul>{more}</ul>{unsure}" if more else ""}
+{_without_rows(rest, opened=sheet.doubtful) if rest else ""}
+<h2>総務省による公表額</h2>
+{_published(grant, sample=sample)}
+</section>
+<section>
+<form method="post" action="/page/{sheet.number}" id="save" autocomplete="off">
+<input type="hidden" name="token" value="{escape(token)}">
+<input type="hidden" name="stamp" value="{sheet.stamp}">
+<input type="hidden" name="of" value="{escape(sheet.place)}">
+<input type="hidden" name="zoom" value="{escape(zoom)}">
+<button name="do" value="changed" class="enter" tabindex="-1" aria-hidden="true">保存</button>
+<table><thead><tr><th>項目</th><th>1年分の合計（円）</th><th>公表額との比べ</th><th>状態</th></tr>
+</thead><tbody>{row}</tbody></table>
+<fieldset class="pages"{' aria-describedby="whypages"' if wrong else ""}>
+<legend>{ADDED}</legend>{boxes}{wrong}</fieldset>
+<p class="hint">報告書と違えば、金額と、足したページを直します。公表額と違っても、
+報告書のとおりに入れてください（公表額には合わせません）。{_same_pages(grant)}</p>
+<div class="buttons">
+<button name="do" value="changed">変えた所だけ保存</button>
+<button name="do" value="all" class="main">総務省の PDF で全部見た（確認済みにして次へ）</button>
+</div>{undo}</form>
+</section></div>"""
+    return _frame(f"{_year(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
+
+
+def _without_rows(links: str, *, opened: bool) -> str:
+    """ソフトが行を見落とすこともある。合計が合わないときは、始めから開いておく。"""
+    return f"""<details{" open" if opened else ""}>
+<summary>ソフトが、行が無いと読んだページ</summary>
+<p>見落としもありえます。足した額が公表額と合わないときは、ここも見てください。</p>
+<ul>{links}</ul></details>"""
+
+
+def _same_pages(grant: GrantView) -> str:
+    """金額が読みと同じなら、出典は読んだページのまま。読めた金額が無ければ、当てはまらない。"""
+    read = grant.read
+    if isinstance(read.value, State) or read.method is Method.NOT_LISTED:
+        return ""
+    return (
+        f"\n金額が、ソフトなどが読んだ金額（{read.value:,}円）と同じなら、"
+        "ページの選び方を変えても、読んだページのままになります。"
+    )
+
+
+def _undo_grant(figure: Figure, grant: GrantView) -> str:
+    """取り消すと、どうなるか。"""
+    if grant.read.method is Method.NOT_LISTED:
+        return "確認を取り消す（0円に戻り、この画面には出なくなります）"
+    if isinstance(grant.read.value, State):
+        return "確認を取り消す（金額が消えて「要確認」に戻ります）"
+    if figure.status is Status.FIXED:
+        return "確認を取り消す（直した値が消えて、元の読みに戻ります）"
+    return "確認を取り消す"
+
+
+def _published(grant: GrantView, *, sample: bool) -> str:
+    paid = grant.published
+    if paid is None:
+        return "<p>交付先の一覧に、この団体はありません。</p>"
+    table = "総務省の公表額の表（PDF）"
+    # 見本の公表額も、形の決まりで総務省のサイトの名前になる。押せないようにする
+    shown = (
+        f"{table}（見本なので開けません）"
+        if sample
+        else f'<a href="{escape(paid.url)}#page=1" target="_blank" rel="noopener">{table}を開く</a>'
+    )
+    return f"""<p class="number"><strong>{paid.total:,}円</strong><br>
+<small>12月より前に {paid.before:,}円、12月に {paid.december:,}円</small></p>
+<p>{shown}</p>"""
+
+
 def _limits(sheet: Sheet) -> str:
     """金額の欄だけの画像の見方。"""
     if sheet.form is Form.BUSINESS:
@@ -210,7 +374,8 @@ def _limits(sheet: Sheet) -> str:
     return text + "迷ったら、総務省の PDF で確かめてください。"
 
 
-def _row(index: int, f: Figure, entry: str, why: str) -> str:
+def _row(index: int, f: Figure, entry: str, why: str, *, alone: bool = False) -> str:
+    """alone は、数字が1つだけのページ。1つずつの取り消しを出さない。"""
     before = "・".join(f"{v}" if isinstance(v, State) else f"{v:,}" for v in f.previous)
     notes = [f'<span class="alert" id="why{index}">{escape(why)}</span>'] if why else []
     if isinstance(f.value, State) and f.value not in (State.BLANK, State.STATED_UNKNOWN):
@@ -220,7 +385,7 @@ def _row(index: int, f: Figure, entry: str, why: str) -> str:
     undo = (
         f'<button name="item" value="{escape(f.item)}"'
         f' aria-label="{escape(f.item)}の確認を取り消す">取り消す</button>'
-        if f.status in SEEN
+        if f.status in SEEN and not alone
         else ""
     )
     state = f'<span class="{"seen" if f.status in SEEN else "soft"}">{f.status}</span>'
@@ -231,7 +396,7 @@ def _row(index: int, f: Figure, entry: str, why: str) -> str:
         f'<tr><th scope="row"><label for="v{index}">{escape(f.item)}</label></th>'
         f'<td><input id="v{index}" name="v{index}" value="{escape(entry)}" maxlength="24"'
         f"{invalid}>{''.join(f'<small>{n}</small>' for n in notes)}</td>"
-        f"<td{_alert(f.checked)}>{_RESULTS[f.checked]}</td><td>{state}{undo}</td></tr>"
+        f"<td{_alert(f.checked)}>{_result(f.form, f.checked)}</td><td>{state}{undo}</td></tr>"
     )
 
 
@@ -291,6 +456,11 @@ section:has(#z2:checked) .picture img { width: 200%; }
 section:has(#z3:checked) .picture img { width: 300%; }
 .zoom { display: flex; gap: 1rem; margin: 0 0 .5rem; padding: 0; border: 0; color: var(--soft); }
 .zoom legend { float: left; margin-right: 1rem; }
+.grant ul { margin: 0 0 1rem; padding-left: 1.2rem; } .grant small { color: var(--soft); }
+.grant h2 { margin: 1.2rem 0 .3rem; } .grant h2:first-child { margin-top: 0; }
+.pages { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1rem 0; padding: .6rem 1rem;
+  border: 1px solid var(--line); border-radius: 4px; }
+.pages .alert { flex-basis: 100%; }
 td input { width: 11rem; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: 3px;
   background: var(--surface); color: var(--ink); font: inherit; text-align: right;
   font-variant-numeric: tabular-nums; }

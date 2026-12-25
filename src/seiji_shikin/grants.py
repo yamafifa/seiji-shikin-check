@@ -52,6 +52,7 @@ from seiji_shikin.figures import (
     Status,
     Value,
     parse_value,
+    rows_in_order,
 )
 from seiji_shikin.lines import Kind, Line
 from seiji_shikin.measure import METHODS
@@ -192,7 +193,7 @@ def _tsv(columns: tuple[str, ...], rows: Iterable[Iterable[object]]) -> bytes:
 def _rows(path: Path, columns: tuple[str, ...]) -> list[dict[str, str]]:
     with path.open(encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file, delimiter="\t")
-        rows = list(reader)
+        rows = rows_in_order(path, reader)
     if tuple(reader.fieldnames or ()) != columns:
         raise FigureError(f"{path} の列が違う")
     if any(None in row or None in row.values() for row in rows):
@@ -256,14 +257,16 @@ def load_reads(path: Path = READS_FILE) -> list[PageRead]:
     if not path.exists():
         return []
     reads = []
-    for row in _rows(path, _READ_COLUMNS):
-        if row["stopped"] not in ("", SHAPE):
-            raise FigureError(f"{path} に決めていない言葉がある")
-        amounts = tuple(map(parse_value, row["amounts"].split()))
-        reader = Reader(row["reader"])
-        reads.append(
-            PageRead(row["pdf"], int(row["page"]), reader, amounts, row["stopped"], row["sha256"])
-        )
+    for number, row in enumerate(_rows(path, _READ_COLUMNS), start=2):
+        try:
+            if row["stopped"] not in ("", SHAPE):
+                raise ValueError
+            amounts = tuple(map(parse_value, row["amounts"].split()))
+            reader, page = Reader(row["reader"]), int(row["page"])
+        except ValueError:
+            # 手で書いた文字は、名前かもしれないので出さない
+            raise FigureError(f"{path} の {number} 行目に、決めていない言葉がある") from None
+        reads.append(PageRead(row["pdf"], page, reader, amounts, row["stopped"], row["sha256"]))
     if len({(r.pdf, r.page, r.reader) for r in reads}) != len(reads):
         raise FigureError(f"{path} に同じページの読みが2つある")
     return reads
@@ -382,39 +385,47 @@ def _pages_to_see(
     return [p for p in pages if _page_amounts(p, reads)[0] != ()]
 
 
+def _figure(
+    base: Figure,
+    value: Value,
+    method: Method,
+    checked: Checked,
+    at: list[IncomePage],
+    status: Status = Status.UNCONFIRMED,
+    previous: tuple[Value, ...] = (),
+) -> Figure:
+    """at は出典のページ。無ければ、base のページを借りる。"""
+    pdf, page, sha256 = (at[0].pdf, at[0].page, at[0].sha256) if at else _place(base)
+    if {p.pdf for p in at} - {pdf}:
+        raise FigureError(f"政党交付金の行が、2つ以上の PDF にある: {base.year} {base.org}")
+    return replace(
+        base,
+        form=Form.INCOME,
+        item=GRANT,
+        value=value,
+        pdf=pdf,
+        page=page,
+        method=method,
+        status=status,
+        checked=checked,
+        sha256=sha256,
+        previous=previous,
+        more=tuple(p.page for p in at[1:]),
+    )
+
+
 def grant_figure(
     base: Figure,
     pages: list[IncomePage],
     reads: dict[tuple[str, int, Reader], PageRead],
     published: Grant | None,
 ) -> Figure:
-    """base は、ページが無いときに出典にする、同じ団体・年の数字。
+    """人が入れた合計を、読みに重ねる。読みと同じなら「確認済み」、違えば「直した」。
 
+    base は、ページが無いときに出典にする、同じ団体・年の数字。
     published が無いのは、総務省の一覧に載っていない団体。
     """
-    amounts = {p: _page_amounts(p, reads) for p in pages}
-    with_rows = [p for p, (values, _) in amounts.items() if values]
-    to_see = _pages_to_see(pages, reads) or pages
-
-    def figure(value: Value, method: Method, checked: Checked, at: list[IncomePage]) -> Figure:
-        pdf, page, sha256 = (at[0].pdf, at[0].page, at[0].sha256) if at else _place(base)
-        if {p.pdf for p in at} - {pdf}:
-            raise FigureError(f"政党交付金の行が、2つ以上の PDF にある: {base.year} {base.org}")
-        return replace(
-            base,
-            form=Form.INCOME,
-            item=GRANT,
-            value=value,
-            pdf=pdf,
-            page=page,
-            method=method,
-            status=Status.CONFIRMED if method is Method.PERSON else Status.UNCONFIRMED,
-            checked=checked,
-            sha256=sha256,
-            previous=(),
-            more=tuple(p.page for p in at[1:]),
-        )
-
+    read = _read_figure(base, pages, reads, published)
     person = [
         (p, r)
         for p in pages
@@ -423,30 +434,50 @@ def grant_figure(
     totals = [x for _, read in person for x in read.amounts]
     if person and len(totals) != 1:
         raise FigureError(f"人が入れた1年分の合計が、1つではない: {base.year} {base.org}")
-    if person:
-        amount = totals[0]
-        if published is None and amount == 0:
-            checked = Checked.NO_FORMULA  # 比べる相手が無い
-        else:
-            # 総務省の一覧に無いのに、報告書に交付金があるなら、食い違っている
-            same = published is not None and amount == published.total
-            checked = Checked.MATCH if same else Checked.MISMATCH
-        return figure(amount, Method.PERSON, checked, [p for p, _ in person])
+    if not person:
+        return read
+    amount = totals[0]
+    # 「要確認」と、一覧に無いので0円とした数字は、報告書から読めた金額ではない
+    was_read = type(read.value) is int and read.method is not Method.NOT_LISTED
+    if was_read and amount == read.value:
+        return replace(read, status=Status.CONFIRMED)
+    if published is None and amount == 0:
+        checked = Checked.NO_FORMULA  # 比べる相手が無い
+    else:
+        # 総務省の一覧に無いのに、報告書に交付金があるなら、食い違っている
+        same = published is not None and amount == published.total
+        checked = Checked.MATCH if same else Checked.MISMATCH
+    status = Status.FIXED if was_read else Status.CONFIRMED
+    before = (read.value,) if was_read else ()
+    at = [p for p, _ in person]
+    return _figure(base, amount, Method.PERSON, checked, at, status, before)
+
+
+def _read_figure(
+    base: Figure,
+    pages: list[IncomePage],
+    reads: dict[tuple[str, int, Reader], PageRead],
+    published: Grant | None,
+) -> Figure:
+    """ソフトと会話の読みだけから作る数字。"""
+    amounts = {p: _page_amounts(p, reads) for p in pages}
+    with_rows = [p for p, (values, _) in amounts.items() if values]
+    to_see = _pages_to_see(pages, reads) or pages
     if published is None and not with_rows:
-        return figure(0, Method.NOT_LISTED, Checked.NO_FORMULA, [])
+        return _figure(base, 0, Method.NOT_LISTED, Checked.NO_FORMULA, [])
     values = [x for found, _ in amounts.values() for x in found or ()]
     numbers = [x for x in values if not isinstance(x, State)]
     talked = [by_talk for found, by_talk in amounts.values() if found]
     whole = values and len(numbers) == len(values) and len({p.pdf for p in with_rows}) == 1
     if published and whole and sum(numbers) == published.total:
         method = Method.TALK if any(talked) else Method.SOFT_GRANT
-        return figure(sum(numbers), method, Checked.MATCH, with_rows)
+        return _figure(base, sum(numbers), method, Checked.MATCH, with_rows)
     # 会話の読みでも、違えば数字にしない。訂正で取り消したページも足しているかもしれず、
     # それを見分けられるのは、元のページの全部を見た人だけ
     # 出典の PDF は1つだけ。2つに分かれていれば、行のあるほうにする
     pdf = (with_rows or to_see)[0].pdf
     first = [p for p in to_see if p.pdf == pdf]
-    return figure(State.TO_CHECK, Method.SOFT_GRANT, Checked.UNKNOWN, first)
+    return _figure(base, State.TO_CHECK, Method.SOFT_GRANT, Checked.UNKNOWN, first)
 
 
 def _place(base: Figure) -> tuple[str, int, str]:
@@ -464,8 +495,11 @@ def grant_figures(
     by_key = {(r.pdf, r.page, r.reader): r for r in reads}
     current = {(p.pdf, p.page): p.sha256 for p in pages}
     problems = [
+        # 今ある PDF のページでなければ、手で書いた文字でありうるので、行の番号だけを出す
         f"政党交付金の読みが、今のページと合わない: {r.pdf} の {r.page} ページ（{r.reader}）"
-        for r in reads
+        if (r.pdf, r.page) in current
+        else f"政党交付金の読みが、今のページと合わない: {READS_FILE} の {number} 行目"
+        for number, r in enumerate(reads, start=2)
         if current.get((r.pdf, r.page)) != r.sha256
     ]
     found = []
@@ -489,6 +523,49 @@ def grant_figures(
             )
             problems.append(f"政党交付金が{what}: {figure.pdf} の {places} ページ{also}")
     return found, problems
+
+
+@dataclass(frozen=True)
+class GrantView:
+    """1つの団体・年の政党交付金を、人が確かめるときに見るもの。"""
+
+    read: Figure  # 人の値を重ねる前の数字
+    published: Grant | None
+    pages: tuple[IncomePage, ...]  # その団体・年の、その他の収入のページ全部
+    unclear: tuple[IncomePage, ...]  # 交付金の行があるか、ソフトでは言えないページ
+    with_rows: tuple[IncomePage, ...]
+
+
+def grant_views(
+    figures: list[Figure],
+    pages: list[IncomePage],
+    reads: list[PageRead],
+    grants: dict[tuple[str, str], Grant],
+    sources: Sources,
+) -> dict[tuple[str, str], GrantView]:
+    """年と団体から、画面で見るもの。引数は grant_figures と同じ。"""
+    by_key = {(r.pdf, r.page, r.reader): r for r in reads}
+    views = {}
+    for base in figures:
+        if (base.form, base.item) != (Form.SUMMARY, "本年の収入額"):
+            continue
+        published = grants.get((base.year, sources.parties.get(base.org, "")))
+        mine = [p for p in pages if (p.year, p.org) == (base.year, base.org)]
+        amounts = {p: _page_amounts(p, by_key)[0] for p in mine}
+        views[base.year, base.org] = GrantView(
+            _read_figure(base, mine, by_key, published),
+            published,
+            tuple(mine),
+            tuple(p for p, values in amounts.items() if values is None),
+            tuple(p for p, values in amounts.items() if values),
+        )
+    return views
+
+
+def without_person(reads: Iterable[PageRead], year: str, org: str) -> list[PageRead]:
+    """その団体・年に人が入れた合計を除いた読み。"""
+    mine = f"{year}/{org}/"
+    return [r for r in reads if r.reader is not Reader.PERSON or not r.pdf.startswith(mine)]
 
 
 def _run(args: argparse.Namespace) -> None:

@@ -102,6 +102,23 @@ def test_nothing_is_added_when_one_line_is_wrong(tmp_path: Path, bad: str) -> No
     assert (tmp_path / "talk1.tsv").read_bytes() == before
 
 
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "甲野乙郎",
+        "甲野乙郎\t2\t有効\t1",
+        f"{PDF}\t甲野乙郎\t有効\t1",
+        f"{PDF}\t2\t甲野乙郎\t1",
+        f"{PDF}\t2\t有効\t甲野乙郎",
+        f"{PDF}\t2\t有効\t1",
+    ],
+)
+def test_a_wrong_line_is_told_by_its_number_and_not_by_its_words(tmp_path: Path, bad: str) -> None:
+    with pytest.raises(FigureError, match="2 行目") as error:
+        add_talk("talk1", ["\n", bad], [SUMMARY], tmp_path)
+    assert "甲野" not in str(error.value)
+
+
 def test_a_page_written_twice_is_not_loaded(tmp_path: Path) -> None:
     add_talk("talk1", [line(SUMMARY, IN)], [SUMMARY], tmp_path)
     path = tmp_path / "talk1.tsv"

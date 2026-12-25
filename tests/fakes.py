@@ -1,10 +1,15 @@
-"""総務省のサイトの代わりに使う、手元の偽のサーバーと、中身の無い PDF。"""
+"""総務省のサイトの代わりに使う、手元の偽のサーバーと、中身の無い PDF と、ブラウザの代わり。"""
 
 import io
+import re
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass, field
+from html import unescape
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlencode
 
 import pypdfium2 as pdfium
 
@@ -75,3 +80,66 @@ def serve() -> Iterator[FakeSite]:
 
 def quick(site: FakeSite) -> Client:
     return Client(site.origin, sleep=lambda _: None)
+
+
+# ---- ふつうのブラウザの代わり
+
+
+@dataclass
+class Answer:
+    code: int
+    headers: dict[str, str]
+    body: bytes
+
+    @property
+    def text(self) -> str:
+        return self.body.decode()
+
+
+@dataclass
+class Browser:
+    """自分の画面から送る、ふつうのブラウザの代わり。"""
+
+    port: int
+    extra: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def origin(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def ask(self, method: str, path: str, body: str | None, headers: dict[str, str]) -> Answer:
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=60)
+        try:
+            connection.request(method, path, body, headers)
+            got = connection.getresponse()
+            return Answer(got.status, dict(got.getheaders()), got.read())
+        finally:
+            connection.close()
+
+    def get(self, path: str, **headers: str) -> Answer:
+        named = {k.replace("_", "-"): v for k, v in headers.items()}
+        return self.ask("GET", path, None, named)
+
+    def fields(self, path: str) -> dict[str, str]:
+        """画面の入力欄と、隠した欄の中身。"""
+        text = self.get(path).text
+        form = text.split('<form method="post"', 2)[1]
+        found = {}
+        for tag in re.findall(r"<input[^>]*>", form):
+            if 'type="checkbox"' in tag and " checked" not in tag:
+                continue  # 選んでいないものは、送られない
+            name, value = (re.search(rf'{x}="([^"]*)"', tag) for x in (" name", " value"))
+            assert name
+            assert value
+            found[name[1]] = unescape(value[1])
+        return found
+
+    def post(
+        self, path: str, fields: dict[str, str], headers: dict[str, str] | None = None
+    ) -> Answer:
+        named = {"Origin": self.origin, "Content-Type": "application/x-www-form-urlencoded"}
+        return self.ask("POST", path, urlencode(fields), named | (headers or {}))
+
+    def press(self, number: int, what: str, new: dict[str, str] | None = None) -> Answer:
+        path = f"/page/{number}"
+        return self.post(path, self.fields(path) | (new or {}) | {"do": what})

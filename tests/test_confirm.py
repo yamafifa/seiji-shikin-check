@@ -7,13 +7,10 @@ import socket
 import subprocess
 import sys
 import tempfile
-import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field, replace
-from html import unescape
-from http.client import HTTPConnection
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -23,6 +20,7 @@ import pypdfium2 as pdfium
 import pytest
 from PIL import Image
 
+from fakes import Browser
 from seiji_shikin import confirm, confirm_html, confirm_server, ocr
 from seiji_shikin.collect import LOCAL, MANIFEST_FILE
 from seiji_shikin.confirm import make_sheets, parse_entry
@@ -49,82 +47,6 @@ from seiji_shikin.screen import SCREEN_FILE
 FILES = (REVIEWS_FILE, FIGURES_FILE, SCREEN_FILE)
 SMALL = Image.new("L", (30, 20), 0)
 ALL, CHANGED = "all", "changed"
-
-
-@dataclass
-class Answer:
-    code: int
-    headers: dict[str, str]
-    body: bytes
-
-    @property
-    def text(self) -> str:
-        return self.body.decode()
-
-
-@dataclass
-class Browser:
-    """自分の画面から送る、ふつうのブラウザの代わり。"""
-
-    port: int
-    extra: dict[str, str] = field(default_factory=dict)
-
-    @property
-    def origin(self) -> str:
-        return f"http://127.0.0.1:{self.port}"
-
-    def ask(self, method: str, path: str, body: str | None, headers: dict[str, str]) -> Answer:
-        connection = HTTPConnection("127.0.0.1", self.port, timeout=60)
-        try:
-            connection.request(method, path, body, headers)
-            got = connection.getresponse()
-            return Answer(got.status, dict(got.getheaders()), got.read())
-        finally:
-            connection.close()
-
-    def get(self, path: str, **headers: str) -> Answer:
-        named = {k.replace("_", "-"): v for k, v in headers.items()}
-        return self.ask("GET", path, None, named)
-
-    def fields(self, path: str) -> dict[str, str]:
-        """画面の入力欄と、隠した欄の中身。"""
-        text = self.get(path).text
-        form = text.split('<form method="post"', 2)[1]
-        found = {}
-        for tag in re.findall(r"<input[^>]*>", form):
-            name, value = (re.search(rf'{x}="([^"]*)"', tag) for x in (" name", " value"))
-            assert name
-            assert value
-            found[name[1]] = unescape(value[1])
-        return found
-
-    def post(
-        self, path: str, fields: dict[str, str], headers: dict[str, str] | None = None
-    ) -> Answer:
-        named = {"Origin": self.origin, "Content-Type": "application/x-www-form-urlencoded"}
-        return self.ask("POST", path, urlencode(fields), named | (headers or {}))
-
-    def press(self, number: int, what: str, new: dict[str, str] | None = None) -> Answer:
-        path = f"/page/{number}"
-        return self.post(path, self.fields(path) | (new or {}) | {"do": what})
-
-
-@pytest.fixture
-def server(sample: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Server]:
-    monkeypatch.chdir(sample)
-    # 事業収入の画像は読み取りソフトで名前を確かめるので、遅い。その道だけの試しは別にある
-    monkeypatch.setattr(confirm, "render_amount_page", lambda *_: SMALL)
-    with Server(0) as made:
-        thread = threading.Thread(target=made.serve_forever, args=(0.01,))
-        thread.start()
-        yield made
-        made.shutdown()
-        thread.join()
-
-
-@pytest.fixture
-def browser(server: Server) -> Browser:
-    return Browser(server.server_port)
 
 
 def contents() -> list[bytes | None]:
@@ -285,19 +207,15 @@ def test_the_list_shows_what_is_left_and_can_be_narrowed(browser: Browser) -> No
     summary = "令和7年分", "みほん党", "支出の表", "17個", "数字の食い違い"
     rows = [re.findall(r"<td[^>]*>(.*?)</td>", row) for row in text.split("<tr>")]
     assert summary in [tuple(re.sub("<[^>]*>", "", cell) for cell in row) for row in rows]
-    assert text.count("<tr>") - 1 == len(make_sheets(load_figures())) == 7
-    assert "残りは 7ページ" in text
+    assert text.count("<tr>") - 1 == len(make_sheets(load_figures())) + 3 == 11
+    assert "残りは 10件" in text  # かり党の交付金だけ、人が見てある
     browser.press(number(Form.BUSINESS), ALL)
     assert "済み" in browser.get("/").text
-    assert browser.get("/?show=left").text.count("<tr>") - 1 == 6
+    assert browser.get("/?show=left").text.count("<tr>") - 1 == 9
     doubt = browser.get("/?show=doubt").text
     assert doubt.count("<tr>") - 1 == 2
     assert "足し算が合う" not in doubt
-
-
-def test_grants_are_never_opened_here(browser: Browser) -> None:
-    assert all(s.form is not Form.INCOME for s in make_sheets(load_figures()))
-    assert "この画面にはまだ出ません" in browser.get("/").text
+    assert "公表額と一致" not in doubt
 
 
 # 画像
@@ -399,7 +317,7 @@ def test_the_check_command_only_counts(
         lines = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
         assert sum("平均" in line[1] for line in lines) == 3
         counts.append({tuple(line) for line in lines if "平均" not in line[1]})
-    whole = ("総括表（収入と支出のまとめ）", "ページ全体", "4 ページ")
+    whole = ("総括表（収入と支出のまとめ）", "ページ全体", "5 ページ")
     names = (("支出の表", "2 ページ"), ("事業収入", "1 ページ"))
     assert counts == [
         {whole, *((name, how, n) for name, n in names)}
@@ -481,7 +399,7 @@ def test_one_page_is_confirmed_at_once_and_can_be_undone(browser: Browser) -> No
     assert answer.code == 303
     assert {f.status for f in figures(Form.SUMMARY, "R7", "ためし党")} == {Status.CONFIRMED}
     # 同じページを出典に借りている数字は、見たことにならない
-    others = [f for f in load_figures() if f.key not in load_reviews()]
+    others = [f for f in load_figures() if f.key not in load_reviews() and f.org != "かり党"]
     assert {f.status for f in others} == {Status.UNCONFIRMED}
     text = browser.get(f"/page/{first}").text
     assert "この確認に入りません" in text
@@ -502,7 +420,7 @@ def test_one_page_is_confirmed_at_once_and_can_be_undone(browser: Browser) -> No
 def test_all_pages_can_be_finished_one_after_another(browser: Browser) -> None:
     path = "/page/1"
     seen = []
-    for _ in range(7):
+    for _ in range(10):
         seen.append(path)
         place = browser.press(int(path.split("/")[2]), ALL).headers["Location"]
         if "mismatch" in place:  # 食い違いがあれば同じページに残り、リンクで進む
@@ -513,7 +431,7 @@ def test_all_pages_can_be_finished_one_after_another(browser: Browser) -> None:
             assert following
             place = following[1]
         path = place.split("?")[0]
-    assert len(set(seen)) == 7
+    assert len(set(seen)) == 10
     assert "全部見終わりました" in browser.get("/").text
 
 
@@ -572,7 +490,7 @@ def test_an_unreadable_number_stays_unconfirmed(browser: Browser) -> None:
     left = [f for f in figures(Form.SUMMARY) if f.status is Status.UNCONFIRMED]
     assert [f.value for f in left] == [State.UNREADABLE]
     # ほかを全部見ても、残っているとはっきり出る
-    for n in range(1, 8):
+    for n in range(1, 12):
         place = browser.press(n, ALL).headers["Location"]
         assert ("note=rest" in place) == (n == summary)
     text = browser.get(f"/page/{summary}?note=rest").text
@@ -580,6 +498,29 @@ def test_an_unreadable_number_stays_unconfirmed(browser: Browser) -> None:
     assert "見終わりました" not in browser.get("/").text
     assert browser.press(summary, CHANGED, {"v5": "50,000,000"}).code == 303
     assert figures(Form.SUMMARY)[5].status is Status.FIXED
+
+
+def test_another_window_can_fill_an_unreadable_number_right_after_saving(
+    browser: Browser, server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """保存してから画面を作り直すまでの間に、別の窓が「読めない」数字を埋めても、止まらない。"""
+    talk = Path("data/readings/talk2.tsv")
+    talk.write_text(talk.read_text("utf-8").replace("56000000", "57000000", 1), encoding="utf-8")
+    summary = number(Form.SUMMARY)
+    real = server.work.confirm
+
+    def confirm_twice(*args: Any, **options: Any) -> int:
+        monkeypatch.setattr(server.work, "confirm", real)
+        count = real(*args, **options)
+        assert browser.press(summary, CHANGED, {"v5": "50000000"}).code == 303
+        return count
+
+    monkeypatch.setattr(server.work, "confirm", confirm_twice)
+    assert browser.press(summary, ALL).code == 303
+    found = figures(Form.SUMMARY)
+    assert found[5].value == 50_000_000
+    assert {f.status for f in found} == {Status.CONFIRMED, Status.FIXED}
+    assert len(load_reviews()) == len(found)
 
 
 def test_nothing_recorded_is_not_called_saved(browser: Browser) -> None:
@@ -673,7 +614,7 @@ def test_a_corrected_page_is_shown_once_more(browser: Browser) -> None:
 
 
 def test_the_last_page_with_a_mismatch_says_it_is_the_last(browser: Browser) -> None:
-    for n in (1, 3, 4, 5, 6, 7, 2):
+    for n in (1, *range(3, 11), 2):
         place = browser.press(n, ALL).headers["Location"]
     text = browser.get(place).text
     assert "数字の食い違いがあります" in text
@@ -869,6 +810,25 @@ def test_items_must_match_the_page(browser: Browser) -> None:
         assert browser.post("/page/1", bad).code in (400, 409)
     assert browser.press(1, CHANGED).code == 200  # 変えた所が無い
     assert contents() == before
+
+
+def test_words_written_by_hand_in_the_record_are_never_shown(browser: Browser) -> None:
+    browser.press(1, CHANGED, {"v5": "50000000"})
+    good = REVIEWS_FILE.read_text("utf-8")
+    pdf = figures(Form.SUMMARY)[0].pdf
+    for bad in (
+        good.replace(figures(Form.SUMMARY)[5].item, "山田太郎"),
+        good.replace("みほん党", "山田太郎"),
+        good.replace(f"{pdf}\t2", f"{pdf}\t山田太郎"),
+        good.replace(f"{pdf}\t2", f"{pdf}\t312345678"),
+        good.replace(f"{pdf}\t2", "R7/みほん党/山田太郎.pdf\t2"),
+    ):
+        assert bad != good
+        REVIEWS_FILE.write_text(bad, encoding="utf-8")
+        text = browser.get("/").text
+        assert "reviews.tsv の 2 行目" in text
+        assert "山田" not in text
+        assert "312345678" not in text
 
 
 def test_nothing_is_saved_when_a_group_has_no_numbers(

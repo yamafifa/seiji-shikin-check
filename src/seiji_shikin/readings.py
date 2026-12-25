@@ -176,25 +176,37 @@ def _fits(form: Form, values: tuple[Value, ...]) -> bool:
 
 
 def add_talk(name: str, lines: Iterable[str], places: list[Place], folder: Path = FOLDER) -> int:
-    """1行でも合わなければ、1つも足さない。前に読んだページは上書きしない。"""
-    known = {(p.pdf, p.page): p for p in places}
+    """1行でも合わなければ、1つも足さない。前に読んだページは上書きしない。
+
+    エラーには、渡された文字を書かない。名前を貼り間違えることがあるため。
+    """
+    known = {(p.pdf, str(p.page)): p for p in places}
     readings = load_readings(name, folder)
     count = 0
-    for line in lines:
+    for at, line in enumerate(lines, start=1):
         if not line.strip():
             continue
-        pdf, page, mark, values = line.rstrip("\n").split("\t")
-        key = pdf, int(page)
-        place = known.get(key)
-        if place is None:
+        cells = line.rstrip("\r\n").split("\t")
+        if len(cells) != 4:
             raise FigureError(
-                f"読むページ（総括表・事業収入・支出の総括表）ではない: {pdf} の {page} ページ"
+                f"{at} 行目：PDF・ページ・有効か取り消し・金額を、タブで区切った4つの欄ではない"
             )
+        pdf, page, mark, values = cells
+        place = known.get((pdf, page))
+        if place is None:
+            raise FigureError(f"{at} 行目：読むページ（総括表・事業収入・支出の総括表）ではない")
+        key = place.pdf, place.page
         if key in readings:
-            raise FigureError(f"もう読んである: {place}")
-        reading = Reading(Mark(mark), tuple(map(parse_value, values.split())), sha256=place.sha256)
+            raise FigureError(f"{at} 行目：もう読んである: {place}")
+        try:
+            amounts = tuple(map(parse_value, values.split()))
+            reading = Reading(Mark(mark), amounts, sha256=place.sha256)
+        except ValueError:
+            raise FigureError(
+                f"{at} 行目：「有効」「取り消し」か、金額の書き方が違う（コンマは付けない）"
+            ) from None
         if not _fits(place.form, reading.values):
-            raise FigureError(f"金額の数が違う（{len(reading.values)} 個）: {place}")
+            raise FigureError(f"{at} 行目：金額の数が違う（{len(reading.values)} 個）: {place}")
         readings[key] = reading
         count += 1
     save_readings(name, readings, folder)
@@ -343,7 +355,7 @@ def build(
     """
     if reviews is None:
         reviews = load_reviews(folder / REVIEWS_FILE.name).values()
-    desk = Desk(reviews)
+    desk = Desk(reviews, {(p.pdf, p.page) for p in places})
     talk1, talk2 = (load_readings(n, folder) for n in TALKS)
     decided = load_decided(folder / DECIDED_FILE.name)
     unused = set(decided)
@@ -533,14 +545,17 @@ def lost_marks(figures: list[Figure], old: list[Figure]) -> list[str]:
 
 
 def make_figures(
-    reviews: Iterable[Review] | None = None,
+    reviews: Iterable[Review] | None = None, reads: list[grants.PageRead] | None = None
 ) -> tuple[list[Figure], list[str], list[str]]:
-    """今ある読みと記録から作った全部の数字、要確認の一覧、数字が1つも無い所。何も書かない。"""
+    """今ある読みと記録から作った全部の数字、要確認の一覧、数字が1つも無い所。何も書かない。
+
+    reviews と reads（政党交付金の読み）が無ければ、保存してあるものを使う。
+    """
     figures, problems = build(all_places(), doubtful=doubtful_groups(), reviews=reviews)
     paid, more = grants.grant_figures(
         figures,
         grants.income_pages(),
-        grants.load_reads(),
+        grants.load_reads() if reads is None else reads,
         grants.load_grants(),
         load_sources(SOURCES_FILE),
     )

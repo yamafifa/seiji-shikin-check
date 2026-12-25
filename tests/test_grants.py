@@ -138,7 +138,7 @@ def person(page: int, amount: Value) -> PageRead:
 def decide(*reads: PageRead, base: Figure = BASE) -> tuple[Figure, list[str]]:
     found, problems = grant_figures([base], PAGES, list(reads), PUBLISHED, SOURCES)
     assert len(found) == 1
-    assert (found[0].form, found[0].item, found[0].previous) == (Form.INCOME, GRANT, ())
+    assert (found[0].form, found[0].item) == (Form.INCOME, GRANT)
     return found[0], problems
 
 
@@ -253,6 +253,47 @@ def test_a_person_decides_and_is_still_compared() -> None:
     assert problems
     with pytest.raises(FigureError, match="1つではない"):
         decide(*unknown, person(4, 12000), person(5, 1))
+
+
+def test_a_person_who_agrees_with_the_reading_only_adds_the_mark() -> None:
+    reads = soft(4), soft(5, 9000), soft(6, 1000, 2000)
+    plain, _ = decide(*reads)
+    assert plain.previous == ()
+    for page in (4, 5):  # 人が別のページを書いていても、出典は読んだページ
+        found, problems = decide(*reads, person(page, 12000))
+        assert found == replace(plain, status=Status.CONFIRMED)
+        assert problems == []
+
+
+def test_a_person_who_differs_from_the_reading_keeps_the_reading_beside() -> None:
+    reads = soft(4), soft(5, 9000), soft(6, 1000, 2000)
+    found, problems = decide(*reads, person(4, 11999))
+    assert (found.value, found.previous, found.page, found.more) == (11999, (12000,), 4, ())
+    assert (found.status, found.method) == (Status.FIXED, Method.PERSON)
+    assert found.checked is Checked.MISMATCH
+    assert "公表額と違う" in problems[0]
+
+
+def test_a_person_s_total_of_another_pdf_is_not_used_but_told() -> None:
+    reads = soft(4, 12000), soft(5), soft(6)
+    plain, _ = decide(*reads)
+    found, problems = decide(*reads, replace(person(4, 1), sha256="old"))
+    assert found == plain
+    assert len(problems) == 1
+
+
+def test_words_written_by_hand_in_the_reads_are_not_told(tmp_path: Path) -> None:
+    path = tmp_path / "g.tsv"
+    save_reads([person(4, 12000)], path)
+    good = path.read_text("utf-8")
+    for old in ("person", "12000", "\t4\t"):
+        path.write_text(good.replace(old, old.replace(old.strip(), "甲野乙郎")), encoding="utf-8")
+        with pytest.raises(FigureError, match="2 行目") as error:
+            load_reads(path)
+        assert "甲野" not in str(error.value)
+    _, problems = decide(soft(4, 12000), soft(5), soft(6), replace(person(4, 1), pdf="甲野乙郎"))
+    assert "5 行目" in problems[0]
+    assert "甲野" not in problems[0]
 
 
 def test_a_group_that_is_not_listed_has_a_zero_that_was_not_read() -> None:

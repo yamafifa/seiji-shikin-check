@@ -36,6 +36,7 @@ from seiji_shikin.confirm_html import (
     SHOWS,
     STYLE,
     ZOOMS,
+    grant_page,
     list_page,
     message_page,
     sheet_page,
@@ -61,6 +62,12 @@ _HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
 }
+
+
+_MOVED = (
+    "一覧の番号が変わったので、何もしていません。一覧から開き直してください。"
+    "ボタンを2回押したときは、1回目で済んでいます"
+)
 
 
 class _Refused(Exception):
@@ -208,15 +215,17 @@ class _Handler(BaseHTTPRequestHandler):
             "undone": "取り消しました",
             "last": "保存しました。残りはありません",
             "changed": "保存しました",
+            "pages": "確認済みにしました。金額が読みと同じなので、足したページは読みのままで、"
+            "選んだページは記録していません。読みのページが違うときは、確認を取り消してください。",
         }
         zoom = query.get("zoom", ["1"])[0]
         key = query.get("note", [""])[0]
         note = notes.get(key, "")
-        if key in ("mismatch", "look"):
+        if key in ("mismatch", "look", "pages"):
             note += (
-                "同じなら、上の「次の未確認のページへ」で進みます"
+                "よければ、上の「次の未確認のページへ」で進みます"
                 if self.server.work.now().next_left(sheet.number)
-                else "同じなら、一覧に戻ります。この画面のページは、これで全部見終わりました"
+                else "よければ、一覧に戻ります。この画面のページは、これで全部見終わりました"
                 if not sheet.left
                 else ""
             )
@@ -225,15 +234,27 @@ class _Handler(BaseHTTPRequestHandler):
     def _post(self) -> _Reply:
         fields = self._form()
         path, _ = self._place()
-        sheet, rest = self._sheet(path)
+        try:
+            sheet, rest = self._sheet(path)
+        except _Refused:
+            # 自分の画面から来たのに番号が無いのは、一覧が短くなったから
+            if "of" in fields:
+                raise _Refused(409, _MOVED) from None
+            raise
         if rest:
             raise _Refused(404, "そのページはありません")
+        if fields.pop("of", "") != sheet.place:
+            raise _Refused(409, _MOVED)
         work, stamp = self.server.work, fields.pop("stamp", "")
         what, item = fields.pop("do", ""), fields.pop("item", None)
         zoom = fields.pop("zoom", "1")
         if zoom not in ZOOMS:
             raise _Refused(400, "読めない形です")
         entries: dict[str, str] = {}
+        # 政党交付金の、足したページ。選んだものだけが送られる
+        boxes = {f"p{i}": i for i in range(len(sheet.grant.pages))} if sheet.grant else {}
+        added = frozenset(boxes[name] for name in fields if name in boxes)
+        fields = {name: text for name, text in fields.items() if name not in boxes}
         count = 0
         try:
             undo = what == "undo" or item is not None
@@ -249,38 +270,49 @@ class _Handler(BaseHTTPRequestHandler):
             if undo:
                 work.undo(sheet.number, stamp, item)
             else:
-                count = work.confirm(sheet.number, stamp, entries, everything=what == "all")
+                everything = what == "all"
+                count = work.confirm(
+                    sheet.number, stamp, entries, everything=everything, added=added
+                )
         except StaleError as error:
             now = work.now().sheet(sheet.number)
-            if now is None:
-                raise _Refused(409, str(error)) from error
+            if now is None or now.place != sheet.place:
+                raise _Refused(409, _MOVED) from error
             return self._page(409, now, str(error), zoom=zoom)
         except (FetchError, FigureError, OSError) as error:
             # 打った金額を残して、同じページをもう一度出す
             told = f"保存していません。{_told(error)}"
-            return self._page(500, sheet, told, _whole(entries), zoom=zoom)
+            return self._page(500, sheet, told, _whole(entries), zoom=zoom, added=added)
         except HalfSavedError as error:
             return self._message(500, "途中で止まりました", str(error))
         except EntryError as error:
             # 直してほしい欄は空にして返す。打った文字を、画面にも残さない
             kept = {name: text for name, text in entries.items() if name not in error.why}
             kept |= dict.fromkeys(error.why, "")
-            return self._page(422, sheet, str(error), kept, error.why, zoom=zoom)
+            return self._page(422, sheet, str(error), kept, error.why, zoom=zoom, added=added)
         if undo:
-            return self._undone(sheet, entries, item, zoom)
-        if what == "changed":
-            return (
-                _go(sheet.number, "changed", zoom)
-                if count
-                else self._page(200, sheet, "変えた所がありません", zoom=zoom)
-            )
+            return self._undone(sheet, entries, item, zoom, added)
+        if what == "changed" and not count:
+            told = "変えた所がありません"
+            if sheet.grant and added != sheet.added:
+                told += "。金額が読みと同じときは、足したページは読みのままです"
+            return self._page(200, sheet, told, zoom=zoom)
         after = work.now()
         saved = after.sheet(sheet.number)
-        if saved and saved.left:
+        if saved is None or saved.place != sheet.place:
+            return _Reply(303, location="/")  # 保存の直後に、別の窓が番号をずらした
+        put_back = saved.grant and saved.figures[0].value == saved.grant.read.value
+        if put_back and saved.added != added:
+            return _go(sheet.number, "pages", zoom)
+        if what == "changed":
+            return _go(sheet.number, "changed", zoom)
+        if saved.left:
             return _go(sheet.number, "rest" if count else "unread", zoom)
-        if saved and saved.checked is Checked.MISMATCH:
+        if saved.checked is Checked.MISMATCH:
             return _go(sheet.number, "mismatch", zoom)
-        if any(parse_entry(entries[f.item]) != f.value for f in sheet.figures):
+        # 空のままの欄は「読めない」数字で、記録していない。別の窓が埋めていることもある
+        typed = [(f, entries[f.item]) for f in sheet.figures if entries[f.item].strip(" ")]
+        if added != sheet.added or any(parse_entry(text) != f.value for f, text in typed):
             return _go(sheet.number, "look", zoom)
         following = after.next_left(sheet.number)
         if following is None:
@@ -288,13 +320,25 @@ class _Handler(BaseHTTPRequestHandler):
         return _go(following.number, "saved", zoom)
 
     def _undone(
-        self, before: Sheet, entries: dict[str, str], item: str | None, zoom: str
+        self,
+        before: Sheet,
+        entries: dict[str, str],
+        item: str | None,
+        zoom: str,
+        added: frozenset[int],
     ) -> _Reply:
         """取り消したあとの画面。ほかの欄に打って、まだ保存していない金額は残す。"""
         sheet = self.server.work.now().sheet(before.number)
         shown = {f.item: show_entry(f.value) for f in before.figures}
         typed = {k: v for k, v in entries.items() if k != item and v != shown[k]}
-        if not typed or sheet is None:
+        if sheet is None or (sheet.year, sheet.org, sheet.form) != (
+            *(before.year, before.org, before.form),
+        ):
+            return _Reply(303, location="/")  # 交付先の一覧に無い0円に戻り、一覧から消えた
+        if before.grant and (typed or added != before.added):
+            notice = "取り消しました。打った金額と選んだページは、まだ保存していません"
+            return self._page(200, sheet, notice, _whole(typed), zoom=zoom, added=added)
+        if not typed:
             return _go(before.number, "undone", zoom)
         notice = "取り消しました。ほかの欄に打った金額は、まだ保存していません"
         return self._page(200, sheet, notice, _whole(typed), zoom=zoom)
@@ -325,7 +369,23 @@ class _Handler(BaseHTTPRequestHandler):
         why: dict[str, str] | None = None,
         *,
         zoom: str = "1",
+        added: frozenset[int] | None = None,
     ) -> _Reply:
+        if sheet.grant:
+            page = grant_page(
+                sheet,
+                sheet.grant,
+                urls=pdf_urls(),
+                token=self.server.token,
+                following=self.server.work.now().next_left(sheet.number),
+                zoom=zoom,
+                sample=self.server.sample,
+                notice=notice,
+                entries=entries,
+                why=why,
+                added=added,
+            )
+            return _Reply(code, page.encode())
         page = sheet_page(
             sheet,
             url=pdf_urls()[sheet.pdf],

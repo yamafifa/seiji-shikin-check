@@ -125,6 +125,16 @@ class Figure:
         return self.year, self.org, self.form, self.item
 
 
+def rows_in_order(path: Path, reader: csv.DictReader[str]) -> list[dict[str, str]]:
+    """2行目から、1行ずつの表。途中に空の行があると、知らせる行の番号がずれるので止める。"""
+    rows = []
+    for number, row in enumerate(reader, start=2):
+        if reader.line_num != number:
+            raise FigureError(f"{path} の {number} 行目が空か、1つの行に収まっていない")
+        rows.append(row)
+    return rows
+
+
 def parse_value(text: str) -> Value:
     if text.isascii() and text.isdigit():
         if text != str(int(text)):

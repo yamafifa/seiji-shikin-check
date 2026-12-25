@@ -29,6 +29,7 @@ from seiji_shikin.figures import State, Value
 from seiji_shikin.grants import (
     GRANTS_FILE,
     READS_FILE,
+    SHAPE,
     Grant,
     PageRead,
     Reader,
@@ -72,6 +73,8 @@ class _Report:
     pages: list[tuple[int, Image.Image]]  # 様式の番号と、その絵
     talk: dict[int, tuple[Value, ...]]  # 読み。ページに書いてある数とわざと違えた所がある
     grants: dict[int, tuple[Value, ...]] = field(default_factory=dict)
+    unclear: tuple[int, ...] = ()  # ソフトが、表の形を分からなかったページ
+    person: tuple[int, tuple[int, ...]] | None = None  # 人が入れた交付金の合計と、足したページ
 
     @property
     def pdf(self) -> str:
@@ -180,6 +183,7 @@ def _reports() -> list[_Report]:
         *(State.BLANK, 100_000, State.BLANK, 0, 0, 100_000, 0, 0, 100_000),
     )
     unknown = _replace(nothing, {1: State.STATED_UNKNOWN})
+    paid = _replace(nothing, {0: 47_000_000, 2: 40_100_000, 4: 47_000_000})
     a, b, hidden = "みほん党", "ためし党", (0.13, 0.2, 0.822, 0.951)
     grant: dict[int, tuple[Value, ...]] = {4: (120_000_000, 80_000_000), 5: (100_000_000,)}
     return [
@@ -224,12 +228,33 @@ def _reports() -> list[_Report]:
             ],
             {2: before, 6: out_before},
             grant,
+            unclear=(3,),
         ),
         _Report(
             "R6",
             b,
-            [(1, _plain("SAMPLE R6-B 1")), (2, _summary("SAMPLE R6-B 2", nothing))],
+            [
+                (1, _plain("SAMPLE R6-B 1")),
+                (2, _summary("SAMPLE R6-B 2", nothing)),
+                (6, _plain("SAMPLE R6-B 3")),  # 交付先の一覧に無いが、その他の収入はある
+            ],
             {2: nothing},
+        ),
+        _Report(
+            "R6",
+            "かり党",
+            [
+                (1, _plain("SAMPLE R6-C 1")),
+                (2, _summary("SAMPLE R6-C 2", paid)),
+                (6, _plain("SAMPLE R6-C 3")),
+                (6, _plain("SAMPLE R6-C 4")),
+                (6, _plain("SAMPLE R6-C 5")),
+                (6, _plain("SAMPLE R6-C 6")),
+                (6, _plain("SAMPLE R6-C 7")),
+            ],
+            {2: paid},
+            unclear=(3, 4, 5, 6),
+            person=(40_000_000, (3, 4, 5, 6)),
         ),
     ]
 
@@ -280,7 +305,12 @@ def make_sample(folder: Path) -> None:
         for page, (form, _) in enumerate(r.pages, start=1):
             if form == OTHER_INCOME:
                 amounts = r.grants.get(page, ())
-                reads.append(PageRead(r.pdf, page, Reader.SOFT, amounts, "", sha256))
+                stopped = SHAPE if page in r.unclear else ""
+                reads.append(PageRead(r.pdf, page, Reader.SOFT, amounts, stopped, sha256))
+        if r.person:
+            total, (start, *more) = r.person
+            reads.append(PageRead(r.pdf, start, Reader.PERSON, (total,), "", sha256))
+            reads += [PageRead(r.pdf, page, Reader.PERSON, (), "", sha256) for page in more]
         files.setdefault(r.year, []).append(
             {
                 "kind": REPORT,
@@ -301,7 +331,10 @@ def make_sample(folder: Path) -> None:
     save_reads(reads, folder / READS_FILE)
     paid = "https://www.soumu.go.jp/main_content/mihon.pdf"  # 公表額は、この形でないと読めない
     save_grants(
-        [Grant(year, "みほん党", 200_000_000, 100_000_000, 300_000_000, paid) for year in files],
+        [
+            *(Grant(y, "みほん党", 200_000_000, 100_000_000, 300_000_000, paid) for y in files),
+            Grant("R6", "かり党", 30_000_000, 10_000_000, 40_000_000, paid),
+        ],
         folder / GRANTS_FILE,
     )
     write_whole(folder / MARKER, "この置き場の報告書と数字は、全部作り物です。\n".encode())

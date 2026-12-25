@@ -9,13 +9,21 @@
 
 import csv
 import io
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, fields
 from enum import StrEnum
 from pathlib import Path
 
 from seiji_shikin.fetch import write_whole
-from seiji_shikin.figures import ITEMS, FigureError, State, Status, Value, parse_value
+from seiji_shikin.figures import (
+    ITEMS,
+    FigureError,
+    State,
+    Status,
+    Value,
+    parse_value,
+    rows_in_order,
+)
 from seiji_shikin.reading import Form
 
 REVIEWS_FILE = Path("data/readings/reviews.tsv")
@@ -73,7 +81,7 @@ def load_reviews(path: Path = REVIEWS_FILE) -> dict[Key, Review]:
     with path.open(encoding="utf-8", newline="") as file:
         # 「"」で次の行まで1つの欄と読むと、行がだまって消える
         reader = csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
-        names, rows = tuple(reader.fieldnames or ()), list(reader)
+        names, rows = tuple(reader.fieldnames or ()), rows_in_order(path, reader)
     if names != _COLUMNS:
         raise FigureError(f"{path} の列が違う")
     result: dict[Key, Review] = {}
@@ -93,7 +101,8 @@ def load_reviews(path: Path = REVIEWS_FILE) -> dict[Key, Review]:
                 int(row["page"]),
                 row["sha256"],
             )
-        except ValueError:
+        except (ValueError, FigureError):
+            # 手で書いた文字は、名前かもしれないので出さない
             raise FigureError(f"{path} の {number} 行目に、決めていない言葉がある") from None
         if review.key in result:
             raise FigureError(f"{path} に同じ項目が2つある: {number} 行目")
@@ -112,10 +121,15 @@ def save_reviews(reviews: Iterable[Review], path: Path = REVIEWS_FILE) -> None:
 
 
 class Desk:
-    """記録を読みに当てる。使わなかった行と、読みが変わった行を知らせる。"""
+    """記録を読みに当てる。使わなかった行と、読みが変わった行を知らせる。
 
-    def __init__(self, reviews: Iterable[Review]) -> None:
+    pages は、今ある PDF とページ。reviews は、ファイルに書いてある順。
+    """
+
+    def __init__(self, reviews: Iterable[Review], pages: Collection[tuple[str, int]]) -> None:
         self._left = {r.key: r for r in reviews}
+        self._numbers = {key: number for number, key in enumerate(self._left, start=2)}
+        self._pages = pages
         self._changed: list[str] = []
 
     def settle(
@@ -138,7 +152,12 @@ class Desk:
 
     def problems(self) -> list[str]:
         return self._changed + [
-            f"見直しの記録が、今のページと合わないので使っていない: "
-            f"{r.year} {r.org} その{r.form} {r.item}（{r.pdf} の {r.page} ページ）"
+            f"見直しの記録が、今のページと合わないので使っていない: {self._where(r)}"
             for r in self._left.values()
         ]
+
+    def _where(self, r: Review) -> str:
+        """今ある PDF のページなら、その名前。無ければ、手で書いた文字かもしれず、行の番号だけ。"""
+        if (r.pdf, r.page) not in self._pages:
+            return f"{REVIEWS_FILE} の {self._numbers[r.key]} 行目"
+        return f"{r.year} {r.org} その{r.form} {r.item}（{r.pdf} の {r.page} ページ）"

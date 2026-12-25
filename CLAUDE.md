@@ -27,8 +27,8 @@
   古い読みと「確認済み」は使わずに知らせる
 
 ## 人の確認の記録
-- `data/readings/reviews.tsv`（人が確認した記録）は、コミットするまで控えが無い。ブランチを替える前と、ファイルを
-  戻す・消す命令（`git restore`・`checkout`・`reset`・`stash`・`clean`）の前に `git status` を見る。このファイルに
+- `data/readings/reviews.tsv` と `data/readings/grants.tsv` の person の行（人が確認した記録）は、コミットするまで控えが無い。ブランチを替える前と、ファイルを
+  戻す・消す命令（`git restore`・`checkout`・`reset`・`stash`・`clean`）の前に `git status` を見る。この2つに
   未コミットの変更があれば、命令を動かさず、持ち主に伝える
 
 ## 人が直す画面

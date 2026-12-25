@@ -20,6 +20,7 @@ from seiji_shikin.figures import (
     parse_value,
     save_figures,
 )
+from seiji_shikin.grants import Reader, load_reads
 from seiji_shikin.reading import Form
 from seiji_shikin.readings import make_figures
 
@@ -117,13 +118,14 @@ def test_a_row_with_too_many_cells_or_an_extra_column_is_not_loaded(tmp_path: Pa
         load_figures(path)
 
 
-# ここから下は、本物の数字。人が直した値を当てる前の、読みだけから作る。報告書の数字がもともと
-# 合っていなくて、人がそのとおりに直しても落ちず、読みの食い違いは今までどおり見つかるように
+# ここから下は、本物の数字。人が直した値を当てる前の、読みだけから作る（政党交付金も）。
+# 報告書の数字がもともと合っていなくて、人がそのとおりに直しても落ちず、
+# 読みの食い違いは今までどおり見つかるように
 
 
 @pytest.fixture(scope="module")
 def plain() -> list[Figure]:
-    return make_figures([])[0]
+    return make_figures([], [r for r in load_reads() if r.reader is not Reader.PERSON])[0]
 
 
 @pytest.fixture(scope="module")
@@ -139,7 +141,10 @@ def test_the_saved_numbers_are_the_readings_and_what_a_person_saw(plain: list[Fi
     different = [
         (f.key, f.status)
         for f, before in zip(saved, plain, strict=True)
-        if f.value != before.value and not (f.borrowed or before.borrowed)
+        if f.value != before.value
+        and not (f.borrowed or before.borrowed)
+        # ソフトの読みでは決まらず、人が合計を入れた政党交付金
+        and before.value is not State.TO_CHECK
     ]
     assert {status for _, status in different} <= {Status.FIXED}
 
@@ -153,6 +158,14 @@ def test_every_group_and_year_has_every_item(real: dict[tuple[str, str, Form, st
 
 def test_no_figure_breaks_a_formula(plain: list[Figure]) -> None:
     assert [f.key for f in plain if f.checked is Checked.MISMATCH] == []
+
+
+def test_grants_the_software_cannot_settle_are_the_ones_we_know(plain: list[Figure]) -> None:
+    """人が触っていない政党交付金の読みが変わって、公表額と合わなくなれば、ここで見つかる。"""
+    assert {(f.year, f.org) for f in plain if f.value is State.TO_CHECK} == {
+        *(("R5", "社会民主党"), ("R5", "立憲民主党"), ("R6", "日本保守党")),
+        *(("R6", "社会民主党"), ("R6", "立憲民主党"), ("R7", "日本維新の会")),
+    }
 
 
 def test_expenses_are_the_same_on_both_forms(
