@@ -12919,25 +12919,20 @@
     },
     {
      "name": "政党交付金",
-     "value": null,
-     "state": "要確認",
-     "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=6",
-     "page": 6,
-     "more": [
-      {
-       "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
-       "page": 8
-      }
-     ],
-     "method": "ソフトで読み、公表額と比べた",
-     "status": "未確認",
-     "checked": "計算できない"
+     "value": 28815000,
+     "state": "",
+     "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
+     "page": 8,
+     "more": [],
+     "method": "人が報告書を見て入れた",
+     "status": "確認済み",
+     "checked": "合う"
     }
    ],
    "rest": {
     "name": "その他",
-    "value": null,
-    "state": "計算できない",
+    "value": 3984967,
+    "state": "",
     "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=4",
     "page": 4,
     "more": [],
@@ -13013,19 +13008,14 @@
      },
      {
       "item": "政党交付金",
-      "value": null,
-      "state": "要確認",
-      "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=6",
-      "page": 6,
-      "more": [
-       {
-        "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
-        "page": 8
-       }
-      ],
-      "method": "ソフトで読み、公表額と比べた",
-      "status": "未確認",
-      "checked": "計算できない"
+      "value": 28815000,
+      "state": "",
+      "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
+      "page": 8,
+      "more": [],
+      "method": "人が報告書を見て入れた",
+      "status": "確認済み",
+      "checked": "合う"
      }
     ]
    },
@@ -13057,24 +13047,19 @@
     },
     {
      "name": "政党交付金と総務省の公表額",
-     "result": "計算できない",
+     "result": "合う",
      "numbers": [
       {
        "year": "R6",
        "item": "政党交付金",
-       "value": null,
-       "state": "要確認",
-       "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=6",
-       "page": 6,
-       "more": [
-        {
-         "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
-         "page": 8
-        }
-       ],
-       "method": "ソフトで読み、公表額と比べた",
-       "status": "未確認",
-       "checked": "計算できない"
+       "value": 28815000,
+       "state": "",
+       "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
+       "page": 8,
+       "more": [],
+       "method": "人が報告書を見て入れた",
+       "status": "確認済み",
+       "checked": "合う"
       },
       {
        "year": "R6",
@@ -13092,7 +13077,7 @@
     },
     {
      "name": "収入の内訳と本年の収入額",
-     "result": "計算できない",
+     "result": "残りを引き算で出しているので、必ず合う。確かめたことにはならない",
      "numbers": [
       {
        "year": "R6",
@@ -13169,19 +13154,14 @@
       {
        "year": "R6",
        "item": "政党交付金",
-       "value": null,
-       "state": "要確認",
-       "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=6",
-       "page": 6,
-       "more": [
-        {
-         "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
-         "page": 8
-        }
-       ],
-       "method": "ソフトで読み、公表額と比べた",
-       "status": "未確認",
-       "checked": "計算できない"
+       "value": 28815000,
+       "state": "",
+       "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20251128/000070_0056.pdf#page=8",
+       "page": 8,
+       "more": [],
+       "method": "人が報告書を見て入れた",
+       "status": "確認済み",
+       "checked": "合う"
       }
      ]
     },
@@ -24111,14 +24091,14 @@
     },
     {
      "name": "事業収入",
-     "value": null,
-     "state": "分からない",
+     "value": 0,
+     "state": "",
      "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215001.pdf#page=2",
      "page": 2,
      "more": [],
-     "method": "事業収入のページがあるか分からない",
+     "method": "事業収入のページが無い",
      "status": "未確認",
-     "checked": "計算できない"
+     "checked": "式が無い"
     },
     {
      "name": "政党交付金",
@@ -24134,8 +24114,8 @@
    ],
    "rest": {
     "name": "その他",
-    "value": null,
-    "state": "計算できない",
+    "value": 4737,
+    "state": "",
     "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215001.pdf#page=2",
     "page": 2,
     "more": [],
@@ -24200,14 +24180,14 @@
      },
      {
       "item": "事業収入の合計",
-      "value": null,
-      "state": "分からない",
+      "value": 0,
+      "state": "",
       "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215001.pdf#page=2",
       "page": 2,
       "more": [],
-      "method": "事業収入のページがあるか分からない",
+      "method": "事業収入のページが無い",
       "status": "未確認",
-      "checked": "計算できない"
+      "checked": "式が無い"
      },
      {
       "item": "政党交付金",
@@ -24236,21 +24216,8 @@
     },
     {
      "name": "事業収入の表の中の足し算",
-     "result": "計算できない",
-     "numbers": [
-      {
-       "year": "R5",
-       "item": "事業収入の合計",
-       "value": null,
-       "state": "分からない",
-       "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215001.pdf#page=2",
-       "page": 2,
-       "more": [],
-       "method": "事業収入のページがあるか分からない",
-       "status": "未確認",
-       "checked": "計算できない"
-      }
-     ]
+     "result": "事業収入のページが無い",
+     "numbers": []
     },
     {
      "name": "政党交付金と総務省の公表額",
@@ -24272,7 +24239,7 @@
     },
     {
      "name": "収入の内訳と本年の収入額",
-     "result": "計算できない",
+     "result": "残りを引き算で出しているので、必ず合う。確かめたことにはならない",
      "numbers": [
       {
        "year": "R5",
@@ -24337,14 +24304,14 @@
       {
        "year": "R5",
        "item": "事業収入の合計",
-       "value": null,
-       "state": "分からない",
+       "value": 0,
+       "state": "",
        "source": "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/contents/SS20241129/006710_215001.pdf#page=2",
        "page": 2,
        "more": [],
-       "method": "事業収入のページがあるか分からない",
+       "method": "事業収入のページが無い",
        "status": "未確認",
-       "checked": "計算できない"
+       "checked": "式が無い"
       },
       {
        "year": "R5",
