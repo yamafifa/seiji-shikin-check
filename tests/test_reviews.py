@@ -28,6 +28,7 @@ from seiji_shikin.figures import (
     Value,
     load_figures,
 )
+from seiji_shikin.grants import PageRead, Reader, load_reads, save_reads
 from seiji_shikin.reading import Form
 from seiji_shikin.readings import Mark, Place, Reading, build
 from seiji_shikin.reviews import REVIEWS_FILE, Basis, Review, load_reviews, save_reviews
@@ -187,12 +188,33 @@ def test_a_broken_table_stops(tmp_path: Path) -> None:
         f"{head}\n{row}\tx\n",
         good.replace("空欄", "たぶん"),
         good.replace("読んだページ", "見たページ"),
+        good.replace(DUES, "たぶん"),
+        good.replace("みほん党/", "たぶん/"),
+        good.replace(f"{PDF}\t2", f"{PDF}\tたぶん"),
         "",
     ):
         path.write_text(bad, encoding="utf-8")
         with pytest.raises(FigureError) as error:
             load_reviews(path)
         assert "たぶん" not in str(error.value)
+
+
+def test_a_blank_line_is_told_by_its_own_number(tmp_path: Path) -> None:
+    """空の行を飛ばして数えると、知らせる行の番号がずれ、違う行を直させてしまう。"""
+    path = tmp_path / "table.tsv"
+    save_reviews([review(SUMMARY, DUES, 50, State.BLANK)], path)
+    head, row = path.read_text("utf-8").splitlines()
+    path.write_text(f"{head}\n\n{row}\n", encoding="utf-8")
+    with pytest.raises(FigureError, match="の 2 行目が空"):
+        load_reviews(path)
+    path.write_text(f"{head}\n{row}\n\n", encoding="utf-8")  # 終わりの空の行は、番号に関わらない
+    assert len(load_reviews(path)) == 1
+
+    save_reads([PageRead("a.pdf", page, Reader.SOFT, (), "", "x") for page in (1, 2)], path)
+    head, first, second = path.read_text("utf-8").splitlines()
+    path.write_text(f"{head}\n{first}\n\n{second}\n", encoding="utf-8")
+    with pytest.raises(FigureError, match="の 3 行目が空"):
+        load_reads(path)
 
 
 def test_marks_that_disappear_are_told(tmp_path: Path) -> None:
