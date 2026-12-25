@@ -604,6 +604,15 @@ def test_only_the_decided_short_forms_are_the_same(one: str, other: str, same: b
         "見本組合組合長阿部",
         "見本協会阿部",
         "見本株式会社服部",
+        # 名前のあとに、また団体の言葉がある
+        "協同組合長見本太郎",
+        "組合長見本太郎見本組合",
+        "支部長見本太郎見本支部",
+        "-支部長見本太郎見本支部",
+        "見本支店支店長見本太郎見本組合",
+        "事務所長見本太郎見本事務所",
+        "甲株式会社見本太郎商店",
+        "甲協会見本太郎部",
     ],
 )
 def test_a_name_without_the_words_of_an_organization(name: str) -> None:
@@ -632,6 +641,12 @@ def test_a_name_without_the_words_of_an_organization(name: str) -> None:
         "(協)甲",
         "企業組合甲",
         "甲株式会社乙支店",
+        "国立大学法人甲",
+        "社会保険労務士法人甲",
+        "特許業務法人甲",
+        "甲株式会社乙店",
+        "甲協会乙事業部",
+        "甲組合青年部",
     ],
 )
 def test_a_name_with_the_words_of_an_organization(name: str) -> None:

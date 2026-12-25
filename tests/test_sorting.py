@@ -375,7 +375,7 @@ def _names_used(path: Path) -> set[str]:
 @pytest.mark.parametrize(
     ("name", "allowed"),
     [
-        ("render_page", {"pages", "income", "donors", "amounts"}),
+        ("render_page", {"pages", "income", "donors", "amounts", "left"}),
         ("pypdfium2", {"pages", "forms", "fetch", "grants"}),
         ("pages_of", {"forms"}),
     ],
