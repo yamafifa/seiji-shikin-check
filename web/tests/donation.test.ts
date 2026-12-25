@@ -238,6 +238,12 @@ describe('総括表の額が、あとから変わったとき', () => {
     return { ...g, sources };
   };
 
+  test('読めないページが残る団体の額が直されても、「計算できない」のまま', () => {
+    const unread = [{ part: 1, page: 9 }];
+    const page = show(5, { companies, unread, result: '計算できない' }, giving(6));
+    expect(page.text('.totals .total')).toEqual(['6円', '5円', '計算できない']);
+  });
+
   test('額が読めなければ、「差は0円」とも「合わない」とも言わない', () => {
     const page = show(5, { companies, result: '合う' }, unknown(5));
     expect(page.text('.totals .total')).toEqual(['読めない', '5円', '計算できない']);
@@ -263,6 +269,13 @@ test('全部読めていて会社が無い団体は、「読めていない」�
   const partly = show(5, { companies: [], others: [gift(5)], unread: [{ part: 1, page: 9 }] });
   expect(partly.text('.nothing')[0]).toContain('一部のページをまだ読めていない');
   expect(partly.text('.nothing')[0]).toContain('名前の分かる寄附が無い');
+});
+
+test('金額が1つも読めない団体は、足した額を0円と言わない', () => {
+  const page = show(9, { unnamed: [gift(null), gift(null)], result: '計算できない' });
+  expect(page.text('.totals .total')).toEqual(['9円', '読めない', '計算できない']);
+  expect(page.section.textContent).toContain('名前が読めない寄附：2件 読めない');
+  expect(page.section.textContent).not.toContain('0円');
 });
 
 test('その他の寄附の行が無いとき、全部読めていれば「まだ読めていない」と言わない', () => {

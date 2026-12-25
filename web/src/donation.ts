@@ -33,8 +33,11 @@ export type Donations = { years: string[]; orgs: DonationOrg[] };
 const TOP = 30;
 const ITEM = '会社・団体の寄附';
 
-const sum = (rows: Money[]) => rows.reduce((total, row) => total + (row.amount ?? 0), 0);
+const sum = (rows: Money[]) => rows.reduce((all, row) => all + (row.amount ?? 0), 0);
 const unreadable = (rows: Money[]) => rows.filter((row) => row.amount === null).length;
+const allLost = (rows: Money[]) => rows.length > 0 && unreadable(rows) === rows.length;
+/** 合計。金額が1つも読めなければ、0円と言わない */
+const total = (rows: Money[]) => (allLost(rows) ? '読めない' : yen(sum(rows)));
 
 function link(report: Report, { part, page }: Place): HTMLElement {
   const file = report.files[part - 1];
@@ -111,7 +114,7 @@ function companyRow(report: Report, company: Company, rank: number): HTMLElement
         h(
           'span',
           { class: 'sum' },
-          lost > 0 && lost === company.gifts.length ? '読めない' : yen(sum(company.gifts)),
+          total(company.gifts),
           ...(lost > 0 ? [h('small', {}, `読めた分の合計（読めない金額 ${lost}件）`)] : []),
         ),
         h('span', { class: 'count' }, `${company.gifts.length}件`),
@@ -183,10 +186,11 @@ function compared(g: Group, data: DonationOrg): HTMLElement {
   const result =
     whole.value === null || none
       ? '計算できない'
-      : whole.value === data.total
-        ? data.result
-        : '合わない';
-  const read = sum([...data.others, ...data.unnamed, ...data.companies.flatMap((c) => c.gifts)]);
+      : whole.value !== data.total && data.result === '合う'
+        ? '合わない'
+        : data.result;
+  const rows = [...data.others, ...data.unnamed, ...data.companies.flatMap((c) => c.gifts)];
+  const read = sum(rows);
   const gap = whole.value === null ? null : whole.value - read;
   const difference =
     gap === null
@@ -200,7 +204,11 @@ function compared(g: Group, data: DonationOrg): HTMLElement {
     'dl',
     { class: 'totals' },
     item('総括表の額', amount(whole, yen), pageLink(whole)),
-    item('読めた明細を足した額', none ? 'まだ読めていない' : yen(read), none ? '' : difference),
+    item(
+      '読めた明細を足した額',
+      none ? 'まだ読めていない' : total(rows),
+      none || allLost(rows) ? '' : difference,
+    ),
     item('上の2つの額と、明細の中の小計を比べた結果', result, MEANING[result] ?? ''),
   );
 }
@@ -256,10 +264,9 @@ function outsideList(g: Group, report: Report, data: DonationOrg): HTMLElement {
           h(
             'li',
             {},
-            opened(
-              [`名前が読めない寄附：${data.unnamed.length}件 ${yen(sum(data.unnamed))}`],
-              () => [gifts(report, data.unnamed)],
-            ),
+            opened([`名前が読めない寄附：${data.unnamed.length}件 ${total(data.unnamed)}`], () => [
+              gifts(report, data.unnamed),
+            ]),
           ),
         ]
       : []),

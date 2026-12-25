@@ -263,12 +263,15 @@ _ORGANIZATION = re.compile(
 # 名前の欄に、代表者の名前も書いてあるかもしれない
 _PERSONAL = re.compile(
     "代表|取締役|会長|社長|理事|組合長|支店長|支部長|支社長|本部長|所長|院長|委員長|会頭|頭取|総裁|専務|"
-    "常務|役員|職員|会社員|館長|校長|園長|監事|幹事|顧問|店主|住職"
+    "常務|役員|職員|会社員|館長|校長|園長|部長|課長|工場長|支配人|監事|幹事|顧問|店主|住職"
 )
 # 名前の前に付く、団体の種類。頭に記号が1つ混じる読み違いもある
-_FRONT = re.compile(r"\W?(株式|有限|合同|合資|合名|相互)会社|.{0,8}法人")
+_FRONT = re.compile(
+    r"\W?(?:(?:株式|有限|合同|合資|合名|相互)会社|(?:協同|企業|協業)組合|\(協\)|(?:(?:一般|公益)?(?:社団|財団)|"
+    "医療|学校|社会福祉|宗教|特定非営利活動|農事組合|独立行政|監査|税理士|弁護士|司法書士|行政書士)法人)"
+)
 # 団体の言葉のあとに続いてもよい終わり方（〇〇協会△△会、〇〇株式会社△△営業所 など）
-_TAIL = re.compile("[会社所組店場部院館]$")
+_TAIL = re.compile("(?:会|営業所|出張所|事業所|工場|病院|医院|会館|本店|本社)$")
 
 
 def plain(name: str) -> str:
@@ -285,7 +288,10 @@ def is_organization(name: str) -> bool:
     「株式会社甲見本太郎」のように、前に付く種類だけがある形は、見分けられない。
     """
     text = plain(name)
-    if _PERSONAL.search(text) or not (words := list(_ORGANIZATION.finditer(text))):
+    words = list(_ORGANIZATION.finditer(text))
+    # 肩書きは、団体の言葉で区切ってから探す。
+    # 「株式会社長〇〇」の「社長」、「協会長崎支部」の「会長」は、肩書きでない
+    if not words or _PERSONAL.search(_ORGANIZATION.sub("／", text)):
         return False
     front = _FRONT.match(text)
     last = words[-1].end()
@@ -384,7 +390,10 @@ class SectionCheck:
 
 def _lines_of(reads: Reads, place: Place) -> list[Line] | None:
     read = reads.get(place)
-    return None if read is None or read.stopped else list(read.lines)
+    if read is None or read.stopped:
+        return None
+    # 同じ会社がページの頭で別の略し方で書いてあっても、続きと分かるように、名前をそろえて検算する
+    return [x if is_pending(x.name) else replace(x, name=plain(x.name)) for x in read.lines]
 
 
 def check(section: Section, reads: Reads, total: int) -> SectionCheck:
@@ -510,15 +519,16 @@ def gifts_of(section: Section, reads: Reads) -> list[Gift]:
         read = reads.get(place)
         if read is None or read.stopped:
             following = False
-            run.clear()
+            forget()
             continue
         amounts = [x.amount for x in read.lines if x.kind is Kind.ROW]
         totals = [x.amount for x in read.lines if x.kind is Kind.PAGE_TOTAL]
         whole = totals[0] if len(totals) == 1 else None
-        sure = compare("この頁の小計", amounts, whole).result is Result.MATCH
+        # 寄附の行が無く、前のページからの小計だけのページは、この頁の小計が0
+        sure = compare("この頁の小計", amounts or [0], whole).result is Result.MATCH
         following = following and sure and place not in section.gaps
         if not following:
-            run.clear()
+            forget()
         for line in read.lines:
             if line.kind is Kind.SUBTOTAL:
                 following = False

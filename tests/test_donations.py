@@ -595,6 +595,12 @@ def test_only_the_decided_short_forms_are_the_same(one: str, other: str, same: b
         "一般社団法人見本協会見本太郎",
         "見本太郎会社役員",
         "見本太郎団体職員",
+        "甲医療法人見本太郎",
+        "株式会社甲工場長見本太郎",
+        "株式会社甲社長見本太郎",
+        "見本組合組合長阿部",
+        "見本協会阿部",
+        "見本株式会社服部",
     ],
 )
 def test_a_name_without_the_words_of_an_organization(name: str) -> None:
@@ -615,6 +621,13 @@ def test_a_name_without_the_words_of_an_organization(name: str) -> None:
         "甲協会乙部会",
         "甲株式会社乙営業所",
         "医療法人社団甲会",
+        "株式会社長見本組",
+        "(株)長見本",
+        "見本協会長崎支部",
+        "見本組合長野支部",
+        "協同組合甲",
+        "(協)甲",
+        "企業組合甲",
         "甲株式会社乙支店",
     ],
 )
@@ -733,6 +746,33 @@ def test_a_name_misread_as_ditto_is_added_to_no_company() -> None:
     assert found(first, ditto, end(Kind.SUBTOTAL, 300)) == {"甲組合": [100, 200]}
     # 名前がもう一度書いてあれば、小計が無くてもその会社
     assert found(first, row("甲組合", 5), row("丙組合", 50))["甲組合"] == [100, 5]
+
+
+@pytest.mark.parametrize(
+    ("after", "kept"),
+    [
+        ([end(Kind.SUBTOTAL, 300), end(Kind.PAGE_TOTAL, 0)], [100, 200]),
+        ([end(Kind.SUBTOTAL, 100), end(Kind.PAGE_TOTAL, 0)], [100]),
+        ([row("丙組合", 5), end(Kind.PAGE_TOTAL, 9)], [100]),
+        (None, [100]),  # 止まったページ
+    ],
+)
+def test_ditto_waiting_for_a_subtotal_over_the_page(
+    after: list[Line] | None, kept: list[int | None]
+) -> None:
+    one = Section("R7", "みほん協会", ((A, 8), (A, 9)))
+    first = page(A, row("甲組合", 100), row(DITTO, 200), end(Kind.PAGE_TOTAL, 300))
+    stopped = PageRead(DIGESTS[A], Way.SOFT, (), STOPPED)
+    reads = {(A, 8): first, (A, 9): stopped if after is None else page(A, *after)}
+    assert grouped(reads, one)["甲組合"] == kept
+    broken = replace(one, gaps=frozenset({(A, 9)}))
+    assert grouped(reads, broken)["甲組合"] == [100]
+
+
+def test_the_same_company_written_another_way_on_the_next_page_adds_up() -> None:
+    reads = change(good(), (A, 9), lambda x: [row("(株)丙", 500), *x[1:]])
+    reads = change(reads, (B, 1), lambda x: [row("株式会社　丙", 50), *x[1:]])
+    assert check(SECTION, reads, TOTAL).result is Result.MATCH
 
 
 def test_a_name_written_again_on_the_next_page_continues() -> None:
@@ -938,9 +978,11 @@ def test_no_name_without_the_words_of_an_organization_is_in_git() -> None:
         for at, line in enumerate(read.lines, 1)
         if line.name and line.name != DITTO and not is_pending(line.name)
     }
-    assert len(named) > 1000
+    count = len(named)  # 落ちたときに、中身が出ないように
+    assert count > 1000
     assert [where for where, name in named.items() if not is_organization(name)] == []
     orgs = json.loads(SCREEN_FILE.read_bytes())["orgs"]
     shown = [c["name"] for org in orgs for c in org["companies"] if c["name"] is not None]
-    assert len(shown) > 1000
+    count = len(shown)
+    assert count > 1000
     assert [at for at, name in enumerate(shown) if not is_organization(name)] == []
