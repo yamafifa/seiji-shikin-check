@@ -96,7 +96,9 @@ test('外のサイトと通信しない：許すのは自分の所だけで、�
   const html = readFileSync('index.html', 'utf8');
   expect(html).toContain("default-src 'self'");
   expect(html).not.toMatch(/https?:/);
-  for (const source of ['src/style.css', 'src/main.ts', 'src/view.ts', 'src/data.ts']) {
+  const sources = readdirSync('src').filter((name) => /\.(ts|css)$/.test(name));
+  expect(sources).toContain('party.ts');
+  for (const source of sources.map((name) => `src/${name}`)) {
     expect(readFileSync(source, 'utf8'), source).not.toMatch(/https?:|@import|fetch\(/);
   }
 });

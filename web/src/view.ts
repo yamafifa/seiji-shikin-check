@@ -13,11 +13,12 @@ import {
   yearName,
   yen,
 } from './data';
+import { partyAddress } from './route';
 
-type Child = Node | string;
+export type Child = Node | string;
 
 /** 部品を1つ作る。文字は文字のまま入れる（HTML として読まない） */
-function h<K extends keyof HTMLElementTagNameMap>(
+export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attributes: Record<string, string>,
   ...children: Child[]
@@ -28,16 +29,20 @@ function h<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-function source(n: Num, attributes: Record<string, string>, ...children: Child[]) {
-  return h(
-    'a',
-    { href: n.source, target: '_blank', rel: 'noopener noreferrer', ...attributes },
-    ...children,
-  );
+/** 総務省の PDF へのリンク。どこから来たかは伝えない */
+export function outside(
+  href: string,
+  attributes: Record<string, string>,
+  ...children: Child[]
+): HTMLAnchorElement {
+  return h('a', { ...attributes, href, target: '_blank', rel: 'noopener noreferrer' }, ...children);
 }
 
+const source = (n: Num, attributes: Record<string, string>, ...children: Child[]) =>
+  outside(n.source, attributes, ...children);
+
 /** 金額が載っているページ。いくつかのページにまたがるときは、全部を並べる */
-const pageLink = (n: Num) =>
+export const pageLink = (n: Num) =>
   h(
     'span',
     {},
@@ -45,24 +50,27 @@ const pageLink = (n: Num) =>
     ...n.more.flatMap((m) => ['、', source({ ...n, ...m }, {}, `${m.page}ページ`)]),
   );
 
+export const markList = (g: Group) =>
+  h(
+    'span',
+    { class: 'marks' },
+    ...marks(g).map((m) =>
+      h('span', { class: m.strong ? 'mark strong' : 'mark', title: m.reason }, m.label),
+    ),
+  );
+
 function nameCell(g: Group): HTMLElement {
   return h(
     'div',
     { class: 'name' },
-    h('strong', {}, g.party),
+    h('strong', {}, h('a', { class: 'party', href: partyAddress(g.year, g.party) }, g.party)),
     h('span', {}, g.role === '政党本部' ? '政党本部' : `政治資金団体（${g.org}）`),
-    h(
-      'span',
-      { class: 'marks' },
-      ...marks(g).map((m) =>
-        h('span', { class: m.strong ? 'mark strong' : 'mark', title: m.reason }, m.label),
-      ),
-    ),
+    markList(g),
   );
 }
 
 /** 総額の棒。押すと、その数字が載っている PDF のページが開く */
-function bar(g: Group, n: Num, what: string, max: number): HTMLElement {
+export function bar(g: Group, n: Num, what: string, max: number): HTMLElement {
   const label = `${g.org} ${what} ${amount(n)}。総務省の PDF の${n.page}ページを開く`;
   const text = h('span', { class: n.value === null ? 'amount missing' : 'amount' }, amount(n));
   const link = source(n, { class: 'bar', 'aria-label': label });
@@ -153,7 +161,7 @@ function numberRow(name: string, n: Num, share: string, from: Child = pageLink(n
   );
 }
 
-function table(heads: string[], rows: HTMLElement[]): HTMLElement {
+export function table(heads: string[], rows: HTMLElement[]): HTMLElement {
   return h(
     'div',
     { class: 'scroll' },
@@ -237,14 +245,14 @@ function grantNote(g: Group): HTMLElement {
   );
 }
 
-function incomeRow(g: Group, max: number): HTMLElement {
+export function incomeRow(g: Group, max: number, name = nameCell(g)): HTMLElement {
   const result = sourceShares(g);
   const share = (i: number, n: Num) =>
     result.kind === 'ok' ? percent(result.tenths[i] ?? 0, n.value ?? 0) : '—';
   return h(
     'li',
     { class: 'row' },
-    nameCell(g),
+    name,
     bar(g, g.income, '本年の収入', max),
     sourceBand(g),
     h(
@@ -282,14 +290,14 @@ function incomeRow(g: Group, max: number): HTMLElement {
   );
 }
 
-function expenseRow(g: Group, max: number): HTMLElement {
+export function expenseRow(g: Group, max: number, name = nameCell(g)): HTMLElement {
   const result = useShares(g);
   const share = (i: number, value: number | null) =>
     result.kind === 'ok' ? percent(result.tenths[i] ?? 0, value ?? 0) : '—';
   return h(
     'li',
     { class: 'row' },
-    nameCell(g),
+    name,
     bar(g, g.expense, '支出', max),
     useBand(g),
     detail(
@@ -313,10 +321,8 @@ function section(title: string, note: string, extra: Child[], rows: HTMLElement[
   );
 }
 
-/** 1つの年の、収入と支出。棒の長さのものさしは、収入と支出で同じにする */
-export function yearView(screen: Screen, year: string): HTMLElement {
-  const groups = screen.groups.filter((g) => g.year === year);
-  const max = Math.max(1, ...groups.flatMap((g) => [g.income.value ?? 0, g.expense.value ?? 0]));
+/** 収入の内訳の色と、使い道の色 */
+export function legends(screen: Screen): [HTMLElement, HTMLElement] {
   const legend = (label: string, names: string[], color: (i: number) => string) =>
     h(
       'ul',
@@ -324,6 +330,17 @@ export function yearView(screen: Screen, year: string): HTMLElement {
       ...names.map((name, i) => h('li', {}, h('span', { class: `key ${color(i)}` }), name)),
     );
   const last = screen.sources.length - 1;
+  return [
+    legend('収入の内訳の色', screen.sources, (i) => (i === last ? 'rest' : `use${i + 1}`)),
+    legend('使い道の色', screen.uses, (i) => `use${i + 1}`),
+  ];
+}
+
+/** 1つの年の、収入と支出。棒の長さのものさしは、収入と支出で同じにする */
+export function yearView(screen: Screen, year: string): HTMLElement {
+  const groups = screen.groups.filter((g) => g.year === year);
+  const max = Math.max(1, ...groups.flatMap((g) => [g.income.value ?? 0, g.expense.value ?? 0]));
+  const [incomeLegend, expenseLegend] = legends(screen);
   return h(
     'div',
     {},
@@ -331,7 +348,7 @@ export function yearView(screen: Screen, year: string): HTMLElement {
       '収入の総額と内訳',
       '棒が1年間に入ったお金、右の帯が内訳の割合です。前の年から繰り越したお金は棒に入れず、下に数字で出しています。',
       [
-        legend('収入の内訳の色', screen.sources, (i) => (i === last ? 'rest' : `use${i + 1}`)),
+        incomeLegend,
         h(
           'p',
           { class: 'note' },
@@ -343,52 +360,14 @@ export function yearView(screen: Screen, year: string): HTMLElement {
     section(
       '支出の総額と使い道',
       '棒が1年間に使ったお金、右の帯が使い道の割合です。棒の長さは収入の棒と同じものさしです。',
-      [legend('使い道の色', screen.uses, (i) => `use${i + 1}`)],
+      [expenseLegend],
       ranked(groups, 'expense').map((g) => expenseRow(g, max)),
     ),
   );
 }
 
-export function mount(root: HTMLElement, screen: Screen): void {
-  const body = h('div', { id: 'year' });
-  const buttons = screen.years.map((year) => h('button', { type: 'button' }, yearName(year)));
-  const show = (index: number) => {
-    const year = screen.years[index];
-    if (year === undefined) throw new Error('見せる年がありません');
-    buttons.forEach((b, i) => {
-      b.setAttribute('aria-pressed', String(i === index));
-    });
-    body.replaceChildren(yearView(screen, year));
-  };
-  buttons.forEach((b, i) => {
-    b.addEventListener('click', () => show(i));
-  });
-  root.replaceChildren(
-    h(
-      'header',
-      {},
-      h('h1', {}, '政党のお金を見比べる'),
-      h(
-        'p',
-        {},
-        '総務省が公表した収支報告書の数字です。棒や帯を押すと、元の PDF の同じページが開きます。',
-      ),
-      h('p', { class: 'scope' }, '政党本部と政治資金団体の分だけ。支部の分は含まない'),
-      h(
-        'p',
-        {},
-        '同じ党の本部と政治資金団体は、互いにお金をやり取りすることがあります。2本の棒を足しても、党全体の額にはなりません。',
-      ),
-    ),
-    h('nav', { 'aria-label': '見る年' }, ...buttons),
-    body,
-  );
-  show(0);
-  tips(root);
-}
-
-/** 棒や帯にさわると、1円までの金額を出す */
-function tips(root: HTMLElement): void {
+/** 棒や帯にさわると、1円までの金額を出す。返すのは、それを消す関数 */
+export function tips(root: HTMLElement): () => void {
   const tip = h('div', { class: 'tip', hidden: '' });
   root.append(tip);
   const hide = () => {
@@ -404,4 +383,5 @@ function tips(root: HTMLElement): void {
   });
   root.addEventListener('pointerleave', hide);
   root.addEventListener('click', hide);
+  return hide;
 }

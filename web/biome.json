@@ -1,5 +1,7 @@
 {
-  "files": { "includes": ["**", "!dist", "!src/screen.json", "!package-lock.json"] },
+  "files": {
+    "includes": ["**", "!dist", "!src/reports.json", "!src/screen.json", "!package-lock.json"]
+  },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "javascript": { "formatter": { "quoteStyle": "single" } }
 }

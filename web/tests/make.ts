@@ -1,4 +1,5 @@
 import type { Group, Num, Screen } from '../src/data';
+import type { Report, Reports } from '../src/party';
 
 export const USES = [
   '人件費・事務所など',
@@ -6,7 +7,7 @@ export const USES = [
   '選挙',
   '機関紙・事業',
   '調査研究',
-  '寄附',
+  '支部などへの寄附・交付金',
   'その他',
 ];
 
@@ -73,3 +74,33 @@ export const screenOf = (groups: Group[], years = ['R7', 'R6']): Screen => ({
   sources: SOURCES,
   groups,
 });
+
+export const report = (
+  year: string,
+  party: string,
+  kind = '収支報告書',
+  role = '政党本部',
+  org = party,
+  count = 1,
+): Report => ({
+  year,
+  party,
+  role,
+  org,
+  kind,
+  files: Array.from({ length: count }, (_, i) => ({
+    url: `https://www.soumu.go.jp/${year}-${i + 1}.pdf`,
+    contents: count === 1 ? '' : `支出(${i + 1})`,
+  })),
+  transfers: [],
+  activities: [],
+});
+
+/** 画面にある団体の全部に、PDF が1つの収支報告書がある一覧 */
+export const reportsOf = (screen: Screen, more: Report[] = []): Reports => {
+  const own = screen.groups.map((g) => report(g.year, g.party, '収支報告書', g.role, g.org));
+  const same = (a: Report, b: Report) =>
+    a.year === b.year && a.party === b.party && a.kind === b.kind && a.role === b.role;
+  const reports = [...own.filter((a) => !more.some((b) => same(a, b))), ...more];
+  return { years: screen.years, parties: [...new Set(reports.map((r) => r.party))], reports };
+};
