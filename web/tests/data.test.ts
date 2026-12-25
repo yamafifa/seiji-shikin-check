@@ -166,6 +166,12 @@ describe('印', () => {
     ];
     for (const n of all) n.status = '確認済み';
     expect(marks(g)).toEqual([]);
+    // 直した数字も、人が見た数字
+    for (const [i, n] of all.entries()) n.status = i % 2 ? '直した' : '確認済み';
+    expect(marks(g)).toEqual([]);
+    g.income.status = '知らない言葉';
+    expect(marks(g).map((m) => m.label)).toEqual(['未確認']);
+    for (const n of all) n.status = '確認済み';
     for (const n of all) {
       n.status = '未確認';
       expect(marks(g).map((m) => m.label)).toEqual(['未確認']);

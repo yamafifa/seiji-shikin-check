@@ -19,10 +19,8 @@ from seiji_shikin.figures import (
     FigureError,
     Method,
     State,
-    Status,
     Value,
     load_figures,
-    save_figures,
 )
 from seiji_shikin.pages import LayoutError
 from seiji_shikin.reading import Form
@@ -41,6 +39,7 @@ from seiji_shikin.readings import (
     save_readings,
     soft_result,
 )
+from seiji_shikin.reviews import REVIEWS_FILE
 
 PDF = "R7/みほん党/報告書.pdf"
 SUMMARY = Place("R7", "みほん党", Form.SUMMARY, PDF, 2)
@@ -403,54 +402,6 @@ def test_a_party_never_vanishes_from_the_saved_numbers(
     assert (tmp_path / FIGURES_FILE).read_bytes() == before
 
 
-def test_a_confirmed_number_stays_confirmed_until_it_changes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    folder, path = tmp_path / readings.FOLDER, tmp_path / FIGURES_FILE
-    save(folder, LIVE, LIVE)
-    run(monkeypatch, tmp_path, list(LIVE), "build")
-    save_figures([replace(f, status=Status.CONFIRMED) for f in load_figures(path)], path)
-    changed = {**LIVE, SUMMARY: Reading(Mark.LIVE, change(IN, 5, 51))}
-    save(folder, changed, changed)
-    run(monkeypatch, tmp_path, list(LIVE), "build")
-    back = [f.item for f in load_figures(path) if f.status is Status.UNCONFIRMED]
-    assert back == [ITEMS[Form.SUMMARY][5]]
-    assert "未確認に戻した" in capsys.readouterr().out
-
-
-def test_a_confirmed_number_is_unconfirmed_when_the_pdf_is_replaced(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    folder, path = tmp_path / readings.FOLDER, tmp_path / FIGURES_FILE
-    save(folder, LIVE, LIVE)
-    run(monkeypatch, tmp_path, list(LIVE), "build")
-    save_figures([replace(f, status=Status.CONFIRMED) for f in load_figures(path)], path)
-    # 総括表のページだけ、中身の替わった PDF で読み直した。値は同じ
-    again = {
-        replace(SUMMARY, sha256="new"): Reading(Mark.LIVE, IN, sha256="new"),
-        EXPENSE: LIVE[EXPENSE],
-    }
-    save(folder, again, again)
-    run(monkeypatch, tmp_path, list(again), "build")
-    after = {(f.form, f.status) for f in load_figures(path)}
-    # 事業収入と政党交付金の0円は、総括表と同じ PDF を出典にしている
-    assert after == {
-        (Form.SUMMARY, Status.UNCONFIRMED),
-        (Form.EXPENSE, Status.CONFIRMED),
-        (Form.BUSINESS, Status.UNCONFIRMED),
-        (Form.INCOME, Status.UNCONFIRMED),
-    }
-    assert "未確認に戻した" in capsys.readouterr().out
-
-
-def test_confirmed_numbers_never_vanish_silently(tmp_path: Path) -> None:
-    figures, _ = both(tmp_path, LIVE)
-    old = [replace(figures[0], status=Status.CONFIRMED), *figures[1:]]
-    assert readings.keep_status(figures[1:], old)[1] == [
-        f"確認した数字が無くなった: R7 みほん党 {figures[0].item}"
-    ]
-
-
 def test_readings_of_a_replaced_pdf_are_not_used(tmp_path: Path) -> None:
     save(tmp_path, LIVE, LIVE)
     figures, problems = build([replace(SUMMARY, sha256="new"), EXPENSE], tmp_path)
@@ -516,6 +467,7 @@ def test_the_real_tables_have_only_the_decided_columns() -> None:
         *(f"{name}.tsv" for name in (*readings.TALKS, readings.SOFT)),
         readings.DECIDED_FILE.name,
         grants.READS_FILE.name,
+        REVIEWS_FILE.name,
     }
     assert [len(load_readings(n)) for n in (*readings.TALKS, readings.SOFT)] == [123, 123, 93]
     readings.load_decided(readings.DECIDED_FILE)

@@ -13,12 +13,20 @@ from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 
-from seiji_shikin.collect import FUND, HEADQUARTERS, MANIFEST_FILE, SOURCES_FILE, load_sources
-from seiji_shikin.fetch import FetchError, write_whole
+from seiji_shikin.collect import (
+    FUND,
+    HEADQUARTERS,
+    LOCAL,
+    MANIFEST_FILE,
+    SOURCES_FILE,
+    load_sources,
+)
+from seiji_shikin.fetch import FetchError, one_writer, write_whole
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
     GRANT,
     ITEMS,
+    SEEN,
     Checked,
     Figure,
     FigureError,
@@ -184,7 +192,7 @@ def _rest(group: Group, urls: Mapping[str, str]) -> dict[str, object]:
     income, parts = _parts(group)
     value = _left_over(group)
     used = [income, *parts]
-    confirmed = all(f.status is Status.CONFIRMED for f in used)
+    confirmed = all(f.status in SEEN for f in used)
     return {
         "name": REST,
         **_number(income, urls),
@@ -295,12 +303,13 @@ def screen_bytes(screen: dict[str, object]) -> bytes:
     return (json.dumps(screen, ensure_ascii=False, indent=1) + "\n").encode()
 
 
-def make_from_files() -> dict[str, object]:
+def make_from_files(figures: list[Figure] | None = None) -> dict[str, object]:
+    """figures が無ければ、保存してある data/figures.tsv を使う。"""
     sources = load_sources(SOURCES_FILE)
     parties = {name: (party, HEADQUARTERS) for name, party in sources.parties.items()}
     parties |= {name: (party, FUND) for name, party in sources.funds.items()}
     manifest = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
-    figures = load_figures()
+    figures = load_figures() if figures is None else figures
     for f in figures:
         if f.pdf not in manifest or f.sha256 != manifest[f.pdf]["sha256"]:
             raise FigureError(f"読んだあとに PDF が替わっている（読み直して build）: {f.pdf}")
@@ -311,11 +320,11 @@ def make_from_files() -> dict[str, object]:
 def main() -> int:
     argparse.ArgumentParser(description="画面が読むデータを作る").parse_args()
     try:
-        content = screen_bytes(make_from_files())
+        with one_writer(LOCAL):
+            write_whole(SCREEN_FILE, screen_bytes(make_from_files()))
     except (FetchError, FigureError, OSError, KeyError, ValueError) as error:
         print(f"止めた: {error}", file=sys.stderr)
         return 1
-    write_whole(SCREEN_FILE, content)
     print(f"{SCREEN_FILE} を書いた")
     return 0
 

@@ -1,0 +1,413 @@
+"""読み取りを確認して直す画面。このパソコンの中だけで動く、手元のサーバー。
+
+python -m seiji_shikin.confirm_server          http://127.0.0.1:5180/ で開く。止めるときは Ctrl+C
+python -m seiji_shikin.confirm_server check    全部のページが画像になるかを数える（画像は残さない）
+
+報告書の画像には人の名前が写ることがあるので、ほかのサイトからは、見ることも書くこともできなくする。
+記録には、開いた所も、打った文字も残さない。
+"""
+
+import argparse
+import secrets
+import sys
+import time
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+from seiji_shikin.confirm import (
+    STALE,
+    EntryError,
+    HalfSavedError,
+    Pictures,
+    RestartError,
+    Sheet,
+    StaleError,
+    Work,
+    make_sheets,
+    parse_entry,
+    pdf_urls,
+    show_entry,
+)
+from seiji_shikin.confirm_html import (
+    FORM_NAMES,
+    SHOWS,
+    STYLE,
+    ZOOMS,
+    list_page,
+    message_page,
+    sheet_page,
+)
+from seiji_shikin.fetch import FetchError
+from seiji_shikin.figures import Checked, FigureError
+from seiji_shikin.ocr import stop_cleanly, stop_running, sweep
+from seiji_shikin.readings import make_figures
+from seiji_shikin.sample import MARKER
+
+PORT = 5180
+_MOST_BYTES = 20_000
+_HEADERS = {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": (
+        "default-src 'none'; img-src 'self'; style-src 'self'; form-action 'self'; "
+        "frame-ancestors 'none'; base-uri 'none'"
+    ),
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    # no-referrer にすると、保存のときの送り元（Origin）が null になり、自分の保存まで断ってしまう
+    "Referrer-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+}
+
+
+class _Refused(Exception):
+    def __init__(self, code: int, text: str) -> None:
+        super().__init__(text)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class _Reply:
+    code: int
+    body: bytes = b""
+    kind: str = "text/html; charset=utf-8"
+    location: str = ""
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, port: int = PORT) -> None:
+        super().__init__(("127.0.0.1", port), _Handler)
+        self.work = Work()
+        self.token = secrets.token_urlsafe(32)
+        self.sample = MARKER.exists()
+        self.hosts = {f"{name}:{self.server_port}" for name in ("127.0.0.1", "localhost")}
+
+    def handle_error(self, request: object, client_address: object) -> None:
+        """始めから付いている形は、コードの置き場を端末に出すので、種類の名前だけにする。"""
+        error = sys.exc_info()[0]
+        if error and not issubclass(error, ConnectionError | TimeoutError):  # 途中で閉じただけ
+            print(f"画面を返せなかった（{error.__name__}）", file=sys.stderr)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server: Server
+    timeout = 10  # つないだまま何も送らない相手を、待ち続けない
+    server_version = "confirm"
+    sys_version = ""
+
+    def log_message(self, format: str, *args: object) -> None:
+        """開いた所や打った文字を、どこにも残さない。"""
+
+    def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
+        """始めから付いている形は、送られた文字を返すので使わない。"""
+        self.close_connection = True
+        self._send(self._message(code, "できません", "この操作は受け付けていません"))
+
+    def do_GET(self) -> None:
+        self._answer(self._get)
+
+    def do_POST(self) -> None:
+        self._answer(self._post)
+
+    def _answer(self, work: Callable[[], _Reply]) -> None:
+        try:
+            self._require_own_page()
+            reply = work()
+        except _Refused as error:
+            reply = self._message(error.code, "できません", str(error))
+        except RestartError as error:
+            reply = self._message(409, "動かし直してください", str(error))
+        except Exception as error:  # どの失敗でも、決まった文で返す
+            reply = self._message(500, "止めました", _told(error))
+        self._send(reply)
+
+    def _message(self, code: int, title: str, text: str) -> _Reply:
+        return _Reply(code, message_page(title, text, sample=self.server.sample).encode())
+
+    def _send(self, reply: _Reply) -> None:
+        self.send_response(reply.code)
+        for name, value in _HEADERS.items():
+            self.send_header(name, value)
+        if reply.location:
+            self.send_header("Location", reply.location)
+        self.send_header("Content-Type", reply.kind)
+        self.send_header("Content-Length", str(len(reply.body)))
+        self.end_headers()
+        self.wfile.write(reply.body)
+
+    # ---- 守り
+
+    def _require_own_page(self) -> None:
+        """自分の画面からの要求だけを通す。見るだけの要求でも同じ。"""
+        if self.request_version == "HTTP/0.9":  # 見出しの行を持たない、昔の形
+            raise _Refused(400, "この形では受け取れません")
+        # 行き先の名前を偽って、ほかのサイトがこのサーバーを自分の一部に見せる手口を断る
+        if len(self.headers.get_all("Host", [])) != 1:
+            raise _Refused(400, "行き先の名前が1つではありません")
+        if self.headers["Host"] not in self.server.hosts:
+            raise _Refused(403, "この画面の番地ではありません")
+        if self.headers.get("Sec-Fetch-Site", "none") not in ("none", "same-origin"):
+            raise _Refused(403, "ほかのサイトからは開けません。番地を打って開いてください")
+
+    def _form(self) -> dict[str, str]:
+        """自分の画面から送られた、小さな本文だけを読む。"""
+        if self.headers.get("Origin") != f"http://{self.headers['Host']}":
+            raise _Refused(403, "ほかのサイトからは保存できません")
+        if self.headers.get_content_type() != "application/x-www-form-urlencoded":
+            raise _Refused(415, "この形では受け取れません")
+        length = self.headers.get("Content-Length", "")
+        if not (length.isascii() and length.isdigit()):
+            raise _Refused(411, "大きさが分かりません")
+        if int(length) > _MOST_BYTES:
+            self.close_connection = True
+            raise _Refused(413, "大きすぎます")
+        try:
+            raw = self.rfile.read(int(length)).decode("ascii")
+            parsed = parse_qs(raw, keep_blank_values=True, max_num_fields=100, errors="strict")
+        except ValueError:
+            raise _Refused(400, "読めない形です") from None
+        if any(len(values) != 1 for values in parsed.values()):
+            raise _Refused(400, "同じ欄が2つあります")
+        fields = {name: values[0] for name, values in parsed.items()}
+        given = fields.pop("token", "").encode()
+        if not secrets.compare_digest(given, self.server.token.encode()):
+            raise _Refused(403, "合言葉が違います。画面を開き直してください")
+        return fields
+
+    # ---- 画面
+
+    def _get(self) -> _Reply:
+        path, query = self._place()
+        if path == "/style.css":
+            return _Reply(200, STYLE.encode(), "text/css; charset=utf-8")
+        if path == "/":
+            show = query.get("show", ["all"])[0]
+            if show not in SHOWS:
+                raise _Refused(404, "そのページはありません")
+            page = list_page(self.server.work.now(), show, sample=self.server.sample)
+            return _Reply(200, page.encode())
+        sheet, rest = self._sheet(path)
+        if rest == "image":
+            png = self.server.work.pictures.get(sheet).png
+            if not png:
+                raise _Refused(404, "このページは、画像を出せません")
+            return _Reply(200, png, "image/png")
+        notes = {
+            "saved": "保存しました。次のページです",
+            "mismatch": "保存しました。このページに、数字の食い違いがあります。"
+            "報告書ともう一度見比べてください。",
+            "look": "保存しました。直した所を、報告書ともう一度見比べてください。",
+            "unread": "読めない数字が残っています。報告書を見て、金額を入れてください",
+            "rest": "ほかの数字は保存しました。"
+            "読めない数字が残っています。報告書を見て、金額を入れてください",
+            "undone": "取り消しました",
+            "last": "保存しました。残りはありません",
+            "changed": "保存しました",
+        }
+        zoom = query.get("zoom", ["1"])[0]
+        key = query.get("note", [""])[0]
+        note = notes.get(key, "")
+        if key in ("mismatch", "look"):
+            note += (
+                "同じなら、上の「次の未確認のページへ」で進みます"
+                if self.server.work.now().next_left(sheet.number)
+                else "同じなら、一覧に戻ります。この画面のページは、これで全部見終わりました"
+                if not sheet.left
+                else ""
+            )
+        return self._page(200, sheet, note, zoom=zoom if zoom in ZOOMS else "1")
+
+    def _post(self) -> _Reply:
+        fields = self._form()
+        path, _ = self._place()
+        sheet, rest = self._sheet(path)
+        if rest:
+            raise _Refused(404, "そのページはありません")
+        work, stamp = self.server.work, fields.pop("stamp", "")
+        what, item = fields.pop("do", ""), fields.pop("item", None)
+        zoom = fields.pop("zoom", "1")
+        if zoom not in ZOOMS:
+            raise _Refused(400, "読めない形です")
+        entries: dict[str, str] = {}
+        count = 0
+        try:
+            undo = what == "undo" or item is not None
+            if not undo and what not in ("all", "changed"):
+                raise _Refused(400, "どのボタンか分かりません")
+            # 保存を待つ間に止まると、今の指紋で画面を出し直す。古い窓なら、その前に断る
+            if sheet.stamp != stamp:
+                raise StaleError(STALE)
+            names = {f"v{i}": f.item for i, f in enumerate(sheet.figures)}
+            if set(names) != set(fields):
+                raise StaleError("画面の項目が今と違うので、保存していません")
+            entries = {names[name]: text for name, text in fields.items()}
+            if undo:
+                work.undo(sheet.number, stamp, item)
+            else:
+                count = work.confirm(sheet.number, stamp, entries, everything=what == "all")
+        except StaleError as error:
+            now = work.now().sheet(sheet.number)
+            if now is None:
+                raise _Refused(409, str(error)) from error
+            return self._page(409, now, str(error), zoom=zoom)
+        except (FetchError, FigureError, OSError) as error:
+            # 打った金額を残して、同じページをもう一度出す
+            told = f"保存していません。{_told(error)}"
+            return self._page(500, sheet, told, _whole(entries), zoom=zoom)
+        except HalfSavedError as error:
+            return self._message(500, "途中で止まりました", str(error))
+        except EntryError as error:
+            # 直してほしい欄は空にして返す。打った文字を、画面にも残さない
+            kept = {name: text for name, text in entries.items() if name not in error.why}
+            kept |= dict.fromkeys(error.why, "")
+            return self._page(422, sheet, str(error), kept, error.why, zoom=zoom)
+        if undo:
+            return self._undone(sheet, entries, item, zoom)
+        if what == "changed":
+            return (
+                _go(sheet.number, "changed", zoom)
+                if count
+                else self._page(200, sheet, "変えた所がありません", zoom=zoom)
+            )
+        after = work.now()
+        saved = after.sheet(sheet.number)
+        if saved and saved.left:
+            return _go(sheet.number, "rest" if count else "unread", zoom)
+        if saved and saved.checked is Checked.MISMATCH:
+            return _go(sheet.number, "mismatch", zoom)
+        if any(parse_entry(entries[f.item]) != f.value for f in sheet.figures):
+            return _go(sheet.number, "look", zoom)
+        following = after.next_left(sheet.number)
+        if following is None:
+            return _go(sheet.number, "last", zoom)
+        return _go(following.number, "saved", zoom)
+
+    def _undone(
+        self, before: Sheet, entries: dict[str, str], item: str | None, zoom: str
+    ) -> _Reply:
+        """取り消したあとの画面。ほかの欄に打って、まだ保存していない金額は残す。"""
+        sheet = self.server.work.now().sheet(before.number)
+        shown = {f.item: show_entry(f.value) for f in before.figures}
+        typed = {k: v for k, v in entries.items() if k != item and v != shown[k]}
+        if not typed or sheet is None:
+            return _go(before.number, "undone", zoom)
+        notice = "取り消しました。ほかの欄に打った金額は、まだ保存していません"
+        return self._page(200, sheet, notice, _whole(typed), zoom=zoom)
+
+    def _place(self) -> tuple[str, dict[str, list[str]]]:
+        try:
+            parts = urlsplit(self.path)
+        except ValueError:
+            raise _Refused(404, "そのページはありません") from None
+        return parts.path, parse_qs(parts.query)
+
+    def _sheet(self, path: str) -> tuple[Sheet, str]:
+        """/page/番号 か /page/番号/image。番号は、今の一覧にあるものだけ。"""
+        match path.split("/"):
+            case ["", "page", number, *rest] if rest in ([], ["image"]):
+                if number.isascii() and number.isdigit() and len(number) < 5:
+                    sheet = self.server.work.now().sheet(int(number))
+                    if sheet:
+                        return sheet, "".join(rest)
+        raise _Refused(404, "そのページはありません")
+
+    def _page(
+        self,
+        code: int,
+        sheet: Sheet,
+        notice: str = "",
+        entries: dict[str, str] | None = None,
+        why: dict[str, str] | None = None,
+        *,
+        zoom: str = "1",
+    ) -> _Reply:
+        page = sheet_page(
+            sheet,
+            url=pdf_urls()[sheet.pdf],
+            token=self.server.token,
+            shown=self.server.work.pictures.get(sheet),
+            following=self.server.work.now().next_left(sheet.number),
+            zoom=zoom,
+            sample=self.server.sample,
+            notice=notice,
+            entries=entries,
+            why=why,
+        )
+        return _Reply(code, page.encode())
+
+
+def _go(number: int, note: str, zoom: str = "1") -> _Reply:
+    return _Reply(303, location=f"/page/{number}?note={note}&zoom={zoom}")
+
+
+def _told(error: Exception) -> str:
+    """画面に出してよい文。自分で書いた文のほかは、ファイルの道や中身が入りうるので、種類だけ。"""
+    if isinstance(error, FetchError | FigureError):
+        return str(error)
+    return f"ファイルを読み書きできないか、中身が決まった形ではありません（{type(error).__name__}）"
+
+
+def _whole(entries: dict[str, str]) -> dict[str, str]:
+    """もう一度出してよい入力。金額でも決めた言葉でもないものは、空にする。"""
+    kept = {}
+    for name, text in entries.items():
+        try:
+            parse_entry(text)
+        except ValueError:
+            text = ""
+        kept[name] = text
+    return kept
+
+
+def check_pictures() -> int:
+    """全部のページを1回ずつ画像にし、できた数とかかった時間だけを出す。"""
+    sheets = make_sheets(make_figures()[0])
+    count: Counter[tuple[str, str]] = Counter()
+    seconds: Counter[str] = Counter()
+    pictures = Pictures()
+    for sheet in sheets:
+        name = FORM_NAMES[sheet.form]
+        start = time.monotonic()
+        made = pictures.get(sheet)
+        seconds[name] += round(1000 * (time.monotonic() - start))
+        count[name, made.text if made.png else f"画像を出せない：{made.text}"] += 1
+    for (name, result), number in sorted(count.items()):
+        print(f"{name}\t{result}\t{number} ページ")
+    for name, total in seconds.items():
+        pages = sum(n for (x, _), n in count.items() if x == name)
+        print(f"{name}\t1ページ平均 {total / pages / 1000:.1f} 秒")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="読み取りを確認して直す画面")
+    parser.add_argument("what", nargs="?", choices=["serve", "check"], default="serve")
+    parser.add_argument("--port", type=int, default=PORT)
+    args = parser.parse_args()
+    stop_cleanly()
+    sweep()  # 前に強制終了していれば、残った画像を消す
+    try:
+        if args.what == "check":
+            return check_pictures()
+        with Server(args.port) as server:
+            print(f"http://127.0.0.1:{server.server_port}/ で開く。止めるときは Ctrl+C", flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        return 0
+    except (FetchError, FigureError, OSError, ValueError) as error:
+        # 番号（ポート）がもう使われているときも、ここに来る。表の中の言葉は出さない
+        told = str(error) if isinstance(error, OSError) else _told(error)
+        print(f"止めた: {told}", file=sys.stderr)
+        return 1
+    finally:
+        stop_running()  # 画像を作っている途中でも、読み取りソフトを残さない
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
