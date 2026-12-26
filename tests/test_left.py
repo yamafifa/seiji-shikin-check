@@ -306,10 +306,10 @@ def test_a_page_without_numbers_stops(shape: Shape) -> None:
 
 
 @every_shape
-@pytest.mark.parametrize("column", ["amount", "date"])
+@pytest.mark.parametrize("column", ["name", "amount", "date"])
 def test_a_big_stamp_beside_the_number_stops(shape: Shape, column: str) -> None:
     image = draw(shape)
-    at = shape.amount[0] if column == "amount" else shape.amount[1]
+    at = {"name": 0, "amount": shape.amount[0], "date": shape.amount[1]}[column]
     x = x_of(shape, at) + 12
     ImageDraw.Draw(image).ellipse((x, 1035, x + 51, 1086), outline=0, width=4)
     stopped(image, "より大きい")
@@ -326,6 +326,14 @@ def test_a_stamp_on_a_line_stops(shape: Shape, dx: int, fill: int) -> None:
         ImageDraw.Draw(image).ellipse((x + dx, y, x + dx + 70, y + 70), outline=fill, width=4)
         ImageDraw.Draw(image).line((x, HEAD, x, BOTTOM), fill=0, width=5)
         stopped(image, "より大きい")
+
+
+def test_a_dash_above_the_cut_erases_nothing() -> None:
+    cell = np.full((46, 60), 255, np.uint8)
+    cell[8:38, 30:34] = 0
+    strip = left._strip(cell, [(30, -20, 4, 6)])
+    assert strip is not None
+    assert np.array_equal(np.asarray(strip), cell)
 
 
 @every_shape
@@ -345,13 +353,20 @@ def test_only_the_dashes_between_digits_are_erased(shape: Shape) -> None:
     for x in river:
         for step in (0, 9, 18):
             pen.rectangle((x + step, y - 13, x + step + 3, y + 13), fill=0)
-    numbers = [np.asarray(number) < 150 for number in cut_left(image).numbers]
+    cut = cut_left(image)
+    numbers = [np.asarray(number) < 150 for number in cut.numbers]
     amount, date = numbers[2 * 4], numbers[2 * 4 + 1]
     left_of = dash - x_of(shape, shape.amount[0])
     assert np.count_nonzero(amount[:, :60].any(axis=0)) == 12
     assert np.count_nonzero(date[:, :24].any(axis=0)) == 8
     if left_of > 70:  # 桁の区切りの点線は、どの段でも消える
         assert not any(number[:, left_of - 6 : left_of + 4].any() for number in numbers[0:28:2])
+        # 何も消していないほうには、残っている
+        assert all(
+            (np.asarray(raw)[:, left_of - 6 : left_of + 4] < 150).any()
+            for raw in cut.untouched[0:28:2]
+        )
+    assert [raw.size for raw in cut.untouched] == [number.size for number in cut.numbers]
 
 
 @every_shape

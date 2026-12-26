@@ -117,7 +117,9 @@ class Cut:
     amount: Image.Image
     date: Image.Image
     representative: Image.Image
-    numbers: tuple[Image.Image, ...]  # 金額と日付の、数字のある行
+    numbers: tuple[Image.Image, ...]  # 金額と日付の、数字のある行。けたの点線を消したもの
+    # 同じ行の、何も消していないもの。点線と一緒に、名前の画まで消していないかを確かめる
+    untouched: tuple[Image.Image, ...]
 
     @property
     def cells(self) -> tuple[Image.Image, ...]:
@@ -228,7 +230,8 @@ def _strip(
     """1つの欄の、けたの区切りの点線と、ごみを消した画像。何も残らなければ None。"""
     clean = cell.copy()
     for x, y, width, height in dividers:
-        clean[max(y - 2, 0) : y + height + 2, max(x - 2, 0) : x + width + 2] = 255
+        # 切り出した所より上の点線は、終わりも負になる。そのままだと、列が下まで消える
+        clean[max(y - 2, 0) : max(y + height + 2, 0), max(x - 2, 0) : x + width + 2] = 255
     ink = (clean < 150).astype(np.uint8)
     _, _, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
     left = 0
@@ -326,6 +329,7 @@ def cut_left(image: Image.Image) -> Cut:
 
     # 金額と日付の欄は、数字のある行だけを残す
     numbers: list[Image.Image] = []
+    untouched: list[Image.Image] = []
     known = [round(rule.center) for rule in rules]
     before = rules[amount_left].right + 2
     bands = [(int(above[-1]) + 3, int(below[0]) - 2) for above, below in pairwise(groups[2:])]
@@ -346,8 +350,8 @@ def cut_left(image: Image.Image) -> Cut:
                 continue
             found.append((column, rows_in))
         if found:
-            # 行の高さに切る前に、金額と日付をまとめて見る。切ると丸に見えない
-            area = slice(start, stop), slice(before, columns[-1][1])
+            # 行の高さに切る前に、名前の欄も入れて、まとめて見る。切ると丸に見えない
+            area = slice(start, stop), slice(first.right + 2, columns[-1][1])
             _refuse_stamp(source[area], upright[area])
         for column, rows_in in found:
             lows = [round(row.y * image.height) for row in rows_in]
@@ -363,6 +367,7 @@ def cut_left(image: Image.Image) -> Cut:
             strip = _strip(source[area], [(x, y - shift, w, h) for x, y, w, h in dividers])
             if strip:
                 numbers.append(strip)
+                untouched.append(Image.fromarray(source[area]))
     if not numbers:
         raise LayoutError("金額の行が見つからない")
     kept = Image.fromarray(paper).crop(
@@ -379,6 +384,7 @@ def cut_left(image: Image.Image) -> Cut:
         heading(amount_right, shape.date_right),
         heading(shape.date_right + 1, shape.date_right + 2),
         tuple(numbers),
+        tuple(untouched),
     )
 
 
@@ -396,12 +402,12 @@ def _sheet(cut: Cut) -> Image.Image:
     return sheet
 
 
-def _number_sheet(cut: Cut, gap: int, size: float) -> Image.Image:
+def _number_sheet(numbers: tuple[Image.Image, ...], gap: int, size: float) -> Image.Image:
     """数字の行を、1段に1つずつ詰めて並べた紙。白い所が広いと、ソフトの読みが崩れる。"""
-    step = max(number.height for number in cut.numbers) + gap
-    width = max(number.width for number in cut.numbers) + 120
-    sheet = Image.new("L", (width, step * len(cut.numbers)), 255)
-    for index, number in enumerate(cut.numbers):
+    step = max(number.height for number in numbers) + gap
+    width = max(number.width for number in numbers) + 120
+    sheet = Image.new("L", (width, step * len(numbers)), 255)
+    for index, number in enumerate(numbers):
         sheet.paste(number, (60, gap // 2 + step * index))
     return sheet.resize((round(sheet.width * size), round(sheet.height * size)))
 
@@ -469,15 +475,17 @@ def render_left(places: Iterable[Place]) -> dict[Place, Image.Image | LayoutErro
     numbered = {f"{at:03d}": place for at, place in enumerate(cuts)}
     sheets = {f"{key}-head": _sheet(cuts[place]) for key, place in numbered.items()}
     sheets |= {
-        f"{key}-rows{at}": _number_sheet(cuts[place], *layout)
+        f"{key}-{kind}{at}": _number_sheet(numbers, *layout)
         for key, place in numbered.items()
+        for kind, numbers in (("rows", cuts[place].numbers), ("raw", cuts[place].untouched))
         for at, layout in enumerate(_LAYOUTS)
     }
     tokens: Mapping[str, list[Token]] = read_images(sheets)
     for key, place in numbered.items():
         try:
             check_heading(cuts[place], tokens[f"{key}-head"])
-            check_numbers(cuts[place], [tokens[f"{key}-rows{at}"] for at in range(len(_LAYOUTS))])
+            names = [f"{key}-{kind}{at}" for kind in ("rows", "raw") for at in range(len(_LAYOUTS))]
+            check_numbers(cuts[place], [tokens[name] for name in names])
             result[place] = cuts[place].image
         except LayoutError as error:
             result[place] = error
