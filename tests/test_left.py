@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from seiji_shikin import left, sorting
 from seiji_shikin.left import SHAPES, Cut, Shape, check_heading, cut_left, main, render_left
@@ -20,29 +20,44 @@ ROWS = 16  # 見出しと、明細の15行
 HEAD, BODY = TOP + STEP, TOP + 2 * STEP
 END = HEAD + ROWS * STEP
 BOTTOM = END + 3 * 90
-MARK, KEPT = 180, 215  # 消す所と、残す所の中身の濃さ（どちらも、線とは見なされない）
+MARK, KEPT = 235, 245  # 消す所と、残す所の中身の濃さ（どちらも、線にも字にも見なされない）
+NAME, AMOUNT = 200, 210  # 見出しの行の、氏名と金額の欄の濃さ（年月日は KEPT、代表者は MARK）
+WORDS = {NAME: "寄附者の氏名", AMOUNT: "金額", KEPT: "年月日", MARK: "代表者の氏名"}
 PLACE = ("R7/みほん党/a.pdf", 1)
+FONT = ImageFont.load_default(size=42)
 
 
 def x_of(shape: Shape, at: int) -> int:
     return LEFT + round(shape.lines[at] * (RIGHT - LEFT))
 
 
-def draw(shape: Shape, rows: int = ROWS, gap: int = 0) -> Image.Image:
+def write(image: Image.Image, shape: Shape, y: int, digits: str) -> None:
+    """金額の欄に、右づめで書く。"""
+    right = x_of(shape, shape.amount[1]) - 30
+    pen = ImageDraw.Draw(image)
+    pen.fontmode = "1"
+    for at, digit in enumerate(reversed(digits)):
+        pen.text((right - 43 * at, y), digit, 0, FONT, anchor="mm")
+
+
+def draw(shape: Shape, rows: int = ROWS, gap: int = 0, first: int = 50) -> Image.Image:
     """区分の行・見出し・明細・下の3段がある、本物と同じ作りの表。表の外の全部にも「名前」がある。
 
-    gap は、表の外の「名前」と、表の間のすき間。
+    gap は、表の外の「名前」と、表の間のすき間。first は、1行目の金額の高さ。
     """
     end = HEAD + rows * STEP
     bottom = end + 3 * 90
     image = Image.new("L", (WIDTH, HEIGHT), MARK)
     pen = ImageDraw.Draw(image)
+    pen.fontmode = "1"  # 数字のふちに、ぼけた濃さを作らない
     amount_left, amount_right = shape.amount
     if gap:
         pen.rectangle((LEFT - gap, TOP - gap, RIGHT + gap, bottom + gap), fill=255)
         pen.rectangle((x_of(shape, shape.date_right), TOP, RIGHT, end), fill=MARK)
     pen.rectangle((LEFT, TOP, x_of(shape, shape.date_right), end), fill=KEPT)
     pen.rectangle((LEFT, end, x_of(shape, amount_right), bottom), fill=KEPT)
+    pen.rectangle((LEFT, HEAD, x_of(shape, amount_left), BODY), fill=NAME)
+    pen.rectangle((x_of(shape, amount_left), HEAD, x_of(shape, amount_right), BODY), fill=AMOUNT)
     for at in range(len(shape.lines)):
         x = x_of(shape, at)
         start = TOP if at in (0, shape.date_right, len(shape.lines) - 1) else HEAD
@@ -52,6 +67,13 @@ def draw(shape: Shape, rows: int = ROWS, gap: int = 0) -> Image.Image:
         pen.line((LEFT, y, RIGHT, y), fill=0, width=5)
     for y in range(end + 90, bottom + 1, 90):
         pen.line((LEFT, y, x_of(shape, amount_right), y), fill=0, width=5)
+    # 明細の最後の行だけ、数字が無い
+    amounts = [HEAD + STEP * n + 50 for n in range(1, rows - 1)]
+    for y in (*amounts, *(end + 90 * n + 45 for n in range(3))):
+        write(image, shape, y - 50 + first if y == amounts[0] else y, "1234")
+        if y < end:
+            middle = (x_of(shape, amount_right) + x_of(shape, amount_right + 1)) // 2
+            pen.text((middle, y), "7-2-3", 0, FONT, anchor="mm")
     return image
 
 
@@ -122,7 +144,7 @@ def test_every_broken_line_stops(shape: Shape) -> None:
         for top, bottom in ((1000, 1010), (0, BODY + 60), (END - 60, HEIGHT)):
             image = draw(shape)
             ImageDraw.Draw(image).rectangle((x - 5, top, x + 5, bottom), fill=255)
-            stopped(image, "数か位置が違う|とぎれている|通っていない")
+            stopped(image, "数か位置が違う|とぎれている|通っていない|欠けている")
 
 
 @every_shape
@@ -170,6 +192,130 @@ def test_a_letter_over_the_edge_of_the_last_rows_stops(shape: Shape) -> None:
 
 
 @every_shape
+@pytest.mark.parametrize("letter", ["8", "0", "N"])
+@pytest.mark.parametrize("dx", [-3, 0, 3])
+@pytest.mark.parametrize("y", [HEAD + 50, 1050, 1056])
+def test_a_drawn_letter_over_the_edge_stops(shape: Shape, letter: str, dx: int, y: int) -> None:
+    image = draw(shape)
+    x = x_of(shape, shape.date_right)
+    ImageDraw.Draw(image).text((x + dx, y), letter, 0, FONT, anchor="mm")
+    stopped(image, "またいでいる")
+
+
+@every_shape
+@pytest.mark.parametrize("fill", [0, 220])
+def test_a_letter_whose_gap_is_on_the_edge_stops(shape: Shape, fill: int) -> None:
+    """「川」のように、線の上にすき間が来る字。薄い字でも止める。"""
+    image = draw(shape)
+    x = x_of(shape, shape.date_right)
+    pen = ImageDraw.Draw(image)
+    pen.rectangle((x - 14, 1030, x - 9, 1070), fill=fill)
+    assert cut_left(image)  # 片側だけなら、止めない
+    pen.rectangle((x + 9, 1030, x + 14, 1070), fill=fill)
+    stopped(image, "またいでいる")
+
+
+@every_shape
+def test_a_slanting_stroke_over_the_edge_stops(shape: Shape) -> None:
+    image = draw(shape)
+    x = x_of(shape, shape.date_right)
+    ImageDraw.Draw(image).line((x - 30, 1080, x + 30, 1020), fill=0, width=4)
+    stopped(image, "またいでいる")
+
+
+@every_shape
+@pytest.mark.parametrize("tilt", [0.2, -0.2])
+@pytest.mark.parametrize("y", [HEAD + 50, 1050, END - 50])
+def test_a_letter_over_a_slightly_tilted_edge_stops(shape: Shape, tilt: float, y: int) -> None:
+    """傾いた線では、字が線の幅の中だけに見えて、外の両側に届かないことがある。"""
+    image = draw(shape, gap=40)
+    assert cut_left(image.rotate(tilt, Image.Resampling.BICUBIC, fillcolor=255))
+    x = x_of(shape, shape.date_right)
+    ImageDraw.Draw(image).rectangle((x - 9, y - 10, x + 9, y + 10), fill=0)
+    stopped(image.rotate(tilt, Image.Resampling.BICUBIC, fillcolor=255), "またいでいる")
+
+
+@every_shape
+def test_a_letter_over_any_other_side_stops(shape: Shape) -> None:
+    right, amount = x_of(shape, shape.date_right), x_of(shape, shape.amount[1])
+    for x, y in (
+        (LEFT, 1050),
+        (LEFT + 300, TOP),
+        (right - 60, TOP),
+        (right - 60, END),
+        (LEFT + 300, BOTTOM),
+        (amount - 60, BOTTOM),
+    ):
+        image = draw(shape)
+        ImageDraw.Draw(image).rectangle((x - 9, y - 9, x + 9, y + 9), fill=0)
+        stopped(image, "またいでいる")
+
+
+@every_shape
+@pytest.mark.parametrize("y", [TOP, HEAD, BODY, BOTTOM])
+def test_a_missing_level_line_stops(shape: Shape, y: int) -> None:
+    """縦の線は残っている。気づかないと、段が1つずれるか、いちばん下の段が落ちる。"""
+    image = draw(shape)
+    for at in range(len(shape.lines) - 1):
+        box = (x_of(shape, at) + 4, y - 4, x_of(shape, at + 1) - 4, y + 4)
+        ImageDraw.Draw(image).rectangle(box, fill=255)
+    stopped(image, "罫線が欠けている|とぎれている|通っていない")
+
+
+@every_shape
+def test_only_the_rows_without_numbers_are_hidden(shape: Shape) -> None:
+    image = draw(shape)
+    x = x_of(shape, shape.amount[1])
+    # 数字の無い行の、小さい印
+    ImageDraw.Draw(image).ellipse((x - 90, END - 70, x - 70, END - 50), outline=0, width=3)
+    cut = cut_left(image)
+    kept = np.asarray(cut.image)
+    column = kept[:, x - LEFT + left._MARGIN - 80]
+    hidden = np.flatnonzero(column == left._HIDDEN) + TOP - left._MARGIN
+    last = hidden[hidden > END - STEP]
+    last = last[last < END]
+    assert last[0] < END - STEP + 15
+    assert last[-1] > END - 10
+    assert len(last) == last[-1] - last[0] + 1
+    for y in range(HEAD + STEP + 50, END - STEP, STEP):  # 数字の高さだけが残る
+        assert not (abs(hidden - y) < 15).any()
+        assert (abs(hidden - y) < 45).any()
+    assert len(cut.numbers) == 2 * (ROWS - 2) + 3
+
+
+@every_shape
+def test_the_units_above_the_first_row_are_hidden(shape: Shape) -> None:
+    """1行目の上の「百万」「千」「円」は、読み違えると名前に見える。"""
+    image = draw(shape, first=74)
+    x = x_of(shape, shape.amount[1])
+    pen = ImageDraw.Draw(image)
+    pen.rectangle((x - 60, BODY + 10, x - 38, BODY + 38), fill=20)  # 数字と同じ大きさ
+    cut = cut_left(image)
+    assert not near(cut.image, 20)
+    assert not any(near(number, 20) for number in cut.numbers)
+
+
+@every_shape
+def test_a_page_without_numbers_stops(shape: Shape) -> None:
+    image = np.asarray(draw(shape)).copy()
+    for at in range(shape.amount[0], shape.date_right):
+        image[BODY + 6 :, x_of(shape, at) + 6 : x_of(shape, at + 1) - 5][
+            image[BODY + 6 :, x_of(shape, at) + 6 : x_of(shape, at + 1) - 5] < 230
+        ] = 255
+    stopped(Image.fromarray(image), "横の罫線|金額の行が見つからない")
+
+
+@every_shape
+@pytest.mark.parametrize("column", ["amount", "date"])
+def test_a_big_stamp_beside_the_number_stops(shape: Shape, column: str) -> None:
+    image = draw(shape)
+    at = shape.amount[0] if column == "amount" else shape.amount[1]
+    x = x_of(shape, at) + 12
+    ImageDraw.Draw(image).ellipse((x, 1030, x + 60, 1090), outline=0, width=4)
+    stopped(image, "数字より大きい")
+
+
+@every_shape
 def test_a_thick_line_stops(shape: Shape) -> None:
     """線にすじが重なると、残す所の右端がどこか決められない。"""
     image = draw(shape)
@@ -202,11 +348,11 @@ def test_a_narrow_table_stops() -> None:
 # ---- 見出し
 
 
-def headed(*texts: str) -> list[Token]:
-    """names・amount・date・representative の順の、見出しの文字。1回目の並びだけにある。"""
+def headed(*texts: str, copy: int = 0) -> list[Token]:
+    """names・amount・date・representative の順の、見出しの文字。copy 回目の並びだけにある。"""
     height = 1 / (4 * left._COPIES)
     return [
-        Token(text, 0.1, height * (at + 0.3), 0.5, height * (at + 0.6))
+        Token(text, 0.1, height * (4 * copy + at + 0.3), 0.5, height * (4 * copy + at + 0.6))
         for at, text in enumerate(texts)
         if text
     ]
@@ -234,6 +380,7 @@ def test_a_good_heading(cut: Cut, last: str) -> None:
         ("氏名及び住所", "金額", "年月日", "職業"),
         ("寄附者の氏名", "金額所在地", "年月日", "職業"),
         ("寄附者の氏名", "金額", "年月日職業", "職業"),
+        ("", "金額", "年月日", "代表者の氏名"),
         ("", "", "", ""),
     ],
 )
@@ -241,6 +388,51 @@ def test_a_wrong_heading_stops_without_telling_the_words(cut: Cut, texts: tuple[
     with pytest.raises(LayoutError) as caught:
         check_heading(cut, headed(*texts))
     assert "寄附者の氏名" not in str(caught.value)
+
+
+@pytest.mark.parametrize("copy", range(left._COPIES))
+def test_a_heading_in_any_of_the_copies_counts(cut: Cut, copy: int) -> None:
+    good = ("氏名", "金額", "年月日", "職業")
+    check_heading(cut, headed(*good, copy=copy))
+    for at, text in enumerate(good):  # 1つの欄だけが、その回にだけ読めた
+        others = [t for i, t in enumerate(good) if i != at]
+        others.insert(at, "")
+        check_heading(cut, headed(*others) + headed(*[""] * at, text, copy=copy))
+    for cell in range(3):  # 消すはずの見出しが、その回にだけ読めた
+        with pytest.raises(LayoutError, match="消すはず"):
+            check_heading(cut, headed(*good) + headed(*[""] * cell, "住所", copy=copy))
+
+
+@pytest.mark.parametrize("text", ["佐々木", "山﨑", "山 田", "Ito", "1234見本"])
+def test_a_name_beside_the_numbers_stops_without_telling_it(cut: Cut, text: str) -> None:
+    count = len(cut.numbers)
+    good = [Token("1,234", 0.1, (at + 0.2) / count, 0.5, (at + 0.8) / count) for at in range(count)]
+    left.check_numbers(cut, [good])
+    bad = Token(text, 0.6, 4.2 / count, 0.9, 4.8 / count)
+    with pytest.raises(LayoutError) as caught:
+        left.check_numbers(cut, [good, [bad]])
+    assert text not in str(caught.value)
+
+    def broken(at: int) -> list[Token]:
+        return [Token("1l.-iI1l.-iI1l.", 0.1, (at + 0.2) / count, 0.5, (at + 0.8) / count)]
+
+    left.check_numbers(cut, [broken(2), good])  # 読みくずれは、ほかの大きさで読めればよい
+    for at in range(count):  # どの行でも、数字が読めなければ止める
+        with pytest.raises(LayoutError, match="数字を読めない行"):
+            left.check_numbers(cut, [good[:at] + good[at + 1 :], [], broken(at)])
+
+
+def test_only_one_letter_may_be_unread() -> None:
+    image = draw(SHAPES[0])
+    y = HEAD + STEP + 50
+    ImageDraw.Draw(image).rectangle(
+        (x_of(SHAPES[0], 2) + 6, y - 30, x_of(SHAPES[0], 3) - 6, y + 30), fill=KEPT
+    )
+    write(image, SHAPES[0], y, "0")
+    one = cut_left(image)
+    count = len(one.numbers)
+    rest = [Token("1", 0.1, (a + 0.2) / count, 0.5, (a + 0.8) / count) for a in range(1, count)]
+    left.check_numbers(one, [rest])
 
 
 # ---- 入口
@@ -260,8 +452,32 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[tuple[str, int
     return pages
 
 
+def words_on(sheet: Image.Image) -> list[Token]:
+    """見出しを並べた紙を、上から見て、濃さごとに決めた言葉を返す。"""
+    gray = np.asarray(sheet).astype(int)
+    tokens = []
+    for shade, word in WORDS.items():
+        rows = np.flatnonzero((gray == shade).sum(axis=1) > 50)
+        for part in np.split(rows, np.flatnonzero(np.diff(rows) > 1) + 1) if len(rows) else []:
+            top, bottom = float(part[0]) / len(gray), float(part[-1]) / len(gray)
+            tokens.append(Token(word, 0.1, top, 0.5, bottom))
+    return tokens
+
+
+def numbers_on(sheet: Image.Image) -> list[Token]:
+    """字のある段ごとに、数字を返す。"""
+    rows = np.flatnonzero((np.asarray(sheet) < 150).any(axis=1))
+    parts = np.split(rows, np.flatnonzero(np.diff(rows) > 5) + 1)
+    tall = sheet.height
+    return [Token("1234", 0.1, float(p[0]) / tall, 0.5, float(p[-1]) / tall) for p in parts]
+
+
 def read(images: dict[str, Image.Image]) -> dict[str, list[Token]]:
-    return {key: headed("氏名", "金額", "年月日", "代表者") for key in images}
+    # 渡した順と、返る順は、同じとは限らない
+    return {
+        key: (words_on if key.endswith("head") else numbers_on)(images[key])
+        for key in reversed(images)
+    }
 
 
 def run(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
@@ -277,6 +493,42 @@ def test_the_command_writes_only_the_kept_part(monkeypatch: pytest.MonkeyPatch) 
     assert not near(image, MARK)
     with pytest.raises(SystemExit):
         run(monkeypatch, "image", *map(str, PLACE), "a.png")
+
+
+def test_every_page_gets_its_own_image_and_reason(
+    home: dict[tuple[str, int], Page], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bad = draw(SHAPES[0])
+    x = x_of(SHAPES[0], SHAPES[0].date_right + 1)
+    ImageDraw.Draw(bad).rectangle((x + 4, HEAD + 4, x + 400, BODY - 4), fill=255)
+    images = {
+        1: Image.new("L", (WIDTH, HEIGHT), 255),
+        2: draw(SHAPES[1]),
+        3: bad,
+        4: draw(SHAPES[2]),
+        5: draw(SHAPES[0]),
+        6: draw(SHAPES[0], 7),
+    }
+    for page in images:
+        home[PLACE[0], page] = replace(home[PLACE], page=page)
+    monkeypatch.setattr(left, "render_page", lambda _, page, __: images[page])
+    names = Token("見本", 0.1, 0.4, 0.5, 0.42)
+
+    def with_a_name(sheets: dict[str, Image.Image]) -> dict[str, list[Token]]:
+        # 名前が読めるのは、6ページ目（作れた画像の5つ目）の数字の行だけ
+        return {
+            k: [*found, names] if k == "004-rows2" else found for k, found in read(sheets).items()
+        }
+
+    monkeypatch.setattr(left, "read_images", with_a_name)
+    made = render_left([(PLACE[0], page) for page in images])
+    assert "数字のほかの字" in str(made[PLACE[0], 6])
+    assert "見つからない" in str(made[PLACE[0], 1])
+    assert "「代表者」の見出し" in str(made[PLACE[0], 3])
+    for page in (2, 4, 5):
+        image = made[PLACE[0], page]
+        assert isinstance(image, Image.Image)
+        assert image.tobytes() == cut_left(images[page]).image.tobytes()
 
 
 @pytest.mark.usefixtures("home")
