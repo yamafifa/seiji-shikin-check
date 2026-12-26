@@ -349,10 +349,9 @@ def cut_left(image: Image.Image) -> Cut:
             if not rows_in:
                 continue
             found.append((column, rows_in))
-        if found:
-            # 行の高さに切る前に、名前の欄も入れて、まとめて見る。切ると丸に見えない
-            area = slice(start, stop), slice(first.right + 2, columns[-1][1])
-            _refuse_stamp(source[area], upright[area])
+        # 行の高さに切る前に、まとめて見る。切ると丸に見えない。数字の無い行で残すのは、名前の欄だけ
+        area = slice(start, stop), slice(first.right + 2, columns[-1][1] if found else before - 2)
+        _refuse_stamp(source[area], upright[area])
         for column, rows_in in found:
             lows = [round(row.y * image.height) for row in rows_in]
             tall = max(glyph.shape.shape[0] for row in rows_in for glyph in row.glyphs)
@@ -418,15 +417,20 @@ def _one_letter(number: Image.Image) -> bool:
     return bool(cv2.connectedComponents(ink, connectivity=8)[0] == 2)
 
 
-def check_numbers(cut: Cut, readings: Iterable[Iterable[Token]]) -> None:
+def check_numbers(
+    cut: Cut, readings: Iterable[Iterable[Token]], untouched: Iterable[Iterable[Token]] = ()
+) -> None:
     """金額と日付の欄に、名前らしい字が無いか。readings は、並べ方ごとの読み。
+
+    untouched は、点線を消していない画像の読み。点線を数字と読むことがあるので、
+    数字を読めた行には数えない。
 
     名前らしい字は、どれか1つの読みにあれば止める。読んだ文字は、エラーに入れない。
     """
     count = len(cut.numbers)
     # 数字が読めない行は、名前も見落としているかもしれない
     read = {at for at, number in enumerate(cut.numbers) if _one_letter(number)}
-    for tokens in readings:
+    for tokens, counted in [(x, True) for x in readings] + [(x, False) for x in untouched]:
         for token in tokens:
             text = "".join(unicodedata.normalize("NFKC", token.text).split())
             if len(text) > _BROKEN and not _JAPANESE.search(text):
@@ -434,7 +438,7 @@ def check_numbers(cut: Cut, readings: Iterable[Iterable[Token]]) -> None:
             # 1文字の名字もあるので、日付と金額の言葉のほかは、1文字でも止める
             if may_be_name(text) or _JAPANESE.search(_NUMBER_WORDS.sub("", text)):
                 raise LayoutError("金額か日付の欄に、数字のほかの字があるかもしれない")
-            if re.search(r"\d", text):
+            if counted and re.search(r"\d", text):
                 read.add(min(int(token.y * count), count - 1))
     if len(read) < count:
         raise LayoutError("数字を読めない行があり、名前が無いと確かめられない")
@@ -484,8 +488,11 @@ def render_left(places: Iterable[Place]) -> dict[Place, Image.Image | LayoutErro
     for key, place in numbered.items():
         try:
             check_heading(cuts[place], tokens[f"{key}-head"])
-            names = [f"{key}-{kind}{at}" for kind in ("rows", "raw") for at in range(len(_LAYOUTS))]
-            check_numbers(cuts[place], [tokens[name] for name in names])
+            rows, raw = (
+                [tokens[f"{key}-{kind}{at}"] for at in range(len(_LAYOUTS))]
+                for kind in ("rows", "raw")
+            )
+            check_numbers(cuts[place], rows, raw)
             result[place] = cuts[place].image
         except LayoutError as error:
             result[place] = error

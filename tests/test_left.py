@@ -328,12 +328,53 @@ def test_a_stamp_on_a_line_stops(shape: Shape, dx: int, fill: int) -> None:
         stopped(image, "より大きい")
 
 
+def test_a_row_read_only_with_its_dashes_is_not_read() -> None:
+    """消していない点線は、数字と読まれることがある。"""
+    cut = cut_left(draw(SHAPES[0]))
+    count = len(cut.numbers)
+    rows = [Token("1,234", 0.1, at / count, 0.5, (at + 0.9) / count) for at in range(count)]
+    left.check_numbers(cut, [rows], [[]])
+    with pytest.raises(LayoutError, match="数字を読めない行"):
+        left.check_numbers(cut, [rows[1:]], [rows])
+
+
+@every_shape
+def test_a_stamp_beside_a_name_stops_without_numbers(shape: Shape) -> None:
+    image = draw(shape)
+    pen = ImageDraw.Draw(image)
+    top = HEAD + 5 * STEP
+    for at in range(shape.amount[0], shape.date_right):
+        pen.rectangle((x_of(shape, at) + 6, top + 12, x_of(shape, at + 1) - 6, top + 88), fill=255)
+    cut_left(image)
+    x = x_of(shape, shape.amount[0]) - 80  # 名前の欄の、縦の線にかからない所
+    pen.ellipse((x, top + 25, x + 52, top + 77), outline=0, width=4)
+    stopped(image, "大きい字か印")
+
+
 def test_a_dash_above_the_cut_erases_nothing() -> None:
     cell = np.full((46, 60), 255, np.uint8)
     cell[8:38, 30:34] = 0
     strip = left._strip(cell, [(30, -20, 4, 6)])
     assert strip is not None
     assert np.array_equal(np.asarray(strip), cell)
+
+
+@pytest.mark.usefixtures("home")
+def test_both_the_erased_and_the_untouched_rows_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    image = draw(SHAPES[0])
+    dash = x_of(SHAPES[0], SHAPES[0].amount[1]) - 30 - 43 * 4
+    for at in range(BODY + 8, BOTTOM - 20, 10):
+        if not any(abs(at - line) < 12 for line in range(HEAD, END + 1, STEP)):
+            ImageDraw.Draw(image).rectangle((dash, at, dash + 4, at + 5), fill=0)
+    cut = cut_left(image)
+    given: dict[str, Image.Image] = {}
+    monkeypatch.setattr(left, "render_page", lambda *_: image)
+    monkeypatch.setattr(left, "read_images", lambda images: given.update(images) or read(images))
+    render_left([PLACE])
+    for at, layout in enumerate(left._LAYOUTS):
+        for kind, rows in (("rows", cut.numbers), ("raw", cut.untouched)):
+            assert given[f"000-{kind}{at}"].tobytes() == left._number_sheet(rows, *layout).tobytes()
+        assert given[f"000-rows{at}"].tobytes() != given[f"000-raw{at}"].tobytes()
 
 
 @every_shape
