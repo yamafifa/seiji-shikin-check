@@ -1,4 +1,6 @@
-"""人が、会社・団体の寄附の名前を報告書と見比べた記録と、金額を「検算済み」にした記録。
+"""人が、寄附の名前を報告書と見比べた記録と、金額を「検算済み」にした記録。
+
+会社・団体と、政治団体（political_*.tsv）で、ファイルを分ける。列と決まりは同じ。
 
 data/readings/donation_names.tsv   名前。1行に、報告書に書いてある名前1つ（「〃」の行は持たない）
 data/readings/donation_pairs.tsv   似た名前の2つが、同じ会社か別の会社か
@@ -22,6 +24,9 @@ from seiji_shikin.figures import FigureError, rows_in_order
 NAMES_FILE = Path("data/readings/donation_names.tsv")
 PAIRS_FILE = Path("data/readings/donation_pairs.tsv")
 SUMS_FILE = Path("data/readings/donation_sums.tsv")
+POLITICAL_NAMES_FILE = Path("data/readings/political_names.tsv")
+POLITICAL_PAIRS_FILE = Path("data/readings/political_pairs.tsv")
+POLITICAL_SUMS_FILE = Path("data/readings/political_sums.tsv")
 
 SUMMED = "検算済み"
 # 人が見て、団体の名前ではなかった。その名前は、どこにも書かない
@@ -33,6 +38,37 @@ Spot = tuple[str, int, int]  # PDF・ページ・そのページの中の行の�
 class Verdict(StrEnum):
     SAME = "同じ会社"
     DIFFERENT = "別の会社"
+
+
+@dataclass(frozen=True)
+class Records:
+    """寄附した側の区分ごとの、記録の置き場と、似た名前の組の言葉。
+
+    言葉が違うので、片方の組の記録をもう片方の場所に置くと、読むときに止まる。
+    """
+
+    names: Path
+    pairs: Path
+    sums: Path
+    same: str
+    different: str
+
+    def word(self, verdict: Verdict) -> str:
+        return self.same if verdict is Verdict.SAME else self.different
+
+    def verdict(self, word: str) -> Verdict:
+        """決めていない言葉なら ValueError。"""
+        found = {self.word(x): x for x in Verdict}
+        if word not in found:
+            raise ValueError
+        return found[word]
+
+
+COMPANY_RECORDS = Records(NAMES_FILE, PAIRS_FILE, SUMS_FILE, Verdict.SAME, Verdict.DIFFERENT)
+POLITICAL_RECORDS = Records(
+    *(POLITICAL_NAMES_FILE, POLITICAL_PAIRS_FILE, POLITICAL_SUMS_FILE),
+    *("同じ団体", "別の団体"),
+)
 
 
 def check_name(text: str) -> None:
@@ -155,13 +191,13 @@ def _name(row: dict[str, str]) -> NameReview:
     return NameReview(row["pdf"], *at, row["sha256"], row["basis"], row["name"])
 
 
-def _pair(row: dict[str, str]) -> PairReview:
+def _pair(row: dict[str, str], records: Records) -> PairReview:
     return PairReview(
         row["year"],
         row["org"],
         row["first"],
         row["second"],
-        Verdict(row["verdict"]),
+        records.verdict(row["verdict"]),
         row["keep"],
         row["basis"],
     )
@@ -171,11 +207,11 @@ def _sum(row: dict[str, str]) -> SumReview:
     return SumReview(row["year"], row["org"], _whole(row["total"]), row["basis"])
 
 
-def load_donation_reviews() -> DonationReviews:
+def load_donation_reviews(records: Records = COMPANY_RECORDS) -> DonationReviews:
     return DonationReviews(
-        {r.key: r for r in _load(NAMES_FILE, NameReview, _name)},
-        {r.key: r for r in _load(PAIRS_FILE, PairReview, _pair)},
-        {r.key: r for r in _load(SUMS_FILE, SumReview, _sum)},
+        {r.key: r for r in _load(records.names, NameReview, _name)},
+        {r.key: r for r in _load(records.pairs, PairReview, lambda row: _pair(row, records))},
+        {r.key: r for r in _load(records.sums, SumReview, _sum)},
     )
 
 
@@ -189,13 +225,17 @@ def _save(path: Path, kind: type, rows: Iterable[tuple[object, ...]]) -> None:
     write_whole(path, file.getvalue().encode())
 
 
-def save_names(reviews: Iterable[NameReview]) -> None:
-    _save(NAMES_FILE, NameReview, [astuple(r) for r in sorted(reviews, key=lambda r: r.key)])
+def save_names(reviews: Iterable[NameReview], records: Records = COMPANY_RECORDS) -> None:
+    _save(records.names, NameReview, [astuple(r) for r in sorted(reviews, key=lambda r: r.key)])
 
 
-def save_pairs(reviews: Iterable[PairReview]) -> None:
-    _save(PAIRS_FILE, PairReview, [astuple(r) for r in sorted(reviews, key=lambda r: r.key)])
+def save_pairs(reviews: Iterable[PairReview], records: Records = COMPANY_RECORDS) -> None:
+    rows = [
+        tuple(records.word(x) if isinstance(x, Verdict) else x for x in astuple(r))
+        for r in sorted(reviews, key=lambda r: r.key)
+    ]
+    _save(records.pairs, PairReview, rows)
 
 
-def save_sums(reviews: Iterable[SumReview]) -> None:
-    _save(SUMS_FILE, SumReview, [astuple(r) for r in sorted(reviews, key=lambda r: r.key)])
+def save_sums(reviews: Iterable[SumReview], records: Records = COMPANY_RECORDS) -> None:
+    _save(records.sums, SumReview, [astuple(r) for r in sorted(reviews, key=lambda r: r.key)])

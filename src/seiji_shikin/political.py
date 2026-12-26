@@ -21,21 +21,28 @@ from pathlib import Path
 from typing import Any
 
 from seiji_shikin.collect import LOCAL
-from seiji_shikin.donation_reviews import DonationReviews
+from seiji_shikin.donation_reviews import (
+    POLITICAL_RECORDS,
+    DonationReviews,
+    load_donation_reviews,
+)
 from seiji_shikin.donations import (
     SOFT,
     TALKS,
+    Look,
     Reads,
     Section,
     View,
     Way,
     _digests,
+    _stated,
     add_talk,
     donation_bytes,
     load_reads,
     plain,
     print_check,
     read_soft,
+    review_problems,
     save_reads,
     screen_of,
     sections_for,
@@ -53,6 +60,9 @@ SCREEN_FILE = Path("web/src/political.json")
 # 名前を伏せる前の読み。git に入れない
 RAW = LOCAL / "political"
 ENTERED = "entered"
+SUMMARY_ITEM = "政治団体からの寄附"  # 総括表での、政治団体の寄附の項目の名前
+# 人が名前を見る所。3文字の名前どうし（「〇〇会」など）は、別の団体でも1字違いになるので聞かない
+LOOK = Look(top=10, short=3)
 
 # 政治団体の名前の終わりの言葉。個人の名前の終わりにはならないものだけ
 _END = re.compile(
@@ -131,18 +141,21 @@ def _settled(
     )
 
 
-def views_now() -> tuple[list[View], Reads, list[str]]:
-    """読む年の団体の全部と、使った読みと、知らせ。人の確認の記録は、まだ無い。"""
+def views_now(reviews: DonationReviews) -> tuple[list[View], Reads, list[str]]:
+    """今のファイルに記録を当てた、読む年の団体の全部と、使った読みと、知らせ。"""
     sections = sections_of_political()
-    reads, notes = _settled(sections, _digests())
-    expected = _expected()
-    nothing = DonationReviews({}, {}, {})
-    views = [view_of(s, reads, expected[s.year, s.org], None, nothing) for s in sections]
-    return views, reads, notes
+    digests = _digests()
+    reads, notes = _settled(sections, digests)
+    expected, stated = _expected(), _stated(digests, SUMMARY_ITEM)
+    views = [
+        view_of(s, reads, expected[s.year, s.org], stated.get((s.year, s.org)), reviews, LOOK)
+        for s in sections
+    ]
+    return views, reads, notes + review_problems(views, reviews, POLITICAL_RECORDS)
 
 
 def make_from_files() -> dict[str, Any]:
-    views, reads, notes = views_now()
+    views, reads, notes = views_now(load_donation_reviews(POLITICAL_RECORDS))
     for note in notes:
         print(f"要確認 {note}")
     return screen_of(views, reads)
@@ -171,7 +184,8 @@ def _run(args: argparse.Namespace) -> int:
             old = load_reads(path)
             save_reads(path, add_talk(text, sections, digests, old, donor=Donor.POLITICAL, way=way))
     if args.command == "check":
-        reads, more = _settled(sections, digests)
+        reads, _ = _settled(sections, digests)
+        _, _, more = views_now(load_donation_reviews(POLITICAL_RECORDS))
     else:
         with one_writer(LOCAL):
             soft, first, second, person = (

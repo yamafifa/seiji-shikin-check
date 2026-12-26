@@ -211,11 +211,11 @@ def test_the_list_shows_what_is_left_and_can_be_narrowed(browser: Browser) -> No
     summary = "令和7年分", "みほん党", "支出の表", "17個", "数字の食い違い"
     rows = [re.findall(r"<td[^>]*>(.*?)</td>", row) for row in text.split("<tr>")]
     assert summary in [tuple(re.sub("<[^>]*>", "", cell) for cell in row) for row in rows]
-    assert text.count("<tr>") - 1 == len(Work().now().sheets) == 20
-    assert "残りは 19件" in text  # かり党の交付金だけ、人が見てある
+    assert text.count("<tr>") - 1 == len(Work().now().sheets) == 24
+    assert "残りは 23件" in text  # かり党の交付金だけ、人が見てある
     browser.press(number(Form.BUSINESS), ALL)
     assert "済み" in browser.get("/").text
-    assert browser.get("/?show=left").text.count("<tr>") - 1 == 18
+    assert browser.get("/?show=left").text.count("<tr>") - 1 == 22
     doubt = browser.get("/?show=doubt").text
     assert doubt.count("<tr>") - 1 == 2
     assert "足し算が合う" not in doubt
@@ -321,7 +321,7 @@ def test_the_check_command_only_counts(
         lines = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
         assert sum("平均" in line[1] for line in lines) == 3
         counts.append({tuple(line) for line in lines if "平均" not in line[1]})
-    whole = ("総括表（収入と支出のまとめ）", "ページ全体", "5 ページ")
+    whole = ("総括表（収入と支出のまとめ）", "ページ全体", "6 ページ")
     names = (("支出の表", "2 ページ"), ("事業収入", "1 ページ"))
     assert counts == [
         {whole, *((name, how, n) for name, n in names)}
@@ -425,7 +425,7 @@ def test_one_page_is_confirmed_at_once_and_can_be_undone(browser: Browser) -> No
 def test_all_pages_can_be_finished_one_after_another(browser: Browser) -> None:
     path = page(1)
     seen = []
-    for _ in range(19):
+    for _ in range(23):
         seen.append(path)
         place = browser.press(path, ALL).headers["Location"]
         if "mismatch" in place:  # 食い違いがあれば同じページに残り、リンクで進む
@@ -436,7 +436,7 @@ def test_all_pages_can_be_finished_one_after_another(browser: Browser) -> None:
             assert following
             place = following[1]
         path = place.split("?")[0]
-    assert len(set(seen)) == 19
+    assert len(set(seen)) == 23
     # 合わない支出の表と、「不明」のある総括表がある。残りが0でも、終わったとは言わない
     text = browser.get("/").text
     assert "残りは 0件・0個" in text

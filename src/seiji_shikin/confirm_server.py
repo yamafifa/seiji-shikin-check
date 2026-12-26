@@ -3,6 +3,7 @@
 python -m seiji_shikin.confirm_server          http://127.0.0.1:5180/ で開く。止めるときは Ctrl+C
 python -m seiji_shikin.confirm_server check    全部のページが画像になるかを数える（画像は残さない）
 python -m seiji_shikin.confirm_server check-donations    寄附の名前を見るページだけを数える
+python -m seiji_shikin.confirm_server check-political    政治団体の、人が見る所の数だけを出す
 
 報告書の画像には人の名前が写ることがあるので、ほかのサイトからは、見ることも書くこともできなくする。
 記録には、開いた所も、打った文字も残さない。
@@ -32,7 +33,15 @@ from seiji_shikin.confirm import (
     pdf_urls,
     show_entry,
 )
-from seiji_shikin.confirm_donations import DonationWork, NameSheet, make_board
+from seiji_shikin.confirm_donations import (
+    DESKS,
+    POLITICAL_DESK,
+    DonationWork,
+    NameSheet,
+    PairSheet,
+    SumSheet,
+    make_board,
+)
 from seiji_shikin.confirm_donations_server import DonationPages
 from seiji_shikin.confirm_html import (
     FORM_NAMES,
@@ -46,7 +55,7 @@ from seiji_shikin.confirm_html import (
     sheet_page,
 )
 from seiji_shikin.confirm_reply import MOVED, Refused, Reply, tell
-from seiji_shikin.donation_reviews import load_donation_reviews
+from seiji_shikin.donation_reviews import NOT_ORGANIZATION, SUMMED, load_donation_reviews
 from seiji_shikin.fetch import FetchError
 from seiji_shikin.figures import Checked, FigureError
 from seiji_shikin.ocr import stop_cleanly, stop_running, sweep
@@ -78,8 +87,14 @@ class Server(ThreadingHTTPServer):
         self.work = Work()
         self.token = secrets.token_urlsafe(32)
         self.sample = MARKER.exists()
-        donations = DonationWork(self.work.pictures, self.work.check_lists)
-        self.donations = DonationPages(donations, self.token, sample=self.sample)
+        self.desks = {
+            desk.home: DonationPages(
+                DonationWork(self.work.pictures, self.work.check_lists, desk),
+                self.token,
+                sample=self.sample,
+            )
+            for desk in DESKS
+        }
         self.hosts = {f"{name}:{self.server_port}" for name in ("127.0.0.1", "localhost")}
 
     def handle_error(self, request: object, client_address: object) -> None:
@@ -186,8 +201,8 @@ class _Handler(BaseHTTPRequestHandler):
                 raise Refused(404, "そのページはありません")
             page = list_page(self.server.work.now(), show, sample=self.server.sample)
             return Reply(200, page.encode())
-        if path.split("/")[1:2] == ["donations"]:
-            return self.server.donations.get(path, query)
+        if desk := self._desk(path):
+            return desk.get(path, query)
         sheet, rest = self._sheet(path)
         if rest == "image":
             png = self.server.work.pictures.get(sheet).png
@@ -221,11 +236,15 @@ class _Handler(BaseHTTPRequestHandler):
             )
         return self._page(200, sheet, note, zoom=zoom if zoom in ZOOMS else "1")
 
+    def _desk(self, path: str) -> DonationPages | None:
+        """寄附の名前と金額の画面なら、その区分の受け付け。"""
+        return self.server.desks.get("/".join(path.split("/")[:2]))
+
     def _post(self) -> Reply:
         fields = self._form()
         path, _ = self._place()
-        if path.split("/")[1:2] == ["donations"]:
-            return self.server.donations.post(path, fields)
+        if desk := self._desk(path):
+            return desk.post(path, fields)
         try:
             sheet, rest = self._sheet(path)
         except Refused:
@@ -466,11 +485,53 @@ def check_donation_pictures() -> int:
     return 0
 
 
+def check_political() -> int:
+    """政治団体の、人が見る所の数だけを、団体ごとに出す。ページは開かず、名前も出さない。"""
+    desk = POLITICAL_DESK
+    reviews = desk.load()
+    board = make_board(reviews, desk)
+    for problem in board.problems:
+        print(f"要確認 {problem}")
+    for view in board.views:
+        mine = [s for s in board.sheets if (s.year, s.org) == view.key]
+        if not mine:
+            continue
+        names = [s for s in mine if isinstance(s, NameSheet)]
+        pairs = [s for s in mine if isinstance(s, PairSheet)]
+        sums = [s for s in mine if isinstance(s, SumSheet)]
+        rows = [r for s in names for r in s.rows if r.gift]
+        asked = [c for c in view.groups if c.key in view.targets.names]
+        # 名前の決まりでは出せないのに、人が「団体の名前だと確かめた」ので出している名前
+        trusted = {
+            reviews.names[spot].name
+            for spot in view.used
+            if reviews.names[spot].name != NOT_ORGANIZATION
+            and not desk.allowed(reviews.names[spot].name)
+        }
+        print(
+            f"{view.section.year} {view.section.org}：見る名前 {len(asked)}"
+            f"（うち伏せ字 {sum(c.name is None for c in asked)}）、行 {len(rows)}"
+            f"（まだ見ていない {sum(r.left for r in rows)}）、ページ {len(names)}、"
+            f"似た組 {len(pairs)}（決めていない {sum(s.left for s in pairs)}、"
+            f"短くて聞かない {view.targets.skipped}）、"
+            f"「団体だと確かめた」印で出した名前 {len(trusted)}、"
+            f"金額 {_how(sums)}"
+        )
+    print(f"残り {sum(1 for s in board.sheets if s.left)}件（全部で {len(board.sheets)}件）")
+    return 1 if board.problems else 0
+
+
+def _how(sums: list[SumSheet]) -> str:
+    if not sums:
+        return "見る所が無い"
+    view = sums[0].view
+    return SUMMED if view.summed else "検算済みにできない" if view.refused else "まだ押していない"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="読み取りを確認して直す画面")
-    parser.add_argument(
-        "what", nargs="?", choices=["serve", "check", "check-donations"], default="serve"
-    )
+    choices = ["serve", "check", "check-donations", "check-political"]
+    parser.add_argument("what", nargs="?", choices=choices, default="serve")
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     stop_cleanly()
@@ -480,6 +541,8 @@ def main() -> int:
             return check_pictures()
         if args.what == "check-donations":
             return check_donation_pictures()
+        if args.what == "check-political":
+            return check_political()
         with Server(args.port) as server:
             print(f"http://127.0.0.1:{server.server_port}/ で開く。止めるときは Ctrl+C", flush=True)
             server.serve_forever()

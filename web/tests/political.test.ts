@@ -135,6 +135,35 @@ test.each([
   expect(page.text('.checks li')[1]).toBe(`名前：${words}`);
 });
 
+test.each([
+  [0, 'まだ人が見ていない'],
+  [1, '上位1団体だけ人が見た'],
+  [2, '全部の2団体を人が見た'],
+])('始めの説明は、人が見た名前が%iでも本当の文', (count, words) => {
+  const companies = ['甲会', '乙会'].map((name, i) =>
+    givers(name, [9 - i], i < count ? { status: '確認済み' } : {}),
+  );
+  const page = show(17, { companies, result: '合う' }).political;
+  const text = page.section.textContent;
+  expect(text).toContain(words);
+  expect(text).toContain('まだ人が元の PDF と見比べていないものは「未確認」と出します');
+  expect(text).toContain('人が同じ団体と確かめたものは、1つの行です');
+  expect(text).not.toContain('見比べていないので');
+});
+
+test.each([
+  [
+    '検算済み',
+    '金額：検算済み（足した額が、総括表と1円まで合う。1件ずつ報告書と見比べてはいない）',
+  ],
+  ['未確認', '金額：未確認'],
+])('名前の載った寄附が無い団体でも、金額が%sと分かる', (sum, words) => {
+  const others = [{ amount: 9, part: 1, page: 3, method: '人', status: sum }];
+  const page = show(9, { pages: 1, others, companies: [], sum, result: '合う' }).political;
+  expect(page.text('.nothing')[0]).toBe('名前の分かる寄附が無いので、一覧は無い');
+  expect(page.text('.checks li')).toEqual([words]);
+});
+
 test('名前に HTML の記号が入っても、文字のまま出る', () => {
   const name = '<img src=x onerror=alert(1)>後援会';
   const page = show(5, { companies: [givers(name, [5])] }).political;
@@ -199,8 +228,15 @@ describe('本物のデータ', () => {
 
   test('全部開いても、リンクは総務省の PDF だけで、言い切る言葉は無い', async () => {
     const pdf = /^https:\/\/www\.soumu\.go\.jp\/[A-Za-z0-9_/-]+\.pdf#page=[1-9]\d*$/;
-    for (const party of new Set(realPolitical.orgs.map((x) => x.party))) {
-      const page = open(real, realReports, realPolitical, party).political;
+    const parties = [...new Set(real.groups.map((x) => x.party))];
+    const years = [...new Set(real.groups.map((x) => x.year))];
+    const all = years.flatMap((year) => parties.map((party) => ({ year, party })));
+    expect(all).toHaveLength(39);
+    for (const { year, party } of all) {
+      const page = open(real, realReports, realPolitical, party, {
+        year,
+        companies: rawDonations,
+      }).political;
       for (const button of page.all('button.more')) button.click();
       for (const one of page.all('details')) await unfold(one);
       const hrefs = page.all('a').map((a) => a.getAttribute('href') ?? '');

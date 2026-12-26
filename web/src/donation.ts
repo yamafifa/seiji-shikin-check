@@ -256,7 +256,7 @@ function namesSeen({ unit }: Givers, data: DonationOrg): string {
   return `上位${first}${unit}だけ人が見た${more}。${rest}`;
 }
 
-/** 金額・名前・日付の、どこまで確かめたか */
+/** 金額・名前・日付の、どこまで確かめたか。一覧が無ければ、金額だけ */
 function howFar(kind: Givers, g: Group, data: DonationOrg): HTMLElement {
   const money = isSummed(kind, g, data)
     ? `${SUMMED}（足した額が、総括表と1円まで合う。1件ずつ報告書と見比べてはいない）`
@@ -265,8 +265,9 @@ function howFar(kind: Givers, g: Group, data: DonationOrg): HTMLElement {
     'ul',
     { class: 'checks' },
     h('li', {}, `金額：${money}`),
-    h('li', {}, `名前：${namesSeen(kind, data)}`),
-    h('li', {}, '日付：検算も確認もしていない'),
+    ...(data.companies.length > 0
+      ? [h('li', {}, `名前：${namesSeen(kind, data)}`), h('li', {}, '日付：検算も確認もしていない')]
+      : []),
   );
 }
 
@@ -390,7 +391,7 @@ export function givers(kind: Givers, g: Group, report: Report, donations: Donati
   return [
     ...(state === null ? [] : [nothing(state)]),
     compared(kind, g, data),
-    ...(listed ? [howFar(kind, g, data)] : []),
+    ...(nothingRead(kind, g, data) ? [] : [howFar(kind, g, data)]),
     outsideList(kind, g, report, data),
     ...(listed ? ranking(kind, report, data.companies, isSummed(kind, g, data)) : []),
   ];

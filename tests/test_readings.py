@@ -10,6 +10,7 @@ import pytest
 
 from seiji_shikin import grants, readings
 from seiji_shikin.collect import MANIFEST_FILE, Sources
+from seiji_shikin.donation_reviews import COMPANY_RECORDS, POLITICAL_RECORDS, load_donation_reviews
 from seiji_shikin.donations import DONATIONS_FILE
 from seiji_shikin.figures import (
     BUSINESS_TOTAL,
@@ -533,7 +534,11 @@ def test_the_real_tables_have_only_the_decided_columns() -> None:
         REVIEWS_FILE.name,
         DONATIONS_FILE.name,  # 列は、読み込むときに確かめる（test_donations.py）
         POLITICAL_FILE.name,  # 会社・団体と同じ列
+        # 人が画面で保存すると、できる。列は、読み込むときに確かめる
+        *(p.name for r in (COMPANY_RECORDS, POLITICAL_RECORDS) for p in (r.names, r.pairs, r.sums)),
     }
+    for records in (COMPANY_RECORDS, POLITICAL_RECORDS):
+        load_donation_reviews(records)
     assert [len(load_readings(n)) for n in (*readings.TALKS, readings.SOFT)] == [123, 123, 93]
     readings.load_decided(readings.DECIDED_FILE)
     # どの読みも、台帳にある PDF の、今の中身を読んだもの
