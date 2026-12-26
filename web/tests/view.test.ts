@@ -236,7 +236,8 @@ describe('政党交付金', () => {
     expect(note(withResult('合わない'))).toContain('：合わない');
     const g = withResult('計算できない', '要確認');
     g.rest = { ...g.rest, value: null, state: '計算できない' };
-    expect(note(g)).toContain('：要確認');
+    expect(note(g)).toContain('：計算できない（報告書の行を');
+    expect(open(screenOf([g])).root.textContent).not.toContain('要確認');
     expect(open(screenOf([g])).all('.noband')[0]?.textContent).toBe(
       '計算できない（金額が分からない項目：政党交付金）',
     );
@@ -320,6 +321,14 @@ test('画面とデータのどこにも、決めつける言葉が無い', () =>
     page.click(i);
     expect(page.root.innerHTML).not.toMatch(words);
   });
-  const files = ['index.html', ...readdirSync('src').map((name) => `src/${name}`)];
+  // 寄附者の名前にたまたまこの字があってもよいので、データ（JSON）は見ない
+  const own = (folder: string, end: string) =>
+    readdirSync(folder)
+      .filter((name) => name.endsWith(end))
+      .map((name) => `${folder}/${name}`);
+  const files = ['index.html', ...own('src', '.ts'), ...own('../src/seiji_shikin', '.py')];
+  expect(files).toContain('src/concern.ts');
+  expect(files).toContain('../src/seiji_shikin/screen.py');
   for (const file of files) expect(readFileSync(file, 'utf8'), file).not.toMatch(words);
+  for (const word of ['違' + '反', '不' + '正']) expect(`前${word}後`).toMatch(words);
 });

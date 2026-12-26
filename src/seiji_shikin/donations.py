@@ -1089,6 +1089,8 @@ def make_screen(
             for line in _lines_of(reads, place) or []
             if line.kind is Kind.OTHER
         ]
+        # 合わないページは、あるときだけ書く。無ければ、データのファイルは変わらない
+        off = [p for p, x in checked.pages.items() if x and x.result is Result.MISMATCH]
         unnamed = [g for g in gifts if not g.name]
         kept = [*unnamed, *(gift for company in view.groups for gift in company.gifts)]
         shown = sum(g.amount or 0 for g in kept) + sum(x["amount"] or 0 for x in others)
@@ -1106,6 +1108,7 @@ def make_screen(
                 "pages": len(section.places),
                 "unsorted": section.unknown,
                 "unread": [spot(p) for p, page in checked.pages.items() if page is None],
+                **({"off": [spot(p) for p in off]} if off else {}),
                 "others": others,
                 "unnamed": [row(g) for g in unnamed],
                 "companies": [

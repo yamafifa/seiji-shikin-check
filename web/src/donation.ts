@@ -5,7 +5,7 @@ import { type Child, h, outside, pageLink, table } from './view';
 
 type Place = { part: number; page: number };
 /** 寄附1件。amount の null は「読めない」、date の空も「読めない」 */
-type Money = Place & { amount: number | null; method: string; status: string };
+export type Money = Place & { amount: number | null; method: string; status: string };
 export type Gift = Money & { date: string };
 export type Company = {
   /** null は「団体の名前か確かめ中」か、団体の名前ではないと人が確かめたもの */
@@ -32,6 +32,8 @@ export type DonationOrg = {
   /** 明細のページの数と、そのうち読めていないページ */
   pages: number;
   unread: Place[];
+  /** 小計などが合わない明細のページ。あるときだけ付く */
+  off?: Place[];
   /** 種類の分からない明細のページの数。この区分の明細かもしれない */
   unsorted: number;
   /** その他の寄附（名前が載っていない分） */
@@ -43,7 +45,7 @@ export type DonationOrg = {
 export type Donations = { years: string[]; orgs: DonationOrg[] };
 
 /** 寄附した側の区分ごとの言葉。まとめ方・確かめ方・出し方は、どの区分も同じ */
-type Givers = {
+export type Givers = {
   /** 総括表の項目の名前 */
   item: string;
   name: string;
@@ -72,12 +74,17 @@ const sum = (rows: Money[]) => rows.reduce((all, row) => all + (row.amount ?? 0)
 const unreadable = (rows: Money[]) => rows.filter((row) => row.amount === null).length;
 const allLost = (rows: Money[]) => rows.length > 0 && unreadable(rows) === rows.length;
 /** 合計。金額が1つも読めなければ、0円と言わない */
-const total = (rows: Money[]) => (allLost(rows) ? '読めない' : yen(sum(rows)));
+export const total = (rows: Money[]) => (allLost(rows) ? '読めない' : yen(sum(rows)));
 
-function link(report: Report, { part, page }: Place): HTMLElement {
+export function addressOf(report: Report, { part, page }: Place): { href: string; text: string } {
   const file = report.files[part - 1];
   if (file === undefined) throw new Error('報告書の番号が一覧と合いません');
-  return outside(`${file.url}#page=${page}`, {}, `${part}番目の PDF の${page}ページ`);
+  return { href: `${file.url}#page=${page}`, text: `${part}番目の PDF の${page}ページ` };
+}
+
+function link(report: Report, place: Place): HTMLElement {
+  const { href, text } = addressOf(report, place);
+  return outside(href, {}, text);
 }
 
 /** 7-12-1 を 令和7年12月1日 にする */
@@ -221,22 +228,22 @@ const MEANING: Record<string, string> = {
     '読めていないページか数字、または足し算で確かめられない形のページがあるので、まだ確かめられません。',
 };
 
-function inSummary({ item }: Givers, g: Group) {
+export function inSummary({ item }: Givers, g: Group) {
   const whole = g.sources.find((s) => s.name === item);
   if (whole === undefined) throw new Error(`「${item}」の項目がありません`);
   return whole;
 }
 
 /** 1ページも読めていない。0円や0件と言わない */
-const nothingRead = (kind: Givers, g: Group, data: DonationOrg) =>
+export const nothingRead = (kind: Givers, g: Group, data: DonationOrg) =>
   data.pages > 0 ? data.unread.length >= data.pages : !isZero(kind, g, data);
 
 /** 総括表で0円で、明細のページも無い */
-const isZero = (kind: Givers, g: Group, data: DonationOrg) =>
+export const isZero = (kind: Givers, g: Group, data: DonationOrg) =>
   data.pages === 0 && data.result === '合う' && inSummary(kind, g).value === 0;
 
 /** 金額を「検算済み」と言えるか。総括表の額だけが直されて、作り直していないときは言わない */
-const isSummed = (kind: Givers, g: Group, data: DonationOrg) =>
+export const isSummed = (kind: Givers, g: Group, data: DonationOrg) =>
   data.sum === SUMMED && data.result === '合う' && inSummary(kind, g).value === data.total;
 
 /** 名前を人が見た寄附者の数。上から続けて見た分と、ほかを分ける */
@@ -271,18 +278,30 @@ function howFar(kind: Givers, g: Group, data: DonationOrg): HTMLElement {
   );
 }
 
+/** 名前のある・無いにかかわらず、読めた行の全部 */
+export const allRows = (data: DonationOrg): Money[] => [
+  ...data.others,
+  ...data.unnamed,
+  ...data.companies.flatMap((c) => c.gifts),
+];
+export const readSum = (data: DonationOrg) => sum(allRows(data));
+
+/** 明細を足した額を、総括表の額と比べた結果。寄附の一覧と「要確認」のチェックの両方が、これを使う */
+export function verdict(kind: Givers, g: Group, data: DonationOrg): string {
+  const whole = inSummary(kind, g).value;
+  if (whole === null || nothingRead(kind, g, data)) return '計算できない';
+  // 確認の画面で総括表の額を直したあと、一覧を作り直していないときは、前の「合う」を使わない
+  if (whole !== data.total && data.result === '合う') return '合わない';
+  // 読めないページが残っていても、読めた分だけで総括表の額を超えれば、食い違っている
+  return readSum(data) > whole ? '合わない' : data.result;
+}
+
 /** 総括表の額と、明細を足した額を並べる */
 function compared(kind: Givers, g: Group, data: DonationOrg): HTMLElement {
   const whole = inSummary(kind, g);
-  // 確認の画面で総括表の額を直したあと、一覧を作り直していないときは、前の「合う」を使わない
   const none = nothingRead(kind, g, data);
-  const result =
-    whole.value === null || none
-      ? '計算できない'
-      : whole.value !== data.total && data.result === '合う'
-        ? '合わない'
-        : data.result;
-  const rows = [...data.others, ...data.unnamed, ...data.companies.flatMap((c) => c.gifts)];
+  const result = verdict(kind, g, data);
+  const rows = allRows(data);
   const read = sum(rows);
   const gap = whole.value === null ? null : whole.value - read;
   const difference =

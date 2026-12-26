@@ -1,6 +1,8 @@
 import type { Group, Num, Screen } from '../src/data';
 import type { DonationOrg, Donations } from '../src/donation';
+import rawDonations from '../src/donations.json';
 import type { Report, Reports } from '../src/party';
+import rawPolitical from '../src/political.json';
 
 export const USES = [
   '人件費・事務所など',
@@ -131,3 +133,13 @@ export const donationsOf = (
       ...more.find((x) => x.org === g.org),
     })),
 });
+
+/** 本物の寄附者の名前を除いた文。アプリが書いた文だけを調べるとき、名前の中の字に反応しないようにする */
+export function withoutNames(text: string): string {
+  const data: Donations[] = [rawDonations, rawPolitical];
+  const names = data
+    .flatMap((d) => d.orgs.flatMap((o) => o.companies))
+    .flatMap((c) => [...(c.name === null ? [] : [c.name]), ...c.names])
+    .filter((name) => /[違不反正]/.test(name));
+  return names.reduce((rest, name) => rest.replaceAll(name, ''), text);
+}
