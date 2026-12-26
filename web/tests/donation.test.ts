@@ -42,6 +42,8 @@ const gift = (amount: number | null, more: Partial<Gift> = {}): Gift => ({
 });
 const company = (name: string | null, amounts: (number | null)[], more: Partial<Company> = {}) => ({
   name,
+  names: [],
+  status: '未確認',
   similar: [],
   apart: false,
   gifts: amounts.map((a) => gift(a)),
@@ -83,7 +85,7 @@ describe('一覧', () => {
       '2位',
       '乙組合',
       '3件',
-      '未確認',
+      '名前は未確認',
     ]);
     // 読めない金額があるときは、読めた分だけの合計と分かる
     expect(page.text('.sum')).toEqual(['500円', '400円読めた分の合計（読めない金額 1件）']);
@@ -161,6 +163,70 @@ describe('一覧', () => {
     expect(page.all('.giver')[0]?.textContent).toContain(name);
     expect((await unfold(page.all('.givers details')[0])).textContent).toContain(name);
     expect(page.all('img')).toEqual([]);
+  });
+});
+
+describe('どこまで確かめたか', () => {
+  const checks = (page: ReturnType<typeof show>) => page.text('.checks > li');
+  const seen = (count: number, rest: number, more = 0) => [
+    ...Array.from({ length: count }, (_, i) =>
+      company(`見た${i}`, [100 - i], { status: i % 2 ? '直した' : '確認済み' }),
+    ),
+    ...Array.from({ length: rest }, (_, i) => company(`まだ${i}`, [50 - i])),
+    ...Array.from({ length: more }, (_, i) => company(`下${i}`, [9 - i], { status: '確認済み' })),
+  ];
+
+  test.each([
+    [seen(0, 3), '名前：まだ人が見ていない（全部が未確認）'],
+    [seen(2, 3), '名前：上位2社だけ人が見た。残りの3社は未確認'],
+    [seen(2, 3, 1), '名前：上位2社だけ人が見た。ほかに1社も見た。残りの3社は未確認'],
+    [seen(0, 3, 1), '名前：人が見たのは1社だけ（1位はまだ）。残りの3社は未確認'],
+    [seen(3, 0), '名前：全部の3社を人が見た'],
+  ])('名前は、見た会社の数だけを言う', (companies, told) => {
+    const page = show(5, { companies, result: '合う' });
+    expect(checks(page)).toEqual(['金額：未確認', told, '日付：検算も確認もしていない']);
+    expect(page.text('.state').filter((x) => x === '名前は未確認')).toHaveLength(
+      companies.filter((c) => c.status === '未確認').length,
+    );
+  });
+
+  const summed = {
+    companies: [company('甲組合', [], { gifts: [gift(5, { status: '検算済み' })] })],
+    sum: '検算済み',
+  };
+  const cell = async (page: ReturnType<typeof show>) =>
+    (await unfold(page.all('.givers details')[0])).querySelectorAll('tbody td')[2]?.textContent;
+
+  test('金額だけが検算済みになり、名前は未確認のまま', async () => {
+    const page = show(5, { ...summed, result: '合う' });
+    expect(checks(page)[0]).toContain('金額：検算済み');
+    expect(checks(page)[0]).toContain('見比べてはいない');
+    expect(checks(page)[1]).toContain('まだ人が見ていない');
+    expect(page.section.textContent).not.toContain('確認済み');
+    expect(await cell(page)).toBe('検算済み');
+  });
+
+  test.each([
+    ['総括表の額だけが直された', '合う', giving(6)],
+    ['明細が合わない', '合わない', giving(5)],
+  ])('作り直していなくても、%sなら「検算済み」と言わない', async (_, result, g) => {
+    const page = show(5, { ...summed, result }, g);
+    expect(checks(page)[0]).toBe('金額：未確認');
+    expect(await cell(page)).toBe('未確認');
+    expect(page.section.textContent).not.toContain('検算済み');
+  });
+
+  test('まとめた名前と、団体の名前ではないものが分かる', async () => {
+    const page = show(8, {
+      companies: [
+        company('甲乙組合', [5], { names: ['甲己組合'], status: '確認済み' }),
+        company(null, [3], { status: '確認済み' }),
+      ],
+    });
+    expect(page.text('.giver')).toEqual(['甲乙組合 まとめた名前がある', '団体の名前ではない']);
+    const [first, second] = page.all('.givers details');
+    expect((await unfold(first)).textContent).toContain('まとめた名前：甲己組合');
+    expect((await unfold(second)).textContent).toContain('団体の名前ではないと人が確かめた');
   });
 });
 

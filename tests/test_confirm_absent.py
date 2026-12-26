@@ -616,8 +616,8 @@ def test_a_link_to_another_site_cannot_be_pressed(
     sample: Path, monkeypatch: pytest.MonkeyPatch, url: str
 ) -> None:
     monkeypatch.chdir(sample)
-    assert "href" not in confirm_html._open(url, 2, "総務省の PDF")
-    assert "総務省のサイトではない" in confirm_html._open(url, 2, "総務省の PDF")
+    assert "href" not in confirm_html.open_link(url, 2, "総務省の PDF")
+    assert "総務省のサイトではない" in confirm_html.open_link(url, 2, "総務省の PDF")
     manifest = json.loads(MANIFEST_FILE.read_text("utf-8"))
     for record in manifest.values():
         record["url"] = url
@@ -638,7 +638,7 @@ def test_a_link_to_another_site_cannot_be_pressed(
 def test_every_real_report_can_be_opened() -> None:
     urls = confirm.pdf_urls().values()
     assert len(urls) == 504
-    assert all("href" in confirm_html._open(url, 1, "x") for url in urls)
+    assert all("href" in confirm_html.open_link(url, 1, "x") for url in urls)
 
 
 # 残り0まで

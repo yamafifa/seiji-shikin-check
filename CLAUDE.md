@@ -29,8 +29,9 @@
   変わったら、未確認に戻して知らせる
 
 ## 人の確認の記録
-- `data/readings/reviews.tsv` と `data/readings/grants.tsv` の person の行（人が確認した記録）は、コミットするまで控えが無い。ブランチを替える前と、ファイルを
-  戻す・消す命令（`git restore`・`checkout`・`reset`・`stash`・`clean`）の前に `git status` を見る。この2つに
+- `data/readings/` の `reviews.tsv`、`grants.tsv` の person の行、`donation_names.tsv`・`donation_pairs.tsv`・
+  `donation_sums.tsv`（どれも人が確認した記録）は、コミットするまで控えが無い。ブランチを替える前と、ファイルを
+  戻す・消す命令（`git restore`・`checkout`・`reset`・`stash`・`clean`）の前に `git status` を見る。この5つに
   未コミットの変更があれば、命令を動かさず、持ち主に伝える
 
 ## 人が直す画面
@@ -58,7 +59,7 @@
   消してはいけない字（「川」のような縦の画）と、消す範囲が画像の端の外にかかる形を入れる
 - AI は、本物のデータで確認の画面（`python -m seiji_shikin.confirm_server`）を開かない。画面を撮らない。画像の URL を
   取りに行かない（ページの画像が会話に残る）。試すのは `python -m seiji_shikin.sample` で作った作り物の置き場だけ。
-  本物で動かしてよいのは、数だけを出す `check`
+  本物で動かしてよいのは、数だけを出す `check` と `check-donations`
 - 確認役と、確認役がさらに呼ぶ確認役（`/code-review` の中を含む）は、`local/` の下を開かない。線の位置や数字の
   個数だけを調べるのも同じ。確認役を呼ぶときは、この決まりを、その先に呼ぶ役にも伝えるよう頼む
 

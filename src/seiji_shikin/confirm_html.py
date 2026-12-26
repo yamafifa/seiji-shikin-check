@@ -53,7 +53,7 @@ def _result(form: Form, checked: Checked) -> str:
     return (_COMPARED if form is Form.INCOME else _RESULTS)[checked]
 
 
-def _year(year: str) -> str:
+def year_name(year: str) -> str:
     return f"令和{year[1:]}年分"
 
 
@@ -62,10 +62,10 @@ def _name(sheet: Sheet) -> str:
 
 
 def _where(sheet: Sheet) -> str:
-    return escape(f"{_year(sheet.year)} {sheet.org} {_name(sheet)}")
+    return escape(f"{year_name(sheet.year)} {sheet.org} {_name(sheet)}")
 
 
-def _open(url: str, page: int, text: str) -> str:
+def open_link(url: str, page: int, text: str) -> str:
     """報告書や公表額の表を開くリンク。行き先が総務省のサイトでなければ、押せない文字にする。"""
     if not _SAFE_URL.fullmatch(url):
         return (
@@ -78,7 +78,7 @@ def _open(url: str, page: int, text: str) -> str:
     )
 
 
-def _frame(title: str, body: str, *, sample: bool, wide: bool = False) -> str:
+def frame(title: str, body: str, *, sample: bool, wide: bool = False) -> str:
     banner = '<p class="sample">見本：この報告書と数字は、全部作り物です</p>' if sample else ""
     return f"""<!doctype html>
 <html lang="ja">
@@ -99,7 +99,7 @@ def _frame(title: str, body: str, *, sample: bool, wide: bool = False) -> str:
 def message_page(title: str, text: str, *, sample: bool) -> str:
     body = f"""<main><h1>{escape(title)}</h1><p>{escape(text)}</p>
 <p><a href="/">一覧に戻る</a></p></main>"""
-    return _frame(title, body, sample=sample)
+    return frame(title, body, sample=sample)
 
 
 def list_page(now: Now, show: str, *, sample: bool) -> str:
@@ -126,7 +126,7 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
     )
     problems = "".join(f"<li>{escape(p)}</li>" for p in now.problems)
     rows = "".join(
-        f"<tr><td>{_year(s.year)}</td><td>{escape(s.org)}</td>"
+        f"<tr><td>{year_name(s.year)}</td><td>{escape(s.org)}</td>"
         f'<td><a href="/page/{s.address}">{escape(_name(s))}</a></td>'
         f'<td class="number">{f"{s.left}個" if s.left else "済み"}</td>'
         f"{_checked_cell(s)}</tr>"
@@ -147,8 +147,9 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
 {f'<section class="notice"><h2>要確認</h2><ul>{problems}</ul></section>' if problems else ""}
 <nav>{tabs}</nav>
 {table}
+<p><a href="/donations">会社・団体の寄附の、名前と金額を確かめる画面へ</a></p>
 </main>"""
-    return _frame("読み取りの確認", body, sample=sample)
+    return frame("読み取りの確認", body, sample=sample)
 
 
 def _finished(now: Now) -> str:
@@ -192,7 +193,7 @@ def sheet_page(
     entries と why は、保存できなかったときに、打った値と、直してほしいわけを出すため。
     """
     entries, why = entries or {}, why or {}
-    link = _open(url, sheet.page, f"総務省の PDF の {sheet.page}ページ")
+    link = open_link(url, sheet.page, f"総務省の PDF の {sheet.page}ページ")
     left = _picture(sheet, shown, zoom)
     only = (
         "<p>確認するのは、いちばん下の「合計」の1つだけです。</p>"
@@ -234,7 +235,7 @@ def sheet_page(
 <button name="do" value="all" class="main">{all_seen}（確認済みにして次へ）</button>
 </div>{undo}</form>
 </section></div>"""
-    return _frame(f"{_year(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
+    return frame(f"{year_name(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
 
 
 def _picture(sheet: Sheet, shown: Shown, zoom: str) -> str:
@@ -273,7 +274,7 @@ def _goes(following: Sheet | None, zoom: str) -> str:
     return f' <a href="/page/{following.address}?zoom={escape(zoom)}">次の未確認のページへ</a>'
 
 
-def _file_name(pdf: str, page: int, *, several: bool) -> str:
+def file_name(pdf: str, page: int, *, several: bool) -> str:
     return f"{pdf.rsplit('/', 1)[-1]} の {page}ページ" if several else f"{page}ページ"
 
 
@@ -293,7 +294,9 @@ def absent_page(
     several = len({sheet.pdf, *(look.pdf for look in absent.looks)}) > 1
 
     def link(pdf: str, page: int) -> str:
-        return _open(urls[pdf], page, f"総務省の PDF の {_file_name(pdf, page, several=several)}")
+        return open_link(
+            urls[pdf], page, f"総務省の PDF の {file_name(pdf, page, several=several)}"
+        )
 
     looks = "".join(
         f"<li>{link(x.pdf, x.page)}<br><small>読んだ様式の番号：{_form_number(x.form)}"
@@ -349,7 +352,7 @@ def absent_page(
 <h2>違ったとき</h2><p>{_if_wrong(sheet, summary)}</p>
 {main}{undo}</form>
 </section></div>"""
-    return _frame(f"{_year(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
+    return frame(f"{year_name(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
 
 
 def _form_number(form: int | None) -> str:
@@ -444,10 +447,10 @@ def grant_page(
     several = len({p.pdf for p in grant.pages}) > 1
 
     def name(p: IncomePage) -> str:
-        return _file_name(p.pdf, p.page, several=several)
+        return file_name(p.pdf, p.page, several=several)
 
     def link(p: IncomePage) -> str:
-        return _open(urls[p.pdf], p.page, f"総務省の PDF の {name(p)}")
+        return open_link(urls[p.pdf], p.page, f"総務省の PDF の {name(p)}")
 
     places = {(sheet.pdf, n) for n in (sheet.page, *figure.more)}
     main = "".join(f"<li>{link(p)}</li>" for p in grant.pages if (p.pdf, p.page) in places)
@@ -513,7 +516,7 @@ def grant_page(
 <button name="do" value="all" class="main">総務省の PDF で全部見た（確認済みにして次へ）</button>
 </div>{undo}</form>
 </section></div>"""
-    return _frame(f"{_year(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
+    return frame(f"{year_name(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
 
 
 def _without_rows(links: str, *, opened: bool) -> str:
@@ -558,7 +561,7 @@ def _published(grant: GrantView, *, sample: bool) -> str:
 def _table_link(url: str, *, sample: bool) -> str:
     table = "総務省の公表額の表（PDF）"
     # 見本の公表額も、形の決まりで総務省のサイトの名前になる。押せないようにする
-    return f"{table}（見本なので開けません）" if sample else _open(url, 1, table)
+    return f"{table}（見本なので開けません）" if sample else open_link(url, 1, table)
 
 
 def _limits(sheet: Sheet) -> str:
@@ -671,6 +674,10 @@ td input { width: 11rem; padding: .25rem .5rem; border: 1px solid var(--line); b
 td input[aria-invalid] { border: 2px solid var(--alert); }
 td small { display: block; max-width: 11rem; white-space: normal; color: var(--soft); }
 td small .alert { color: var(--alert); }
+td input.name { width: 100%; min-width: 14rem; text-align: left; }
+td input[type="checkbox"] { width: auto; }
+.wide td.giver { white-space: normal; } td.giver small, td.giver label { max-width: none; }
+td.giver label { display: block; font-size: .85rem; }
 td button { margin-left: .5rem; padding: 0 .4rem; font-size: .85rem; }
 .wide td, .wide tbody th { padding-block: .15rem; line-height: 1.4; }
 .wide td input { padding-block: .1rem; }

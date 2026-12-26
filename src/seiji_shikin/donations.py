@@ -7,6 +7,8 @@ python -m seiji_shikin.donations add <talk1|talk2> 会話の読みを標準入�
 python -m seiji_shikin.donations check             検算の結果だけを出す。読まない
 python -m seiji_shikin.donations build             web/src/donations.json を作る
 
+人が名前と金額を確かめた記録（donation_reviews.py）は、読みに当ててから画面のデータにする。
+
 出すのは数とページの番号だけで、名前は出さない。代表者の氏名と所在地は、読まず、欄も持たない。
 団体らしい言葉の無い名前は、個人の名前かもしれないので local/ の中だけに置き、git に入れる
 data/readings/donations.tsv には「確かめ中」と番号を書く。
@@ -20,7 +22,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from itertools import batched
@@ -40,9 +42,24 @@ from seiji_shikin.collect import (
     load_sources,
     party_of,
 )
+from seiji_shikin.donation_reviews import (
+    NAMES_FILE,
+    NOT_ORGANIZATION,
+    PAIRS_FILE,
+    SUMMED,
+    SUMS_FILE,
+    DonationReviews,
+    NameReview,
+    PairReview,
+    Spot,
+    SumReview,
+    digest,
+    load_donation_reviews,
+)
+from seiji_shikin.donation_reviews import Verdict as PairVerdict
 from seiji_shikin.donors import TOTALS_FILE, load_expected
 from seiji_shikin.fetch import FetchError, Store, one_writer, only_one, write_whole
-from seiji_shikin.figures import FigureError, Status, rows_in_order
+from seiji_shikin.figures import SEEN, FigureError, Status, Value, load_figures, rows_in_order
 from seiji_shikin.lines import DITTO, Kind, Line
 from seiji_shikin.measure import METHODS
 from seiji_shikin.ocr import OcrError, stop_cleanly
@@ -69,6 +86,7 @@ SOFT = "soft"
 TALKS = ("talk1", "talk2")
 _CHUNK = 20  # 読み取りソフトに1回で渡すページ数。止めても、ここまでは残る
 
+SUMMARY_ITEM = "法人その他の団体からの寄附"  # 総括表での、会社・団体の寄附の項目の名前
 STOPPED = "表の形が分からない"
 UNREADABLE = "読めない"
 _NO_NAME = "（読めない）"
@@ -512,6 +530,14 @@ class Gift:
     date: str
     place: Place
     way: Way
+    line: int  # そのページの中の行の番号
+    written: bool  # 名前が書いてある行か（「〃」でない）
+    read: str = ""  # 名前が書いてある行の、人の記録を当てる前の名前
+    status: Status = Status.UNCONFIRMED  # 名前を人が見たか。「〃」は、その上の名前と同じ
+
+    @property
+    def spot(self) -> Spot:
+        return *self.place, self.line
 
 
 def gifts_of(section: Section, reads: Reads) -> list[Gift]:
@@ -547,7 +573,7 @@ def gifts_of(section: Section, reads: Reads) -> list[Gift]:
         following = following and sure and place not in section.gaps
         if not following:
             forget()
-        for line in read.lines:
+        for at_line, line in enumerate(read.lines, start=1):
             if line.kind is Kind.SUBTOTAL:
                 following = False
                 if line.amount == sum(result[at].amount or 0 for at, _ in run):
@@ -561,20 +587,135 @@ def gifts_of(section: Section, reads: Reads) -> list[Gift]:
                 chain += 1
                 forget()
             run.append((len(result), line.name == DITTO))
-            result.append(Gift(name, chain, line.amount, line.date, place, read.way))
+            written = line.name != DITTO
+            result.append(
+                Gift(name, chain, line.amount, line.date, place, read.way, at_line, written)
+            )
             following = sure and bool(name)
     forget()
     return result
 
 
+def with_names(
+    gifts: Iterable[Gift], reads: Reads, reviews: Mapping[Spot, NameReview]
+) -> tuple[list[Gift], set[Spot]]:
+    """人が見た名前を当てる。戻り値の2つ目は、使えた記録。
+
+    PDF か、その行の名前の読みが、見たときと違う記録は使わない。「〃」は、すぐ上の名前と同じにする。
+    """
+    result = []
+    used = set()
+    name, status = "", Status.UNCONFIRMED
+    for gift in gifts:
+        if not gift.name:
+            result.append(gift)
+            continue
+        if gift.written:
+            name, status = gift.name, Status.UNCONFIRMED
+            review = reviews.get(gift.spot)
+            if review and _usable(review, gift, reads[gift.place].sha256):
+                used.add(gift.spot)
+                same = review.name in (gift.name, NOT_ORGANIZATION)
+                name = gift.name if same else review.name
+                status = Status.CONFIRMED if same else Status.FIXED
+            gift = replace(gift, read=gift.name)
+        result.append(replace(gift, name=name, status=status))
+    return result, used
+
+
+def _usable(review: NameReview, gift: Gift, sha256: str) -> bool:
+    if (review.sha256, review.seen) != (sha256, gift.name):
+        return False
+    # 名前が出ている会社を「団体ではない」とした記録を使うと、名前が出たまま「確認済み」になる
+    return review.name != NOT_ORGANIZATION or is_pending(gift.name)
+
+
+PairKey = tuple[str, str, str, str]
+
+
+@dataclass(frozen=True)
+class Joined:
+    """似た名前の記録を当てた結果。"""
+
+    roots: Mapping[str, str]  # まとめた名前から、残す名前
+    different: frozenset[frozenset[str]]  # 別の会社と確かめた組（残す名前どうし）
+    used: frozenset[PairKey]
+    conflicts: frozenset[PairKey]  # ほかの記録と食い違うので、使わない記録
+
+    def root(self, name: str) -> str:
+        return self.roots.get(name, name)
+
+
+NOT_JOINED = Joined({}, frozenset(), frozenset(), frozenset())
+
+
+def pair_basis(gifts: Iterable[Gift], reads: Reads, names: Collection[str]) -> str:
+    """2つの名前が書いてある所の全部の指紋。所が増えても、名前を直しても変わる。"""
+    parts: list[object] = []
+    for gift in gifts:
+        if gift.written and gift.name in names:
+            parts += [*gift.spot, reads[gift.place].sha256, gift.read, gift.name]
+    return digest(parts)
+
+
+def join_names(
+    key: tuple[str, str],
+    gifts: Sequence[Gift],
+    reads: Reads,
+    reviews: Mapping[PairKey, PairReview],
+) -> Joined:
+    known = {gift.name for gift in gifts if gift.name}
+    valid = [
+        r
+        for r in reviews.values()
+        if (r.year, r.org) == key
+        and {r.first, r.second} <= known
+        and r.basis == pair_basis(gifts, reads, (r.first, r.second))
+    ]
+    same = [r for r in valid if r.verdict is PairVerdict.SAME]
+    different = [r for r in valid if r.verdict is PairVerdict.DIFFERENT]
+    together: list[set[str]] = []
+    for r in same:
+        touching = [x for x in together if x & {r.first, r.second}]
+        together = [x for x in together if x not in touching]
+        together.append({r.first, r.second}.union(*touching))
+    roots: dict[str, str] = {}
+    conflicts = set()
+    for names in together:
+        mine = [r for r in same if r.first in names]
+        kept = names - {r.second if r.keep == r.first else r.first for r in mine}
+        # 残す名前が1つに決まり、中に「別の会社」の組が無いときだけ、まとめる
+        if len(kept) == 1 and not any({r.first, r.second} <= names for r in different):
+            roots |= dict.fromkeys(names - kept, kept.pop())
+        else:
+            conflicts |= {r.key for r in mine}
+    apart = {frozenset(roots.get(x, x) for x in (r.first, r.second)) for r in different}
+    used = {r.key for r in valid} - conflicts
+    return Joined(roots, frozenset(apart), frozenset(used), frozenset(conflicts))
+
+
 @dataclass(frozen=True)
 class Company:
-    """name の None は「団体の名前か確かめ中」。"""
+    """name の None は「団体の名前か確かめ中」か、団体の名前ではないと人が確かめたもの。"""
 
+    key: str  # まとめるときの名前。「確かめ中」の番号のこともあるので、画面のデータには書かない
     name: str | None
+    names: list[str]  # 人が同じ会社と確かめて、まとめたほかの名前
     similar: list[str]
     apart: bool  # 同じ名前が、離れた所にも出る
     gifts: list[Gift]
+
+    @property
+    def size(self) -> int:
+        return sum(g.amount or 0 for g in self.gifts)
+
+    @property
+    def status(self) -> Status:
+        """名前を人が見たか。書いてある所の全部を見るまでは「未確認」。"""
+        found = {g.status for g in self.gifts}
+        if not found <= SEEN:
+            return Status.UNCONFIRMED
+        return Status.FIXED if Status.FIXED in found else Status.CONFIRMED
 
 
 def similar_names(names: Iterable[str]) -> dict[str, list[str]]:
@@ -596,58 +737,201 @@ def similar_names(names: Iterable[str]) -> dict[str, list[str]]:
     return {name: sorted(others) for name, others in found.items() if others}
 
 
-def companies(gifts: Sequence[Gift]) -> list[Company]:
+def similar_pairs(gifts: Iterable[Gift], joined: Joined) -> list[tuple[str, str]]:
+    """1字違いで、同じ会社か別の会社かを、まだ決めていない組。"""
+    alike = similar_names(g.name for g in gifts if g.name and not is_pending(g.name))
+    return [
+        (name, other)
+        for name, others in alike.items()
+        for other in others
+        if name < other
+        and joined.root(name) != joined.root(other)
+        and frozenset((joined.root(name), joined.root(other))) not in joined.different
+    ]
+
+
+def companies(gifts: Sequence[Gift], joined: Joined = NOT_JOINED) -> list[Company]:
     """会社ごとの行。名前が読めないものは入れない。「確かめ中」は、名前を None にする。"""
     groups: dict[str, list[Gift]] = {}
     for gift in gifts:
         if gift.name:
-            groups.setdefault(gift.name, []).append(gift)
-    alike = similar_names(name for name in groups if not is_pending(name))
-
-    def size(name: str) -> tuple[int, str]:
-        return -sum(g.amount or 0 for g in groups[name]), name
+            groups.setdefault(joined.root(gift.name), []).append(gift)
+    alike: dict[str, set[str]] = {}
+    for one, other in similar_pairs(gifts, joined):
+        alike.setdefault(joined.root(one), set()).add(other)
+        alike.setdefault(joined.root(other), set()).add(one)
 
     result = []
-    for name in sorted(groups, key=size):
-        chains = sorted({g.chain for g in groups[name]})
+    for key, mine in groups.items():
+        chains = sorted({g.chain for g in mine})
         apart = chains[-1] - chains[0] >= len(chains)
-        shown = None if is_pending(name) else name
-        result.append(Company(shown, alike.get(name, []), apart, groups[name]))
+        shown = None if is_pending(key) else key
+        others = sorted({g.name for g in mine} - {key})
+        result.append(Company(key, shown, others, sorted(alike.get(key, ())), apart, mine))
+    return sorted(result, key=lambda c: (-c.size, c.key))
+
+
+TOP = 30  # 人が名前を見る会社の数。web/src/donation.ts の、始めに出す数と同じ
+
+
+@dataclass(frozen=True)
+class Targets:
+    """人が見る所。"""
+
+    names: frozenset[str]  # 会社（Company.key）
+    pairs: tuple[tuple[str, str], ...]
+
+
+def targets(groups: Sequence[Company], pairs: Iterable[tuple[str, str]], joined: Joined) -> Targets:
+    """上位の会社（30番目と同じ額も入れる）、「確かめ中」、まとめると上位の顔ぶれか額が変わる組。
+
+    組は2つずつ見る。まとめた組は1つの会社として、残りの組をもう一度見る。
+    """
+    sizes = {c.key: c.size for c in groups}
+    last = sorted(sizes.values(), reverse=True)[TOP - 1] if len(sizes) >= TOP else 0
+    names = {c.key for c in groups if c.size >= last or c.name is None}
+    # 残す名前どうしの組が同じものは、1つだけ聞く
+    asked: dict[frozenset[str], tuple[str, str]] = {}
+    for pair in pairs:
+        link = frozenset(map(joined.root, pair))
+        # 片方が上位にあれば、足した額も必ず届く
+        if sum(sizes[key] for key in link) >= last:
+            asked.setdefault(link, pair)
+    return Targets(frozenset(names.union(*asked)), tuple(asked.values()))
+
+
+# ---- 人の記録を当てた、団体ごとの今
+
+
+@dataclass(frozen=True)
+class View:
+    section: Section
+    total: int  # 総括表の、会社・団体の寄附の額
+    checked: SectionCheck
+    gifts: list[Gift]
+    groups: list[Company]
+    joined: Joined
+    targets: Targets
+    used: frozenset[Spot]  # 使えた名前の記録
+    basis: str  # 金額を「検算済み」にするときの前提の指紋
+    refused: tuple[str, ...]  # 「検算済み」にできないわけ
+    summed: bool
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return self.section.year, self.section.org
+
+
+def sum_basis(section: Section, reads: Reads, total: int) -> str:
+    parts: list[object] = [total, section.unknown]
+    for place in section.places:
+        read = reads.get(place)
+        parts += [*place, read.sha256 if read else "", read.stopped if read else UNREADABLE]
+        for x in read.lines if read else ():
+            parts += [x.kind, x.name, x.amount, x.date]
+    return digest(parts)
+
+
+def _refused(
+    section: Section, reads: Reads, checked: SectionCheck, stated: Value | None
+) -> tuple[str, ...]:
+    """総括表と1円まで合い、読めない行も読めていないページも無い、と言えないわけ。"""
+    if not section.places:
+        return ("明細のページが無い",)
+    rows = [x for x in _all_lines(section, reads) if x.kind is Kind.ROW]
+    found = {
+        "まだ読めていないページがある": None in checked.pages.values(),
+        "種類の分からない明細のページがある": section.unknown > 0,
+        "読めない金額・名前・日付の行がある": any(
+            x.amount is None or not x.name or not x.date for x in rows
+        ),
+        f"明細と総括表が「{checked.result}」": checked.result is not Result.MATCH,
+        "総括表の額が、確認の画面で別の額になっている": stated != checked.total,
+    }
+    return tuple(why for why, bad in found.items() if bad)
+
+
+def view_of(
+    section: Section, reads: Reads, total: int, stated: Value | None, reviews: DonationReviews
+) -> View:
+    """stated は、確認の画面で人が直したあとの、総括表の額。"""
+    key = section.year, section.org
+    checked = check(section, reads, total)
+    gifts, used = with_names(gifts_of(section, reads), reads, reviews.names)
+    joined = join_names(key, gifts, reads, reviews.pairs)
+    groups = companies(gifts, joined)
+    basis = sum_basis(section, reads, total)
+    refused = _refused(section, reads, checked, stated)
+    record = reviews.sums.get(key)
+    summed = bool(record) and record == SumReview(*key, total, basis) and not refused
+    return View(
+        *(section, total, checked, gifts, groups, joined),
+        targets(groups, similar_pairs(gifts, joined), joined),
+        *(frozenset(used), basis, refused, summed),
+    )
+
+
+def review_problems(views: Iterable[View], reviews: DonationReviews) -> list[str]:
+    """使っていない記録の知らせ。名前は出さず、ファイルの行の番号と、分かっているページだけを書く。"""
+    views = list(views)
+    used = {spot for view in views for spot in view.used}
+    places = {place for view in views for place in view.section.places}
+    result = []
+    for number, spot in enumerate(reviews.names, start=2):
+        if spot not in used:
+            at = f"（{spot[0]} の {spot[1]} ページ）" if spot[:2] in places else ""
+            result.append(
+                "名前を確認したあとに読みか PDF が変わったので、未確認に戻した: "
+                f"{NAMES_FILE} の {number} 行目{at}"
+            )
+    joined = {key for view in views for key in view.joined.used}
+    conflicts = {key for view in views for key in view.joined.conflicts}
+    for number, pair in enumerate(reviews.pairs, start=2):
+        if pair in conflicts:
+            result.append(
+                "「同じ会社」の記録が、ほかの記録と食い違うので使っていない: "
+                f"{PAIRS_FILE} の {number} 行目"
+            )
+        elif pair not in joined:
+            result.append(
+                "似た名前の組を決めたあとに、名前か書いてある所が変わったので、未確認に戻した: "
+                f"{PAIRS_FILE} の {number} 行目"
+            )
+    summed = {view.key for view in views if view.summed}
+    for number, org in enumerate(reviews.sums, start=2):
+        if org not in summed:
+            result.append(
+                f"「{SUMMED}」にしたあとに前提が変わったので、金額を未確認に戻した: "
+                f"{SUMS_FILE} の {number} 行目"
+            )
     return result
 
 
 def make_screen(
     sources: Sources,
     years: Mapping[str, list[Listing]],
-    sections: Iterable[Section],
+    views: Iterable[View],
     reads: Reads,
-    expected: Mapping[tuple[str, str], int],
 ) -> dict[str, Any]:
     """本部と政治資金団体は別の行。足した額は作らない。"""
     listings = {(year, x.org): x for year, x in report_listings(dict(years))}
     orgs = []
-    for section in sections:
+    for view in views:
+        section, checked, gifts = view.section, view.checked, view.gifts
         listing = listings[section.year, section.org]
         party = party_of(sources, listing.role, listing.org)
         if party == UNKNOWN:
             raise FetchError(f"どの党の団体か分からない: {listing.org}")
         parts = {file.name: part for part, file in enumerate(listing.files, 1)}
-        total = expected[section.year, section.org]
-        checked = check(section, reads, total)
-        gifts = gifts_of(section, reads)
-        groups = companies(gifts)
+        state = SUMMED if view.summed else str(Status.UNCONFIRMED)
 
         def spot(place: Place, parts: Mapping[str, int] = parts) -> dict[str, Any]:
             return {"part": parts[place[0]], "page": place[1]}
 
-        def number(amount: int | None, place: Place, way: Way) -> dict[str, Any]:
-            # 人が確かめる画面は、まだ寄附の明細を扱わない
-            return {
-                "amount": amount,
-                **spot(place),
-                "method": str(way),
-                "status": str(Status.UNCONFIRMED),
-            }
+        def number(
+            amount: int | None, place: Place, way: Way, state: str = state
+        ) -> dict[str, Any]:
+            return {"amount": amount, **spot(place), "method": str(way), "status": state}
 
         def row(gift: Gift) -> dict[str, Any]:
             return {**number(gift.amount, gift.place, gift.way), "date": gift.date}
@@ -659,7 +943,7 @@ def make_screen(
             if line.kind is Kind.OTHER
         ]
         unnamed = [g for g in gifts if not g.name]
-        kept = [*unnamed, *(gift for company in groups for gift in company.gifts)]
+        kept = [*unnamed, *(gift for company in view.groups for gift in company.gifts)]
         shown = sum(g.amount or 0 for g in kept) + sum(x["amount"] or 0 for x in others)
         if len(kept) != len(gifts) or shown != _sum(_all_lines(section, reads)):
             raise FigureError(f"まとめた寄附が、読んだ行と合わない: {section.year} {section.org}")
@@ -669,8 +953,9 @@ def make_screen(
                 "party": party,
                 "role": listing.role,
                 "org": section.org,
-                "total": total,
+                "total": view.total,
                 "result": str(checked.result),
+                "sum": state,
                 "pages": len(section.places),
                 "unsorted": section.unknown,
                 "unread": [spot(p) for p, page in checked.pages.items() if page is None],
@@ -679,11 +964,13 @@ def make_screen(
                 "companies": [
                     {
                         "name": c.name,
+                        "names": c.names,
+                        "status": str(c.status),
                         "similar": c.similar,
                         "apart": c.apart,
                         "gifts": [row(g) for g in c.gifts],
                     }
-                    for c in groups
+                    for c in view.groups
                 ],
             }
         )
@@ -715,14 +1002,32 @@ def _digests() -> dict[str, str]:
     return {name: r.sha256 for name, r in Store(LOCAL, MANIFEST_FILE).records.items()}
 
 
-def make_from_files() -> dict[str, Any]:
+def _stated() -> dict[tuple[str, str], Value]:
+    """総括表の、会社・団体の寄附の額。確認の画面で直したあとのもの。"""
+    return {(f.year, f.org): f.value for f in load_figures() if f.item == SUMMARY_ITEM}
+
+
+def views_now(reviews: DonationReviews) -> tuple[list[View], Reads, list[str]]:
+    """今のファイルに記録を当てた、読む年の団体の全部と、使った読みと、知らせ。"""
     sections = sections_of(load_all())
     reads, notes = settle(sections, _digests(), load_reads(DONATIONS_FILE), {}, ({}, {}))
+    expected, stated = _expected(), _stated()
+    views = [
+        view_of(s, reads, expected[s.year, s.org], stated.get((s.year, s.org)), reviews)
+        for s in sections
+    ]
+    return views, reads, notes + review_problems(views, reviews)
+
+
+def make_from_files() -> dict[str, Any]:
+    views, reads, notes = views_now(load_donation_reviews())
     for note in notes:
         print(f"要確認 {note}")
-    return make_screen(
-        load_sources(SOURCES_FILE), load_files(FILES_FILE), sections, reads, _expected()
-    )
+    return screen_of(views, reads)
+
+
+def screen_of(views: Iterable[View], reads: Reads) -> dict[str, Any]:
+    return make_screen(load_sources(SOURCES_FILE), load_files(FILES_FILE), views, reads)
 
 
 # ---- 命令
@@ -815,7 +1120,8 @@ def _run(args: argparse.Namespace) -> int:
         return 0
     if args.command == "check":
         reads = load_reads(DONATIONS_FILE)
-        reads, notes = settle(sections, digests, reads, {}, ({}, {}))
+        reads, _ = settle(sections, digests, reads, {}, ({}, {}))
+        _, _, notes = views_now(load_donation_reviews())
     else:
         with one_writer(LOCAL):
             raw = [load_reads(RAW / f"{name}.tsv") for name in (SOFT, *TALKS)]

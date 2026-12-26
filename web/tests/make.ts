@@ -121,6 +121,7 @@ export const donationsOf = (
       org: g.org,
       total: 0,
       result: '合う',
+      sum: '未確認',
       pages: 0,
       unread: [],
       unsorted: 0,

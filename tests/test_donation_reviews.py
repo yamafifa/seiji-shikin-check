@@ -1,0 +1,442 @@
+"""人が寄附の名前と金額を確かめた記録と、それを読みに当てた結果。会社の名前は作り物。"""
+
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from seiji_shikin import donation_reviews
+from seiji_shikin.check import Result
+from seiji_shikin.donation_reviews import (
+    NOT_ORGANIZATION,
+    DonationReviews,
+    NameReview,
+    PairReview,
+    SumReview,
+    Verdict,
+    load_donation_reviews,
+    save_names,
+    save_pairs,
+    save_sums,
+)
+from seiji_shikin.donations import (
+    TOP,
+    PageRead,
+    Place,
+    Reads,
+    Section,
+    View,
+    Way,
+    hide_names,
+    pair_basis,
+    review_problems,
+    view_of,
+)
+from seiji_shikin.figures import FigureError, State, Status, Value
+from seiji_shikin.lines import DITTO, Kind, Line
+
+PDF = "R7/みほん協会/a.pdf"
+ONE, TWO = (PDF, 1), (PDF, 2)
+KEY = "R7", "みほん協会"
+SEEN, FIXED, NOT_YET = Status.CONFIRMED, Status.FIXED, Status.UNCONFIRMED
+
+
+def row(name: str, amount: int | None, date: str = "7-1-1") -> Line:
+    return Line(Kind.ROW, name, amount, date)
+
+
+def subtotal(amount: int) -> Line:
+    return Line(Kind.SUBTOTAL, "", amount)
+
+
+def pages(*rows: list[Line], other: int = 0) -> Reads:
+    """どのページの小計も、全部の合計も合う明細。"""
+    reads: Reads = {}
+    total = other
+    for number, lines in enumerate(rows, start=1):
+        size = sum(x.amount or 0 for x in lines if x.kind is Kind.ROW)
+        total += size
+        lines = [*lines, Line(Kind.PAGE_TOTAL, "", size)]
+        if number == len(rows):
+            lines += [Line(Kind.OTHER, "", other), Line(Kind.TOTAL, "", total)]
+        reads[PDF, number] = PageRead("指紋", Way.SOFT, tuple(lines))
+    return hide_names(reads)
+
+
+def total_of(reads: Reads) -> int:
+    return next(x.amount or 0 for r in reads.values() for x in r.lines if x.kind is Kind.TOTAL)
+
+
+def view(
+    reads: Reads,
+    names: list[NameReview] | None = None,
+    pairs: list[PairReview] | None = None,
+    sums: list[SumReview] | None = None,
+    *,
+    total: int | None = None,
+    stated: Value | None = None,
+    unknown: int = 0,
+) -> tuple[View, DonationReviews]:
+    whole = total_of(reads) if total is None else total
+    reviews = DonationReviews(
+        {r.key: r for r in names or []},
+        {r.key: r for r in pairs or []},
+        {r.key: r for r in sums or []},
+    )
+    section = Section(*KEY, tuple(sorted(reads)), unknown)
+    return view_of(section, reads, whole, whole if stated is None else stated, reviews), reviews
+
+
+def name(place: Place, line: int, seen: str, new: str = "", sha256: str = "指紋") -> NameReview:
+    return NameReview(*place, line, sha256, seen, new or seen)
+
+
+def shown(v: View) -> list[tuple[str | None, int, Status]]:
+    return [(c.name, c.size, c.status) for c in v.groups]
+
+
+# 名前
+
+
+def test_a_company_is_seen_only_after_every_place_is_seen() -> None:
+    top = [row("甲組合", 5), row(DITTO, 1), subtotal(6), row("乙組合", 3)]
+    reads = pages(top, [row("甲組合", 2)])
+    first, second = name(ONE, 1, "甲組合"), name(TWO, 1, "甲組合")
+    for seen, state in (
+        ([], NOT_YET),
+        ([first], NOT_YET),
+        ([second], NOT_YET),
+        ([first, second], SEEN),
+    ):
+        v, reviews = view(reads, seen)
+        assert shown(v) == [("甲組合", 8, state), ("乙組合", 3, NOT_YET)]
+        assert review_problems([v], reviews) == []
+
+
+def test_every_written_name_is_a_place_even_in_a_row() -> None:
+    """名前を行ごとに書く様式。1行だけ見ても、確認済みにならない。"""
+    reads = pages([row("甲組合", 5), row("甲組合", 1)])
+    assert shown(view(reads, [name(ONE, 1, "甲組合")])[0]) == [("甲組合", 6, NOT_YET)]
+    both = [name(ONE, 1, "甲組合"), name(ONE, 2, "甲組合")]
+    assert shown(view(reads, both)[0]) == [("甲組合", 6, SEEN)]
+
+
+def test_a_fixed_name_moves_its_dittos_and_changes_the_order_but_not_the_sum() -> None:
+    ditto = [row("乙組合", 3), row(DITTO, 1), subtotal(4)]
+    reads = pages([row("甲組合", 5), *ditto, row("丙組合", 2)])
+    before = view(reads)[0]
+    v, _ = view(reads, [name(ONE, 2, "乙組合", "丙組合")])
+    assert [x[:2] for x in shown(before)] == [("甲組合", 5), ("乙組合", 4), ("丙組合", 2)]
+    # 直した所だけを見たので、もとからある丙組合の所はまだ見ていない
+    assert shown(v) == [("丙組合", 6, NOT_YET), ("甲組合", 5, NOT_YET)]
+    assert sum(c.size for c in v.groups) == sum(c.size for c in before.groups)
+    done, _ = view(reads, [name(ONE, 2, "乙組合", "丙組合"), name(ONE, 5, "丙組合")])
+    assert shown(done)[0] == ("丙組合", 6, FIXED)
+
+
+@pytest.mark.parametrize(
+    "review",
+    [
+        name(ONE, 1, "甲組合", sha256="別の指紋"),
+        name(ONE, 1, "甲粗合", "甲組合"),  # 見たときの読みが違う
+        name(ONE, 2, "甲組合"),
+        name(TWO, 1, "甲組合"),
+        name(("R7/ほか/a.pdf", 1), 1, "甲組合"),
+        name(ONE, 1, "甲組合", NOT_ORGANIZATION),  # 名前を出したまま「見た」にしない
+    ],
+)
+def test_a_record_of_something_else_is_not_used_and_told(review: NameReview) -> None:
+    v, reviews = view(pages([row("甲組合", 5), row("乙組合", 1)]), [review])
+    assert [x[2] for x in shown(v)] == [NOT_YET, NOT_YET]
+    (told,) = review_problems([v], reviews)
+    assert "2 行目" in told
+    assert "甲" not in told
+    assert "ほか" not in told
+
+
+def test_a_hidden_name_is_shown_only_when_a_person_says_it_is_an_organization() -> None:
+    reads = pages([row("見本太郎", 5), row("見本花子", 3)])
+    pending = [x.name for x in reads[ONE].lines[:2]]
+    assert shown(view(reads)[0]) == [(None, 5, NOT_YET), (None, 3, NOT_YET)]
+    v, _ = view(
+        reads, [name(ONE, 1, pending[0], "見本商店"), name(ONE, 2, pending[1], NOT_ORGANIZATION)]
+    )
+    assert shown(v) == [("見本商店", 5, FIXED), (None, 3, SEEN)]
+
+
+# 見る所
+
+
+def test_who_is_asked_is_the_top_with_ties_and_the_hidden() -> None:
+    rows = [row(f"第{i:02}組合会社", 1000 - i) for i in range(TOP - 1)]
+    rows += [
+        row("境目甲連盟", 500),
+        row("境目乙丙連盟", 500),
+        row("下の協会", 499),
+        row("見本太郎", 1),
+    ]
+    v, _ = view(pages(rows))
+    asked = {c.name for c in v.groups if c.key in v.targets.names}
+    assert len(asked) == TOP + 2
+    assert {"境目甲連盟", "境目乙丙連盟", None} <= asked
+    assert "下の協会" not in asked
+
+
+def pairs_asked(*tail: Line) -> set[tuple[str, str]]:
+    """30番目が 500 の明細に、下の会社を足したときの、聞かれる組。"""
+    marks = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふ"
+    rows = [row(f"{x}{x}{x}組合", 1000 - i) for i, x in enumerate(marks)]
+    rows += [row("境目連盟", 500)]
+    assert len(rows) == TOP - 1
+    v, _ = view(pages([*rows, row("三十番目連盟", 500), *tail]))
+    return set(v.targets.pairs)
+
+
+def test_similar_names_are_asked_only_when_joining_changes_the_top() -> None:
+    small = [row("甲乙協会", 249), row("甲己協会", 250)]
+    assert pairs_asked(*small) == set()
+    assert pairs_asked(small[0], row("甲己協会", 251)) == {("甲乙協会", "甲己協会")}
+    # 上位の会社に、下の会社の額が足される
+    assert pairs_asked(row("境月連盟", 1)) == {("境月連盟", "境目連盟")}
+
+
+# 似た名前の組
+
+
+PAIR = pages([row("甲乙組合", 5), row("丙組合", 4), row("甲己組合", 3)], [row("甲戊組合", 1)])
+A, B, C = "甲乙組合", "甲己組合", "甲戊組合"
+
+
+def pair(reads: Reads, first: str, second: str, keep: str = "") -> PairReview:
+    first, second = sorted((first, second))
+    verdict = Verdict.SAME if keep else Verdict.DIFFERENT
+    basis = pair_basis(view(reads)[0].gifts, reads, (first, second))
+    return PairReview(*KEY, first, second, verdict, keep, basis)
+
+
+def test_the_same_company_becomes_one_row_and_the_sum_stays() -> None:
+    v, reviews = view(PAIR, pairs=[pair(PAIR, A, B, B)])
+    assert shown(v)[0] == (B, 8, NOT_YET)
+    assert v.groups[0].names == [A]
+    assert v.groups[0].similar == [C]
+    assert sum(c.size for c in v.groups) == 13
+    assert len(v.targets.pairs) == 1  # まとめた2つと丙の組は、1回だけ聞く
+    assert review_problems([v], reviews) == []
+
+
+def test_a_different_company_is_no_longer_a_candidate() -> None:
+    v, reviews = view(PAIR, pairs=[pair(PAIR, A, B)])
+    assert [c.similar for c in v.groups if c.name in (A, B)] == [[C], [C]]
+    assert (A, B) not in v.targets.pairs
+    assert (B, A) not in v.targets.pairs
+    assert review_problems([v], reviews) == []
+
+
+def test_three_names_become_one_only_with_one_name_to_keep() -> None:
+    v, _ = view(PAIR, pairs=[pair(PAIR, A, B, A), pair(PAIR, B, C, B)])
+    assert shown(v)[0] == (A, 9, NOT_YET)
+    for bad in (
+        [pair(PAIR, A, B, A), pair(PAIR, B, C, C)],  # 残す名前が2つ
+        [pair(PAIR, A, B, A), pair(PAIR, B, C, B), pair(PAIR, A, C)],  # 別の会社とも言っている
+        [pair(PAIR, A, B, A), pair(PAIR, B, C, B), pair(PAIR, A, C, C)],  # 輪になる
+    ):
+        v, reviews = view(PAIR, pairs=bad)
+        assert [c.names for c in v.groups] == [[], [], [], []]
+        told = review_problems([v], reviews)
+        assert told
+        assert all("食い違う" in x for x in told)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda reads: reads | {TWO: replace(reads[TWO], sha256="別の指紋")},
+        lambda reads: (
+            reads | {TWO: replace(reads[TWO], lines=(row(A, 1), *reads[TWO].lines[1:]))}
+        ),  # 所が増えた
+    ],
+)
+def test_a_pair_is_asked_again_when_a_place_changes(change: Callable[[Reads], Reads]) -> None:
+    reads = pages([row(A, 5), row("丙組合", 4)], [row(B, 3)])
+    record = pair(reads, A, B, A)
+    assert len(view(reads, pairs=[record])[0].groups) == 2
+    moved = change(PAIR if TWO not in reads else reads)
+    v, reviews = view(moved, pairs=[record])
+    assert all(c.names == [] for c in v.groups)
+    (told,) = review_problems([v], reviews)
+    assert "未確認に戻した" in told
+    assert "甲" not in told
+
+
+def test_fixing_a_name_makes_the_pair_be_asked_again() -> None:
+    record = pair(PAIR, A, B, A)
+    v, reviews = view(PAIR, [name(ONE, 3, B, "丁組合")], [record])
+    assert v.groups[0].names == []
+    assert len(review_problems([v], reviews)) == 1
+
+
+# 金額
+
+
+GOOD = pages([row("甲組合", 5), row("乙組合", 3)], [row("丙組合", 2)], other=4)
+
+
+def agreed(reads: Reads, total: int | None = None) -> SumReview:
+    whole = total_of(reads) if total is None else total
+    return SumReview(*KEY, whole, view(reads, total=total)[0].basis)
+
+
+def test_amounts_are_agreed_at_once_and_names_do_not_change() -> None:
+    v, reviews = view(GOOD, sums=[agreed(GOOD)])
+    assert v.summed
+    assert v.refused == ()
+    assert {c.status for c in v.groups} == {NOT_YET}
+    assert review_problems([v], reviews) == []
+    assert not view(GOOD)[0].summed
+    # 名前を直しても、金額の印は変わらない
+    assert view(GOOD, [name(ONE, 1, "甲組合", "丁組合")], sums=[agreed(GOOD)])[0].summed
+
+
+def lines(reads: Reads, place: Place, change: Callable[[list[Line]], list[Line]]) -> Reads:
+    return reads | {place: replace(reads[place], lines=tuple(change([*reads[place].lines])))}
+
+
+# 1つの欠けが、ほかの条件にも当たることがある。わけが全部出ることを見て、条件を1つずつ試す
+BROKEN: dict[str, tuple[Reads, dict[str, int], set[str]]] = {
+    "総括表と1円違う": (GOOD, {"total": 15}, {"総括表が"}),
+    "金額が読めない": (
+        lines(GOOD, ONE, lambda x: [replace(x[0], amount=None), *x[1:]]),
+        {},
+        {"読めない", "総括表が"},
+    ),
+    "名前が読めない": (
+        lines(GOOD, ONE, lambda x: [replace(x[0], name=""), *x[1:]]),
+        {},
+        {"読めない"},
+    ),
+    "日付が読めない": (
+        lines(GOOD, ONE, lambda x: [replace(x[0], date=""), *x[1:]]),
+        {},
+        {"読めない"},
+    ),
+    "読めていないページ": (
+        GOOD | {ONE: PageRead("指紋", Way.SOFT, (), "止まった")},
+        {},
+        {"読めていない", "総括表が"},
+    ),
+    "種類の分からないページ": (GOOD, {"unknown": 1}, {"種類の", "総括表が"}),
+    "確認の画面で総括表の額を直した": (GOOD, {"stated": 13}, {"確認の画面"}),
+}
+
+
+@pytest.mark.parametrize("why", BROKEN)
+def test_amounts_are_not_agreed_when_any_condition_is_missing(why: str) -> None:
+    reads, more, told = BROKEN[why]
+    total, stated = more.get("total"), more.get("stated")
+    unknown = more.get("unknown", 0)
+    plain, _ = view(reads, total=total, stated=stated, unknown=unknown)
+    assert len(plain.refused) == len(told)
+    assert all(any(x in y for y in plain.refused) for x in told)
+    # 条件がそろわないまま書かれた記録でも、使わずに知らせる
+    record = SumReview(*KEY, plain.total, plain.basis)
+    v, reviews = view(reads, sums=[record], total=total, stated=stated, unknown=unknown)
+    assert not v.summed
+    assert len(review_problems([v], reviews)) == 1
+
+
+def test_a_total_nobody_can_read_is_not_agreed() -> None:
+    v, _ = view(GOOD, sums=[agreed(GOOD)], stated=State.UNREADABLE)
+    assert not v.summed
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        GOOD | {TWO: replace(GOOD[TWO], sha256="別の指紋")},
+        pages([row("甲組合", 4), row("乙組合", 4)], [row("丙組合", 2)], other=4),
+        pages([row("甲組合", 5), row("乙組合", 3)], [row("丙組合", 3)], other=4),
+        pages([row("甲組合", 5), row("乙粗組合", 3)], [row("丙組合", 2)], other=4),
+    ],
+    ids=["PDF", "同じ合計の別の金額", "総括表の額", "読みの名前"],
+)
+def test_amounts_go_back_when_the_grounds_change(changed: Reads) -> None:
+    v, reviews = view(changed, sums=[agreed(GOOD)])
+    assert v.checked.result is Result.MATCH
+    assert v.refused == ()
+    assert not v.summed
+    (told,) = review_problems([v], reviews)
+    assert "金額を未確認に戻した" in told
+
+
+def test_a_group_without_pages_has_nothing_to_agree() -> None:
+    v = view_of(Section(*KEY, ()), {}, 0, 0, DonationReviews())
+    assert v.refused
+    assert v.checked.result is Result.MATCH
+
+
+# ファイル
+
+
+@pytest.fixture
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def test_saving_and_loading_gives_the_same(folder: Path) -> None:
+    assert load_donation_reviews() == DonationReviews()
+    names = [name(TWO, 1, '甲"組合'), name(ONE, 3, "（確かめ中1）", NOT_ORGANIZATION)]
+    pairs = [pair(PAIR, A, B, A), pair(PAIR, B, C)]
+    save_names(names)
+    save_pairs(pairs)
+    save_sums([agreed(GOOD)])
+    found = load_donation_reviews()
+    assert list(found.names.values()) == names[::-1]
+    assert {*found.pairs.values()} == {*pairs}
+    assert list(found.sums.values()) == [agreed(GOOD)]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "見本太郎",
+        f"{PDF}\t1\t0\t指紋\t甲組合\t見本太郎",
+        f"{PDF}\t1\t1\t指紋\t\t見本太郎",
+        f"{PDF}\t1\t1\t指紋\t見本太郎\t",
+        f"{PDF}\t1\t1\t\t見本太郎\t見本太郎",
+        f"{PDF}\t1\t01\t指紋\t見本太郎\t見本太郎",
+        f"{PDF}\t1\t1\t指紋\t見本 太郎\t見本太郎",
+        f"{PDF}\t1\t1\t指紋\t見本太郎\t見本太郎\t",
+        f"{PDF}\t1\t2\t指紋\t見本太郎\t見本太郎",  # 上の行と同じ所
+    ],
+)
+def test_a_broken_file_stops_without_showing_the_text(folder: Path, bad: str) -> None:
+    save_names([name(ONE, 2, "甲組合")])
+    path = donation_reviews.NAMES_FILE
+    path.write_text(path.read_text("utf-8") + bad + "\n\n", "utf-8")
+    with pytest.raises(FigureError) as error:
+        load_donation_reviews()
+    assert "3 行目" in str(error.value)
+    assert "太郎" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "verdict", "keep"),
+    [
+        (B, A, Verdict.DIFFERENT, ""),
+        (A, A, Verdict.DIFFERENT, ""),
+        (A, B, Verdict.DIFFERENT, A),
+        (A, B, Verdict.SAME, ""),
+        (A, B, Verdict.SAME, C),
+    ],
+)
+def test_a_pair_that_says_nothing_cannot_be_made(
+    first: str, second: str, verdict: Verdict, keep: str
+) -> None:
+    if (first, second) == (B, A):
+        first, second = max(A, B), min(A, B)
+    elif first != second:
+        first, second = min(A, B), max(A, B)
+    with pytest.raises(ValueError):
+        PairReview(*KEY, first, second, verdict, keep, "")

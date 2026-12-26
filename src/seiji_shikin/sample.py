@@ -24,6 +24,9 @@ from seiji_shikin.collect import (
     SOURCES_FILE,
     save_json,
 )
+from seiji_shikin.donations import DONATIONS_FILE, Way, save_reads
+from seiji_shikin.donations import PageRead as DonationRead
+from seiji_shikin.donors import TOTALS_FILE
 from seiji_shikin.fetch import Record, write_whole
 from seiji_shikin.figures import State, Value
 from seiji_shikin.grants import (
@@ -34,14 +37,17 @@ from seiji_shikin.grants import (
     PageRead,
     Reader,
     save_grants,
-    save_reads,
 )
+from seiji_shikin.grants import save_reads as save_grant_reads
+from seiji_shikin.lines import DITTO, Kind, Line
 from seiji_shikin.readings import TALKS, Mark, Reading, save_readings
 from seiji_shikin.sorting import (
+    DETAIL_YEARS,
     DONORS_FILE,
     FORMS_FILE,
     OTHER_INCOME,
     PDFS,
+    Donor,
     DonorRecord,
     FormRecord,
     save_records,
@@ -75,6 +81,9 @@ class _Report:
     grants: dict[int, tuple[Value, ...]] = field(default_factory=dict)
     unclear: tuple[int, ...] = ()  # ソフトが、表の形を分からなかったページ
     person: tuple[int, tuple[int, ...]] | None = None  # 人が入れた交付金の合計と、足したページ
+    donors: dict[int, Donor] = field(default_factory=dict)
+    gifts: dict[int, tuple[Line, ...]] = field(default_factory=dict)  # 会社・団体の寄附の読み
+    totals: tuple[int, int, int] = (0, 0, 0)  # 総括表の、個人・会社や団体・政治団体の寄附
 
     @property
     def pdf(self) -> str:
@@ -163,6 +172,25 @@ def _business(title: str, values: tuple[Value, ...]) -> Image.Image:
     return sheet.image
 
 
+def _donations(title: str, lines: tuple[Line, ...], *, known: bool = True) -> Image.Image:
+    """寄附の明細。known でなければ、知らない様式で、代表者の欄を隠せない。"""
+    sheet = _Sheet(title)
+    count = 16  # 線が短いと、塗る欄が見つからない。本物と同じに、空の行を下まで引く
+    bottom = 250 + 50 * count
+    for ratio in (0.0, 0.26, 0.4, 0.5, *((0.822, 0.951) if known else (0.7, 0.9)), 1.0):
+        sheet.upright(ratio, 250 - _HEADING, bottom)
+    sheet.rows(250, 50, count)
+    for i, line in enumerate(lines):
+        y = 250 + 50 * i
+        name = "same as above" if line.name == DITTO else f"SAMPLE Co. {i + 1}"
+        sheet.text(_across(0.02), y + 12, name if line.kind is Kind.ROW else line.kind)
+        sheet.money(0.4, y, State.UNREADABLE if line.amount is None else line.amount)
+        sheet.text(_across(0.42), y + 12, line.date)
+        if line.kind is Kind.ROW:
+            sheet.text(_across(0.83), y + 12, f"HIDE ME {i + 1}")  # 代表者の名前の代わり
+    return sheet.image
+
+
 def _plain(title: str) -> Image.Image:
     return _Sheet(title).image
 
@@ -185,6 +213,7 @@ def _reports() -> list[_Report]:
     unknown = _replace(nothing, {1: State.STATED_UNKNOWN})
     paid = _replace(nothing, {0: 47_000_000, 2: 40_100_000, 4: 47_000_000})
     a, b, hidden = "みほん党", "ためし党", (0.13, 0.2, 0.822, 0.951)
+    gifts = _gifts()
     grant: dict[int, tuple[Value, ...]] = {4: (120_000_000, 80_000_000), 5: (100_000_000,)}
     return [
         _Report(
@@ -197,16 +226,22 @@ def _reports() -> list[_Report]:
                 (6, _plain("SAMPLE R7-A 4")),
                 (6, _plain("SAMPLE R7-A 5")),
                 (7, _plain("SAMPLE R7-A 6 KOJIN")),
-                (13, _expense("SAMPLE R7-A 7", out)),
-                (20, _plain("SAMPLE R7-A 8")),
+                (7, _donations("SAMPLE R7-A 7", gifts[7])),
+                (7, _donations("SAMPLE R7-A 8", gifts[8])),
+                (7, _donations("SAMPLE R7-A 9", gifts[9], known=False)),
+                (13, _expense("SAMPLE R7-A 10", out)),
+                (20, _plain("SAMPLE R7-A 11")),
             ],
             # 総括表の6番目を、わざと読み違えてある。支出の表の12番目も違い、足し算が合わない
             {
                 2: _replace(_IN, {5: 56_000_000}),
                 3: sales,
-                7: _replace(out, {11: 6_000_000}),
+                10: _replace(out, {11: 6_000_000}),
             },
             grant,
+            donors={6: Donor.PERSON, **dict.fromkeys(gifts, Donor.COMPANY)},
+            gifts=gifts,
+            totals=(12_000_000, 20_000_000, 30_000_000),
         ),
         _Report(
             "R7",
@@ -217,6 +252,7 @@ def _reports() -> list[_Report]:
                 (20, _plain("SAMPLE R7-B 3")),  # その3・その6・その13が、どれも無い
             ],
             {2: unknown},
+            totals=(100_000, 0, 0),
         ),
         _Report(
             "R6",
@@ -263,6 +299,40 @@ def _reports() -> list[_Report]:
     ]
 
 
+def _gifts() -> dict[int, tuple[Line, ...]]:
+    """1字違いの名前、離れた所にも出る会社、名前を伏せた行がある、合計の合う明細。"""
+
+    def row(name: str, amount: int, date: str) -> Line:
+        return Line(Kind.ROW, name, amount, date)
+
+    def end(kind: Kind, amount: int) -> Line:
+        return Line(kind, "", amount)
+
+    return {
+        7: (
+            row("みほん第一株式会社", 5_000_000, "7-1-10"),
+            row(DITTO, 1_000_000, "7-2-10"),
+            end(Kind.SUBTOTAL, 6_000_000),
+            row("株式会社見本製作所", 3_000_000, "7-3-1"),
+            row("みほん商事株式会社", 2_000_000, "7-3-2"),
+            row("（確かめ中1）", 1_500_000, "7-4-5"),
+            end(Kind.PAGE_TOTAL, 12_500_000),
+        ),
+        8: (
+            row("みほん商亊株式会社", 2_000_000, "7-6-7"),
+            row("みほん第一株式会社", 1_000_000, "7-8-9"),
+            row("見本連盟", 1_500_000, "7-9-1"),
+            end(Kind.PAGE_TOTAL, 4_500_000),
+        ),
+        9: (
+            row("みほん協同組合", 2_000_000, "7-12-1"),
+            end(Kind.PAGE_TOTAL, 2_000_000),
+            end(Kind.OTHER, 1_000_000),
+            end(Kind.TOTAL, 20_000_000),
+        ),
+    }
+
+
 def _replace(values: tuple[Value, ...], new: Mapping[int, Value]) -> tuple[Value, ...]:
     return tuple(new.get(i, value) for i, value in enumerate(values))
 
@@ -293,6 +363,8 @@ def make_sample(folder: Path) -> None:
     talk: dict[tuple[str, int], Reading] = {}
     reads: list[PageRead] = []
     files: dict[str, list[dict[str, object]]] = {}
+    gifts: dict[tuple[str, int], DonationRead] = {}
+    totals = ["\t".join(["年", "団体", *Donor, "小計"])]
     for number, r in enumerate(reports):
         path = folder / PDFS / r.pdf
         path.parent.mkdir(parents=True)
@@ -315,6 +387,10 @@ def make_sample(folder: Path) -> None:
             total, (start, *more) = r.person
             reads.append(PageRead(r.pdf, start, Reader.PERSON, (total,), "", sha256))
             reads += [PageRead(r.pdf, page, Reader.PERSON, (), "", sha256) for page in more]
+        for page, lines in r.gifts.items():
+            gifts[r.pdf, page] = DonationRead(sha256, Way.SOFT, lines)
+        if r.year in DETAIL_YEARS:
+            totals.append("\t".join(map(str, [r.year, r.org, *r.totals, sum(r.totals)])))
         files.setdefault(r.year, []).append(
             {
                 "kind": REPORT,
@@ -327,12 +403,15 @@ def make_sample(folder: Path) -> None:
     save_json(folder / MANIFEST_FILE, {name: asdict(x) for name, x in records.items()})
     save_records(forms, folder / FORMS_FILE)
     save_records(
-        {name: DonorRecord(x.sha256, {}) for name, x in forms.items()}, folder / DONORS_FILE
+        {r.pdf: DonorRecord(forms[r.pdf].sha256, {**r.donors}) for r in reports},
+        folder / DONORS_FILE,
     )
+    save_reads(folder / DONATIONS_FILE, gifts)
+    write_whole(folder / TOTALS_FILE, "\n".join([*totals, ""]).encode())
     write_whole(folder / SOURCES_FILE, _sources(reports).encode())
     for name in TALKS:
         save_readings(name, talk, folder / "data/readings")
-    save_reads(reads, folder / READS_FILE)
+    save_grant_reads(reads, folder / READS_FILE)
     paid = "https://www.soumu.go.jp/main_content/mihon.pdf"  # 公表額は、この形でないと読めない
     save_grants(
         [
@@ -354,9 +433,9 @@ def main() -> int:
         print(f"止めた: {error}", file=sys.stderr)
         return 1
     # 置き場はどれも、動かしたフォルダからの道なので、見本のフォルダで動かす
-    for module in ("readings", "screen"):
+    for module in ("readings", "screen", "donations"):
         command = [sys.executable, "-m", f"seiji_shikin.{module}"]
-        if module == "readings":
+        if module != "screen":
             command.append("build")
         if subprocess.run(command, cwd=args.folder, check=False).returncode:
             print("止めた: 見本の数字を作れなかった", file=sys.stderr)
