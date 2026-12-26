@@ -309,6 +309,34 @@ class DonationColumns:
     top: int
     body_bottom: int
     bottom: int
+    dividers: tuple[int, ...] = ()  # 金額の欄を4つに分ける実線。分かれていない様式なら空
+
+
+def _dividers(lines: Sequence[int]) -> tuple[int, ...]:
+    """金額の欄の左の線から右の線までのうち、様式どおりに欄を4つに分ける3本。
+
+    線が無いか1本なら、分かれていない様式（1本は、数字を消すすじかもしれないので、もともとある
+    線とはしない）。2本以上あるのに同じ幅の4つでなければ、止める。欄の端の線が消えたり、太いすじと
+    くっついてずれたりすると、どの行も端のけたが同じだけ欠け、小計と「合う」ことがあるため。
+    """
+    widths = [after - before for before, after in pairwise(lines)]
+    if len(widths) <= 2:
+        return ()
+    if len(widths) != 4 or max(widths) - min(widths) > 0.1 * max(widths):
+        raise LayoutError("金額の欄を分ける線が、様式と違う")
+    return tuple(lines[1:-1])
+
+
+def white_streak(ink: Marks, left: int, right: int, top: int, bottom: int) -> bool:
+    """上から下まで白く消えた所があるか。横の線が、どの段でも同じ所で切れていることで見つける。"""
+    area = cv2.dilate(ink[top:bottom, left:right], np.ones((3, 1), np.uint8)).astype(np.uint8)
+    across = _open(area, 1, 60)
+    heights = np.flatnonzero(across.sum(axis=1) > 0.3 * (right - left))
+    if not heights.size:
+        return True  # 横の線が無ければ、確かめられない
+    groups = np.split(heights, np.flatnonzero(np.diff(heights) > 6) + 1)
+    drawn = np.array([across[g[0] : g[-1] + 1].any(axis=0) for g in groups])
+    return bool((drawn.mean(axis=0) < 0.5).any())
 
 
 def donation_columns(image: Image.Image, ink: Marks) -> DonationColumns:
@@ -324,5 +352,12 @@ def donation_columns(image: Image.Image, ink: Marks) -> DonationColumns:
     if not tall.top < body_bottom < tall.bottom - 100:
         raise LayoutError("明細の終わりの線が見つからない")
     return DonationColumns(
-        lines[0], lines[1], lines[-4], lines[-3], tall.top, body_bottom, tall.bottom
+        lines[0],
+        lines[1],
+        lines[-4],
+        lines[-3],
+        tall.top,
+        body_bottom,
+        tall.bottom,
+        _dividers(lines[1:-3]),
     )

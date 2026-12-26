@@ -31,6 +31,7 @@ MARK = 200  # 欄の中の「名前」の代わりに塗る灰色（罫線と見
 def confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
     """作り物の PDF は仕分けの一覧に無いので、入口の検査を外す（入口は test_sorting.py で試す）。"""
     monkeypatch.setattr(pages, "require_readable", lambda *_: None)
+    monkeypatch.setattr(pages, "require_company", lambda *_: None)
 
 
 def draw_page(columns: list[float], left: int = 110, right: int = 1662) -> Image.Image:

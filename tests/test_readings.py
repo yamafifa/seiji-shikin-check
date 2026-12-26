@@ -41,6 +41,7 @@ from seiji_shikin.readings import (
     soft_result,
 )
 from seiji_shikin.reviews import REVIEWS_FILE
+from seiji_shikin.unsorted import READS_FILE as POLITICAL_FILE
 
 PDF = "R7/みほん党/報告書.pdf"
 SUMMARY = Place("R7", "みほん党", Form.SUMMARY, PDF, 2)
@@ -531,6 +532,7 @@ def test_the_real_tables_have_only_the_decided_columns() -> None:
         grants.READS_FILE.name,
         REVIEWS_FILE.name,
         DONATIONS_FILE.name,  # 列は、読み込むときに確かめる（test_donations.py）
+        POLITICAL_FILE.name,  # 会社・団体と同じ列
     }
     assert [len(load_readings(n)) for n in (*readings.TALKS, readings.SOFT)] == [123, 123, 93]
     readings.load_decided(readings.DECIDED_FILE)

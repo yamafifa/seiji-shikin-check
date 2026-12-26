@@ -17,7 +17,15 @@ import pypdfium2 as pdfium
 from numpy.typing import NDArray
 from PIL import Image, ImageDraw
 
-from seiji_shikin.sorting import DONATION, WHOLE, NotConfirmedError, require_readable
+from seiji_shikin.sorting import (
+    DONATION,
+    PDFS,
+    WHOLE,
+    Donor,
+    NotConfirmedError,
+    require_donor,
+    require_readable,
+)
 
 LOCAL = Path("local")
 DEFAULT_DPI = 150
@@ -185,6 +193,17 @@ def render_donation_page(pdf: Path, page: int, dpi: int = DEFAULT_DPI) -> Image.
     return image
 
 
+def require_company(pdf: Path, page: int) -> None:
+    """人や会話が見る画像にしてよい明細か。会社・団体のページだけを通す。
+
+    render_donation_page が塗るのは代表者の欄だけ。政治団体の所在地は個人の自宅のことがあるので、
+    政治団体のページは left で画像にする。
+    """
+    require_readable(pdf, page, DONATION)
+    name = pdf.resolve().relative_to(PDFS.resolve()).as_posix()
+    require_donor(name, page, Donor.COMPANY)
+
+
 def _paint(image: Image.Image, column: tuple[float, float]) -> None:
     left, right = column
     box = (
@@ -246,7 +265,7 @@ def main() -> int:
         "--kind",
         choices=["donation", "table", "band"],
         required=True,
-        help="donation=会社・団体の寄附の明細（代表者の欄を塗る。個人には使わない） "
+        help="donation=会社・団体の寄附の明細（代表者の欄を塗る。個人と政治団体には使わない） "
         "table=集計表 band=右下の番号だけ",
     )
     args = parser.parse_args()
@@ -254,6 +273,7 @@ def main() -> int:
     args.output.unlink(missing_ok=True)
     try:
         if args.kind == "donation":
+            require_company(args.pdf, args.page)
             image = render_donation_page(args.pdf, args.page, args.dpi)
         else:
             # 事業収入（その3）には事業の名前と備考があるので、人や会話が見る画像にはしない

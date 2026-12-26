@@ -4,6 +4,7 @@
       "**",
       "!dist",
       "!src/donations.json",
+      "!src/political.json",
       "!src/reports.json",
       "!src/screen.json",
       "!package-lock.json"

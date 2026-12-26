@@ -702,9 +702,39 @@ def test_check_tells_only_numbers_and_writes_nothing(
     section = type("S", (), {"places": (PLACE,)})
     monkeypatch.setattr(left, "load_all", dict)
     monkeypatch.setattr(left, "sections_of", lambda _: [section])
+    monkeypatch.setattr(left, "sections_for", lambda *_: [])
     assert run(monkeypatch, "check") == 0
     assert "1 ページのうち、残す所だけの画像を作れる：1" in capsys.readouterr().out
     monkeypatch.setattr(left, "render_page", lambda *_: Image.new("L", (WIDTH, HEIGHT), 255))
     assert run(monkeypatch, "check") == 0
+    assert run(monkeypatch, "check", "--political") == 0
     assert "止めた 1 ページ" in capsys.readouterr().out
     assert list(Path("local").iterdir()) == []
+
+
+@pytest.mark.parametrize("shape", SHAPES, ids=["A", "B", "C"])
+def test_a_page_of_a_political_group(
+    home: dict[tuple[str, int], Page], monkeypatch: pytest.MonkeyPatch, shape: Shape
+) -> None:
+    home[PLACE] = Page(*PLACE, 7, Verdict.READ, f"寄附の内訳：{Donor.POLITICAL}")
+    monkeypatch.setattr(left, "render_page", lambda *_: draw(shape))
+    (made,) = render_left([PLACE], Donor.POLITICAL).values()
+    assert isinstance(made, Image.Image)
+    assert near(made, KEPT) and not near(made, MARK)
+    # 会社・団体の道からは開かない
+    with pytest.raises(NotConfirmedError):
+        render_left([PLACE])
+    assert run(monkeypatch, "image", *map(str, PLACE), "local/a.png") == 1
+    assert run(monkeypatch, "image", "--political", *map(str, PLACE), "local/a.png") == 0
+
+
+@pytest.mark.parametrize("donor", [Donor.PERSON, Donor.COMPANY, None])
+def test_only_political_pages_are_opened_in_the_political_way(
+    home: dict[tuple[str, int], Page], monkeypatch: pytest.MonkeyPatch, donor: Donor | None
+) -> None:
+    home[PLACE] = Page(*PLACE, 7, Verdict.READ, f"寄附の内訳：{donor}")
+    monkeypatch.setattr(left, "render_page", lambda *_: pytest.fail("画像にした"))
+    with pytest.raises(NotConfirmedError):
+        render_left([PLACE], Donor.POLITICAL)
+    with pytest.raises(NotConfirmedError):
+        render_left([PLACE], Donor.PERSON)

@@ -32,6 +32,7 @@ export function mount(
   screen: Screen,
   reports: Reports,
   donations: Donations,
+  political: Donations,
 ): void {
   const page = h('div', {});
   let shown: Place = { kind: 'missing' };
@@ -74,7 +75,7 @@ export function mount(
           h('p', { class: 'scope' }, SCOPE),
         ),
         yearButtons(screen.years, year, (to) => change(partyAddress(to, party))),
-        partyView(screen, reports, donations, party, year),
+        partyView(screen, reports, donations, political, party, year),
       );
     } else {
       document.title = TITLE;
