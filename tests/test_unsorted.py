@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import runpy
+import warnings
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -306,15 +308,30 @@ def test_the_commands_from_the_files(
     monkeypatch.setattr(donors, "read_totals", amounts)
     sha256 = place_files(170)
 
-    # 金額を読んでも、人の答えが無ければ開かない
+    # 答えが「政治団体」で、今の PDF を見たものでなければ、金額も読まない
     assert run("read") == 1
+    assert f"{A}\t5\t？\t{sha256}" in capsys.readouterr().out
+    for donor, seen in (("個人", sha256), ("会社・団体", sha256), ("政治団体", "0" * 64)):
+        unsorted.ANSWERS_FILE.write_text(f"{HEAD}{A}\t5\t{donor}\t{seen}\n", "utf-8")
+        assert run("read") == 1 and asked_for == []
+    unsorted.ANSWERS_FILE.write_text(f"{HEAD}{A}\t5\t政治団体\t{sha256}\n", "utf-8")
+    assert run("check") == 1 and sorting.load_all() == {KEY: pages}
+    assert run("read") == 0
     assert asked_for == [[(sorting.PDFS / A, 5)]]
     assert load_amounts(unsorted.AMOUNTS_FILE) == {(A, 5): (frozenset({0, 3, 50}), sha256)}
-    assert sorting.load_all() == {KEY: pages}
-    unsorted.ANSWERS_FILE.write_text(f"{HEAD}{A}\t5\t政治団体\t{sha256}\n", "utf-8")
+    capsys.readouterr()
     assert run("check") == 0
     assert "政治団体と決まった" in capsys.readouterr().out
     assert [p.page for p in sorting.load_all()[KEY] if p.reason.endswith("政治団体")] == [4, 5, 6]
+
+    # 前に読んだ数字は残す。政治団体でないと答えたページの分は落とす
+    old = (frozenset({1}), sha256)
+    unsorted.save_amounts(unsorted.AMOUNTS_FILE, {(A, 8): old, (A, 9): old})
+    right = unsorted.ANSWERS_FILE.read_text("utf-8")
+    unsorted.ANSWERS_FILE.write_text(f"{right}{A}\t9\t個人\t{sha256}\n", "utf-8")
+    assert run("read") == 1
+    assert set(load_amounts(unsorted.AMOUNTS_FILE)) == {(A, 5), (A, 8)}
+    unsorted.ANSWERS_FILE.write_text(right, "utf-8")
 
     # 総括表の政治団体の額と合わない
     place_files(171)
@@ -323,8 +340,90 @@ def test_the_commands_from_the_files(
     # PDF が手元で替われば、読まずに止まる。台帳も替われば、前の答えと金額は使わない
     place_files(170)
     (sorting.PDFS / A).write_bytes(b"second")
-    assert run("read") == 1 and len(asked_for) == 1
+    assert run("read") == 1 and len(asked_for) == 2
     manifest = Path("data/manifest.json")
     new = hashlib.sha256(b"second").hexdigest()
     manifest.write_text(manifest.read_text("utf-8").replace(sha256, new), "utf-8")
     assert run("check") == 1 and sorting.load_all() == {KEY: pages}
+
+
+@pytest.mark.parametrize(
+    ("pdf", "page", "sha256"),
+    [
+        ("見本次郎", "5", "0" * 64),
+        (A, "0", "0" * 64),
+        (A, "5", "見本次郎"),
+        (A, "5", ""),
+    ],
+)
+def test_a_note_in_the_answers_stops_and_is_not_shown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pdf: str, page: str, sha256: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    place_files(170)
+    unsorted.ANSWERS_FILE.write_text(f"{HEAD}{pdf}\t{page}\t個人\t{sha256}\n", "utf-8")
+    with pytest.raises(FetchError, match="2 行目") as error:
+        unsorted.load_clues()
+    assert "見本次郎" not in str(error.value)
+
+
+def test_the_answers_in_git_are_well_formed() -> None:
+    unsorted.load_clues()
+
+
+def test_a_broken_file_is_told_as_one_kind_of_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ページを開く入口が、約束の形で断れるように。"""
+    monkeypatch.chdir(tmp_path)
+    sha256 = place_files(170)
+    unsorted.ANSWERS_FILE.write_bytes(f"{HEAD}{A}\t5\t政治団体\t{sha256}\n".encode("cp932"))
+    with pytest.raises(FetchError, match="文字コード"):
+        unsorted.load_clues()
+    unsorted.ANSWERS_FILE.write_text(f"{HEAD}{A}\t5\t政治団体\t{sha256}\n", "utf-8")
+    for broken in (b"broken\n", READS_FILE.read_bytes() + "見本".encode("cp932")):
+        READS_FILE.write_bytes(broken)
+        with pytest.raises(FetchError):
+            unsorted.load_clues()
+
+
+def test_an_old_answer_is_told_and_stops_nothing_else(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """集め直しで PDF が替わるか無くなっても、会社・団体の命令まで止めない。"""
+    monkeypatch.chdir(tmp_path)
+    sha256 = place_files(170)
+    pages = listed(P, C, G, None, G)
+    monkeypatch.setattr(sorting, "load_sorted", lambda: {KEY: pages})
+    monkeypatch.setattr("sys.argv", ["unsorted", "check"])
+    gone = A.replace("a.pdf", "gone.pdf")
+    rows = f"{A}\t5\t政治団体\t{'0' * 64}\n{gone}\t99\t政治団体\t{sha256}\n"
+    rows += f"{A}\t55\t政治団体\t{sha256}\n"  # ページの打ち間違い
+    unsorted.ANSWERS_FILE.write_text(HEAD + rows, "utf-8")
+    assert sorting.load_all() == {KEY: pages}
+    assert unsorted.main() == 1
+    told = capsys.readouterr().out
+    assert "の 2 行目は" in told and "の 3 行目は" in told and "の 4 行目は" in told
+    assert f"{A}\t5\t？\t{sha256}" in told
+
+
+def test_check_tells_every_unknown_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """前後が政治団体でない「不明」は、答えても決まらない。だまって成功にしない。"""
+    monkeypatch.chdir(tmp_path)
+    place_files(170)
+    monkeypatch.setattr(sorting, "load_sorted", lambda: {KEY: listed(P, C, None, G)})
+    monkeypatch.setattr("sys.argv", ["unsorted", "check"])
+    assert unsorted.main() == 1
+    told = capsys.readouterr().out
+    assert f"{A} の 4 ページ" in told and "に書く行" not in told
+
+
+def test_the_sorting_command_uses_one_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    """直に動かしても、答えで決まったページが「不明」のまま出ない。"""
+    monkeypatch.setattr(sorting, "main", lambda: 7)
+    with warnings.catch_warnings(), pytest.raises(SystemExit) as stopped:
+        warnings.simplefilter("ignore", RuntimeWarning)
+        runpy.run_module("seiji_shikin.sorting", run_name="__main__")
+    assert stopped.value.code == 7

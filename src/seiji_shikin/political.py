@@ -1,7 +1,7 @@
 """政治団体からの寄附の明細（その7）を読み、1件ずつの表にして、党の詳しい画面のデータを作る。
 
 python -m seiji_shikin.political read              政治団体のページをソフトで全部読み、検算する
-                                                   （約9分。途中で止めても続きから）
+                                                   （約10分。途中で止めても続きから）
 python -m seiji_shikin.political add <talk1|talk2> 会話の読みを標準入力から足す
 python -m seiji_shikin.political enter             人が PDF を見て打った行を、標準入力から足す
 python -m seiji_shikin.political check             検算の結果だけを出す。読まない
@@ -59,15 +59,30 @@ _END = re.compile(
     "(?:会|連盟|同盟|連合|組合|支部|本部|政党|の党|[ぁ-んァ-ヶー一-鿿]党|団体|機構|倶楽部|クラブ|事務所|"
     "研究所|フォーラム|ネットワーク|センター|グループ)$"
 )
-# 団体の役の肩書き。代表者の名前も一緒に書いてあるかもしれない。「協会長崎支部」のような形は、
-# 協会を先に区切って見分ける。「〇〇議員を応援する会」の「議員」は、団体の役ではないので見ない
+# 団体の役の肩書き。代表者の名前も書いてあるかもしれない。「〇〇議員を応援する会」の「議員」は、
+# 団体の役ではないので見ない
 _TITLE = re.compile(
     "代表|会長|社長|理事|組合長|支部長|本部長|所長|委員長|会頭|総裁|専務|常務|役員|職員|"
-    "幹事|監事|顧問|責任者|秘書"
+    "幹事|監事|顧問|責任|秘書|議長|局長|団長|塾長|院長|世話人|発起人|主宰|書記|会計(?!士|事務所)"
 )
+# 団体の言葉のあとに続いてもよい形。支部か、団体の言葉だけか、「 で始まる会の名前。
+# ほかは、代表者の名前が続いているかもしれない
+_REST = (
+    "(?:「.*|.*(?:支部|本部)|(?:[^会]{0,8}[都道府県市])?"
+    "(?:総|全国|中央|地方|政治|青年|女性|婦人|労働|連盟|連合|協議|協会|団体|研究|活動|委員|"
+    "ネットワーク|クラブ|事務所|部|会|の)*)$"
+)
+_FIRST = re.compile("後援会|事務所|組合|連盟|[のる]会(?!議)")
+# 肩書きに見えるが、そうでない字だけ。「〇〇会長野支部」「〇〇協会長崎県支部」の「長野」と、
+# 「〇〇市職員組合」の「職員」。後ろの字は残し、ほかの肩書きが無いかも見る
+_NOT_TITLE = re.compile(
+    "(?<!^)長(?:野|崎|岡|浜)(?=(?:[県市].{0,8})?(?:支部|本部|連合会)$)|教職員(?=の会$)"
+    f"|教?職員(?=(?:労働|政治)?(?:組合|連盟|連合|団体|協会|協議会){_REST})"
+)
+_INSIDE = re.compile(r"\(([^()]*)\)")
 # 名前にある字。ほかの記号が混じるのは、読みくずれ
 _LETTERS = re.compile(
-    r"[ぁ-んァ-ヶー一-鿿\u3400-\u4dbf\uf900-\ufaff々〆A-Za-z0-9・&'’.()「」\-]{3,}"
+    r"[ぁ-んァ-ヶー一-鿿\u3400-\u4dbf\uf900-\ufaff々〆〇ゝゞヽヾ~〜A-Za-z0-9・&'’.()「」\-]{3,}"
 )
 
 
@@ -75,12 +90,20 @@ def is_political(name: str) -> bool:
     """政治団体の名前として、そのまま出してよいか。
 
     「〇〇後援会」のように、政治家の名前が入っていても、団体の言葉で終わっていれば出す。団体の言葉で
-    終わらない名前は、個人の名前かもしれないので出さない。
+    終わらない名前と、代表者の名前が混じっているかもしれない名前は出さない。
+    「見本次郎みほん会」のように、肩書きの無い個人の名前が前に付いた形は、見分けられない。
     """
     text = plain(name)
-    return bool(_LETTERS.fullmatch(text) and _END.search(text)) and not _TITLE.search(
-        text.replace("協会", "／")
-    )
+    if not _LETTERS.fullmatch(text) or not _END.search(text):
+        return False
+    if any(not re.match(_REST, text[first.end() :]) for first in _FIRST.finditer(text)):
+        return False
+    # かっこの中が団体の言葉で終わらないか、かっこが片方だけなら、中は人の名前かもしれない
+    if any(not _END.search(inside) for inside in _INSIDE.findall(text)):
+        return False
+    if re.search("[()]", _INSIDE.sub("", text)):
+        return False
+    return not _TITLE.search(_NOT_TITLE.sub("／", text))
 
 
 def sections_of_political() -> list[Section]:
@@ -172,7 +195,15 @@ def main() -> int:
     stop_cleanly()
     try:
         return _run(args)
-    except (FetchError, FigureError, NotConfirmedError, OcrError, OSError, KeyError) as error:
+    except (
+        FetchError,
+        FigureError,
+        NotConfirmedError,
+        OcrError,
+        OSError,
+        KeyError,
+        UnicodeError,
+    ) as error:
         print(f"止めた: {error}", file=sys.stderr)
         return 1
 

@@ -1,7 +1,7 @@
 """寄附者の区分が「不明」のページを、人の答えと金額の2つの手がかりで、政治団体と決める。
 
-python -m seiji_shikin.unsorted read    「不明」のページの、金額の欄の下の数字だけを読んで残す
-python -m seiji_shikin.unsorted check   どのページが決まり、どこが足りないかを出す
+python -m seiji_shikin.unsorted check   どのページが決まり、どこが足りないかと、答えを書く行を出す
+python -m seiji_shikin.unsorted read    人が「政治団体」と答えたページの、金額の欄の数字を読む
 
 人は、総務省の PDF の1段目の「寄附者の区分」だけを見て、data/seen_donors.tsv に答えを書く。
 次の全部がそろったときだけ、政治団体のページとして開く。1つでも欠ければ「不明」のまま。
@@ -15,6 +15,7 @@ python -m seiji_shikin.unsorted check   どのページが決まり、どこが�
 import argparse
 import csv
 import io
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -23,6 +24,7 @@ from pathlib import Path
 
 from seiji_shikin.collect import LOCAL, MANIFEST_FILE
 from seiji_shikin.fetch import FetchError, Store, one_writer, write_whole
+from seiji_shikin.figures import FigureError
 from seiji_shikin.lines import Kind
 from seiji_shikin.ocr import OcrError, stop_cleanly
 from seiji_shikin.sorting import DETAIL_YEARS, DONATION, PDFS, Donor, Page, Verdict, check_same
@@ -53,6 +55,10 @@ def _rows(path: Path, columns: tuple[str, ...]) -> list[dict[str, str]]:
     """人が手で書くこともある表。エラーには行の番号だけを出す。"""
     if not path.exists():
         return []
+    try:
+        path.read_text(encoding="utf-8")
+    except UnicodeError:
+        raise FetchError(f"{path} の文字コードが UTF-8 でない") from None
     with path.open(encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file, delimiter="\t")
         if tuple(reader.fieldnames or ()) != columns:
@@ -103,6 +109,36 @@ def save_amounts(path: Path, amounts: Mapping[Place, tuple[frozenset[int], str]]
     write_whole(path, file.getvalue().encode())
 
 
+def _check_answers(answers: Mapping[Place, tuple[Donor, str]]) -> None:
+    """人が手で書いて git に入れる表なので、名前やメモが紛れたら止める。書いてある字は出さない。"""
+    for number, ((pdf, page), (_, sha256)) in enumerate(answers.items(), start=2):
+        if not re.fullmatch(r"R[0-9]+/[^/\s]+/[^/\s]+\.pdf", pdf) or page < 1:
+            raise FetchError(f"{ANSWERS_FILE} の {number} 行目の pdf か page の形が違う")
+        if not re.fullmatch("[0-9a-f]{64}", sha256):
+            raise FetchError(f"{ANSWERS_FILE} の {number} 行目の sha256 が、PDF の指紋の形でない")
+
+
+def _unused(sorted_pages: Sorted, clues: Clues) -> list[int]:
+    """PDF が替わったか、「不明」のページでないので、使っていない答えの行の番号。"""
+    asked = {
+        (pages[at].pdf, pages[at].page) for pages in sorted_pages.values() for at in unknown(pages)
+    }
+    return [
+        number
+        for number, (place, (_, sha256)) in enumerate(clues.answers.items(), start=2)
+        if place not in asked or clues.digests.get(place[0]) != sha256
+    ]
+
+
+def unknown(pages: Sequence[Page]) -> list[int]:
+    """寄附の明細かもしれない「不明」のページの、並びの番号。"""
+    return [
+        at
+        for at, page in enumerate(pages)
+        if page.form in (DONATION, None) and page.verdict is Verdict.UNKNOWN
+    ]
+
+
 def waiting(pages: Sequence[Page]) -> list[int]:
     """区分が「不明」で、前後の決まったページがどちらも政治団体の、並びの番号。"""
     political = f"寄附の内訳：{Donor.POLITICAL}"
@@ -121,8 +157,7 @@ def waiting(pages: Sequence[Page]) -> list[int]:
 
 def refusal(key: tuple[str, str], pages: Sequence[Page], clues: Clues) -> str:
     """この団体の「不明」のページを開けないわけ。開けるなら空。"""
-    unsorted = [at for at, p in enumerate(pages) if p.form in (DONATION, None)]
-    unsorted = [at for at in unsorted if pages[at].verdict is Verdict.UNKNOWN]
+    unsorted = unknown(pages)
     if waiting(pages) != unsorted:
         return "前後が政治団体のページだと決まらない「不明」のページがある"
     places = [(pages[at].pdf, pages[at].page) for at in unsorted]
@@ -170,8 +205,14 @@ def _subtotals(path: Path) -> dict[Place, tuple[int | None, str]]:
     """政治団体の読みの、ページごとの「この頁の小計」と「その他の寄附」の和。"""
     from seiji_shikin.donations import load_reads
 
+    try:
+        reads = load_reads(path)
+    except FigureError as error:
+        raise FetchError(str(error)) from error
+    except UnicodeError:
+        raise FetchError(f"{path} の文字コードが UTF-8 でない") from None
     result: dict[Place, tuple[int | None, str]] = {}
-    for place, read in load_reads(path).items():
+    for place, read in reads.items():
         page = [x.amount for x in read.lines if x.kind is Kind.PAGE_TOTAL]
         other = [x.amount for x in read.lines if x.kind is Kind.OTHER]
         whole = [x for x in (*page, *other) if x is not None]
@@ -183,9 +224,12 @@ def _subtotals(path: Path) -> dict[Place, tuple[int | None, str]]:
 def load_clues() -> Clues:
     from seiji_shikin.donors import TOTALS_FILE, load_expected
 
+    records = Store(LOCAL, MANIFEST_FILE).records
+    answers = load_answers(ANSWERS_FILE)
+    _check_answers(answers)
     return Clues(
-        {name: r.sha256 for name, r in Store(LOCAL, MANIFEST_FILE).records.items()},
-        load_answers(ANSWERS_FILE),
+        {name: r.sha256 for name, r in records.items()},
+        answers,
         load_amounts(AMOUNTS_FILE),
         _subtotals(READS_FILE),
         {key: amounts[Donor.POLITICAL] for key, amounts in load_expected(TOTALS_FILE).items()},
@@ -199,13 +243,15 @@ def with_answers(sorted_pages: Sorted) -> Sorted:
     return apply(sorted_pages, load_clues())
 
 
-def _places(sorted_pages: Sorted) -> list[Place]:
-    return [
+def _places(sorted_pages: Sorted, clues: Clues) -> list[Place]:
+    """金額を読むページ。人が、今の PDF を見て「政治団体」と答えたものだけ。ほかは開かない。"""
+    places = [
         (pages[at].pdf, pages[at].page)
         for (year, _), pages in sorted_pages.items()
         if year in DETAIL_YEARS
         for at in waiting(pages)
     ]
+    return [p for p in places if clues.answers.get(p) == (Donor.POLITICAL, clues.digests.get(p[0]))]
 
 
 def _run(command: str) -> int:
@@ -215,21 +261,25 @@ def _run(command: str) -> int:
     pages = load_sorted()
     clues = load_clues()
     if command == "read":
-        places = _places(pages)
+        places = _places(pages, clues)
         for name in dict.fromkeys(name for name, _ in places):
             check_same(PDFS / name, clues.digests[name])
         # 金額の欄の、下から3つの数字の行だけ。名前の欄には触れない
-        found = read_totals([(PDFS / name, page) for name, page in places])
+        found = read_totals([(PDFS / name, page) for name, page in places]) if places else []
         with one_writer(LOCAL):
             amounts = {
                 place: (frozenset(one), clues.digests[place[0]])
                 for place, one in zip(places, found, strict=True)
             }
-            save_amounts(AMOUNTS_FILE, amounts)
+            # 政治団体でないと分かったページの数字は残さない
+            others = {p for p, (donor, _) in clues.answers.items() if donor is not Donor.POLITICAL}
+            kept = {p: v for p, v in clues.amounts.items() if p not in others}
+            save_amounts(AMOUNTS_FILE, {**kept, **amounts})
         clues = load_clues()
     good = True
+    unanswered: list[Place] = []
     for key, listed in pages.items():
-        at = waiting(listed) if key[0] in DETAIL_YEARS else []
+        at = unknown(listed) if key[0] in DETAIL_YEARS else []
         if not at:
             continue
         why = refusal(key, listed, clues)
@@ -238,6 +288,19 @@ def _run(command: str) -> int:
         print(
             f"{' '.join(key)}: {f'不明のまま（{why}）' if why else '政治団体と決まった'}: {where}"
         )
+        for place in ((listed[n].pdf, listed[n].page) for n in waiting(listed)):
+            answer = clues.answers.get(place)
+            if answer is None or answer[1] != clues.digests.get(place[0]):
+                unanswered.append(place)
+    for number in _unused(pages, clues):
+        good = False
+        print(f"要確認 {ANSWERS_FILE} の {number} 行目は使わない（いまの「不明」のページでない）")
+        print("  同じページが下に出ていれば、その行に替える。無ければ、この行を消す")
+    if unanswered:
+        print(f"{ANSWERS_FILE} に書く行（donor の欄だけを、見た答えに替える）:")
+        print("\t".join(_ANSWER_COLUMNS))
+        for pdf, page in unanswered:
+            print(f"{pdf}\t{page}\t？\t{clues.digests.get(pdf, '')}")
     return 0 if good else 1
 
 

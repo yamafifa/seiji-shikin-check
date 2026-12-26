@@ -402,7 +402,7 @@ def agree(first: PageRead, second: PageRead) -> PageRead | None:
 
 
 def settle(
-    sections: Iterable[Section],
+    sections: Sequence[Section],
     digests: Mapping[str, str],
     old: Reads,
     soft: Reads,
@@ -413,10 +413,25 @@ def settle(
 ) -> tuple[Reads, list[str]]:
     """ページごとに使う読みと、使えなかったわけ。
 
-    人が入れたもの、会話で2回、前からの人と会話の読み、ソフトの順。
+    人が入れたもの（前からのものも）、会話で2回、前からの会話の読み、ソフトの順。人が入れた行は、
+    打ち直すしかないので、使えないときは必ず知らせ、対象から外れたページの分も捨てない。
     """
     result: Reads = {}
     notes = []
+    listed = {place for section in sections for place in section.places}
+    # 手元の打ち直しを優先する。ただし、古い PDF の行で、git にある行を消さない
+    typed_again = {
+        place: read
+        for place, read in (entered or {}).items()
+        if place not in old or read.sha256 == digests.get(place[0])
+    }
+    for place, earlier in {**old, **typed_again}.items():
+        if earlier.way is Way.PERSON and place not in listed:
+            result[place] = earlier
+            notes.append(
+                f"人が入れたページが、いまは対象でない（行は残し、数えない。消し方は README）: "
+                f"{place[0]} の {place[1]} ページ"
+            )
     for section in sections:
         for place in section.places:
             where = f"{place[0]} の {place[1]} ページ"
@@ -427,12 +442,16 @@ def settle(
             if first and second and both is None:
                 notes.append(f"会話の2回で、行の数か種類が違う: {where}")
             kept = before if before and before.way is not Way.SOFT else None
-            read = person or both or kept or machine or before
+            typed = person or (before if before and before.way is Way.PERSON else None)
+            read = typed or both or kept or machine or before
+            stale = not typed and any(r and r.way is Way.PERSON for r in every)
+            if stale:
+                notes.append(f"人が入れたあとに PDF が替わっている（人の行は使わない）: {where}")
             if read:
                 result[place] = read
             elif first or second:
                 notes.append(f"会話で1回しか読んでいない（使わない）: {where}")
-            elif any(every):
+            elif any(every) and not stale:
                 notes.append(f"読んだあとに PDF が替わっている（古い読みは使わない）: {where}")
     return hide_names(result, shown), notes
 
@@ -607,7 +626,9 @@ def gifts_of(section: Section, reads: Reads) -> list[Gift]:
             forget()
             continue
         amounts = [x.amount for x in read.lines if x.kind is Kind.ROW]
-        totals = [x.amount for x in read.lines if x.kind is Kind.PAGE_TOTAL]
+        # 検算と同じ小計を使う。別にすると、検算は「合う」のに、続きの寄附だけが抜ける
+        checked = _to_check(section, reads, place) or []
+        totals = [x.amount for x in checked if x.kind is Kind.PAGE_TOTAL]
         whole = totals[0] if len(totals) == 1 else None
         # 寄附の行が無く、前のページからの小計だけのページは、この頁の小計が0
         sure = compare("この頁の小計", amounts or [0], whole).result is Result.MATCH
@@ -1195,7 +1216,8 @@ def add_talk(
             raise FigureError(f"{at} 行目：種類・名前・金額・日付の4つの欄ではない")
         kind, name, amount, date = cells
         # 会話で読めなかった名前は「（読めない）」、金額と日付は「読めない」と書く
-        name = name if name == _NO_NAME else re.sub(r"\s", "", unicodedata.normalize("NFKC", name))
+        name = re.sub(r"\s", "", unicodedata.normalize("NFKC", name))
+        name = _NO_NAME if name == unicodedata.normalize("NFKC", _NO_NAME) else name
         try:
             line = _line({"kind": kind, "name": name, "amount": amount, "date": date})
         except ValueError:

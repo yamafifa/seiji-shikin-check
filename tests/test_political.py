@@ -7,6 +7,7 @@ import pytest
 from PIL import Image
 
 from seiji_shikin import donations, pages, political, sorting
+from seiji_shikin.check import Result
 from seiji_shikin.donations import (
     PageRead,
     Section,
@@ -94,6 +95,33 @@ def test_the_gate_of_donors(monkeypatch: pytest.MonkeyPatch) -> None:
         "(一財)見本政治協会",
         "Ito後援会",
         "髙﨑・佐々木の会",
+        "見本太郎後援会長野支部",
+        "見本医師会長崎県支部",
+        "見本労働組合長野支部",
+        "見本研究所長崎支部",
+        "日本教職員政治連盟",
+        "見本市職員組合",
+        "見本公認会計士政治連盟",
+        "見本太郎後援会見本支部",
+        "見本太郎後援会連合会",
+        "見本太郎後援会「みほん会",
+        "見本太郎(みほん会)後援会",
+        "見本太郎の会青年部会",
+        "見本太郎後援会女性の会",
+        "見本の会全国連盟",
+        "見本を守る会全国ネットワーク",
+        "見本太郎後援会長野県連合会",
+        "見本太郎後援会事務所",
+        "見本太郎後援会総連合会",
+        "見本県教職員組合政治連盟",
+        "見本県教職員の会",
+        "見本県職員団体連合会",
+        "見本連盟研究会",
+        "見本労働組合政治活動委員会",
+        "見本太郎後援会クラブ",
+        "二〇二〇の会",
+        "みすゞ会",
+        "見本～未来の会",
     ],
 )
 def test_a_name_that_ends_as_an_organization_is_shown(name: str) -> None:
@@ -107,7 +135,7 @@ def test_a_name_that_ends_as_an_organization_is_shown(name: str) -> None:
         "佐々木",
         "山﨑髙志",
         "服部",
-        "阿部一二三",
+        "見本一二三",
         "Ito",
         "見本太郎後援会会長見本次郎",
         "見本太郎後援会見本次郎",
@@ -118,6 +146,35 @@ def test_a_name_that_ends_as_an_organization_is_shown(name: str) -> None:
         "見本太郎後援会(見本次郎)",
         "見□太郎?後援会",
         "見本|太郎会",
+        "見本協会長見本次郎の会",
+        "見本太郎後援会長長野次郎の会",
+        "見本太郎後援会長野次郎の会",
+        "事務局長見本次郎みほん会",
+        "会計見本次郎みほん会",
+        "会計担当見本次郎みほん会",
+        "議長見本次郎みほん会",
+        "世話人見本次郎みほん会",
+        "発起人見本次郎みほん会",
+        "見本市職員見本次郎の会",
+        "見本太郎(見本次郎)後援会",
+        "見本太郎後援会 見本次郎事務所",
+        "見本太郎を育てる会見本次郎後援会",
+        "見本次郎、みほん会",
+        "見本党長野県支部長見本次郎支部",
+        "見本会長野県代表見本次郎連合会",
+        "見本党長崎県会長見本次郎本部",
+        "見本市教職員見本次郎の会",
+        "見本県職員連盟見本次郎の会",
+        "見本県職員協会見本次郎の会",
+        "見本県職員団体見本次郎の会",
+        "見本県職員連合見本次郎の会",
+        "見本県職員協議会見本次郎の会",
+        "見本県教職員協会見本次郎後援会",
+        "みほん連盟見本次郎の会",
+        "見本太郎(見本次郎後援会",
+        "見本太郎見本次郎)後援会",
+        "見本太郎後援会見本次郎後援会事務所",
+        "見本太郎後援会見本次郎後援会連合会",
         "会",
         "党",
         "",
@@ -231,6 +288,85 @@ def test_a_wrong_line_shows_no_text(
     shown = "".join(capsys.readouterr())
     assert "見本次郎" not in shown and "三百" not in shown and "政治団体" in shown
     assert not (desk / "data/readings/political.tsv").exists()
+
+
+def test_a_file_in_another_encoding_stops_without_the_text(
+    desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    raw = io.BytesIO(f"page\t{A}\t5\nrow\t見本次郎\t300\t7-2-2\n".encode("cp932"))
+    monkeypatch.setattr("sys.argv", ["political", "enter"])
+    monkeypatch.setattr("sys.stdin", io.TextIOWrapper(raw, encoding="utf-8"))
+    assert political.main() == 1
+    shown = "".join(capsys.readouterr())
+    assert "止めた" in shown and "見本次郎" not in shown
+    assert not (desk / "local/political").exists()
+
+
+def test_a_half_width_unreadable_mark_is_not_a_name() -> None:
+    """「（読めない）」を半角のかっこや空白入りで打っても、別々の寄附を1つの団体にまとめない。"""
+    section = Section(*KEY, ((A, 5),))
+    rows = [f"row\t{name}\t100\t7-2-2" for name in ("(読めない)", "（読めない）", "( 読めない )")]
+    read = add_talk(
+        [f"page\t{A}\t5", *rows], [section], {A: "a"}, {}, donor=Donor.POLITICAL, way=Way.PERSON
+    )
+    assert [x.name for x in read[A, 5].lines] == ["", "", ""]
+
+
+@pytest.mark.parametrize(("way", "names"), [(Way.PERSON, 3), (Way.TALK, 3), (Way.SOFT, 2)])
+def test_a_page_with_only_a_total_is_put_together_as_it_is_checked(way: Way, names: int) -> None:
+    """検算が「合う」なら、一覧でも「〃」を続きとして足す。ソフトの読みは、どちらもしない。"""
+    section = Section(*KEY, ((A, 4),))
+    lines = (row("みほん会", 100), row(DITTO, 100), row("みほん会", 100))
+    ends = (Line(Kind.SUBTOTAL, "", 300), Line(Kind.TOTAL, "", 300))
+    reads = {(A, 4): PageRead("a", way, (*lines, *ends))}
+    gifts = donations.gifts_of(section, reads)
+    assert [g.name for g in gifts].count("みほん会") == names
+    matched = donations.check(section, reads, 300).result is Result.MATCH
+    assert matched is (names == 3) and (len({g.chain for g in gifts}) == 1) is matched
+
+
+def person_read(sha256: str) -> dict[tuple[str, int], PageRead]:
+    return {(A, 4): PageRead(sha256, Way.PERSON, (row("みほん会", 100),))}
+
+
+def test_what_a_person_typed_is_never_lost_in_silence() -> None:
+    section = Section(*KEY, ((A, 4),))
+    other = {(A, 4): PageRead("a", Way.TALK, (row("みほん連盟", 900),))}
+    soft = {(A, 4): PageRead("a", Way.SOFT, (row("みほん連盟", 900),))}
+
+    def settle(
+        sections: list[Section], old: donations.Reads, talk: donations.Reads
+    ) -> tuple[donations.Reads, list[str]]:
+        return donations.settle(sections, {A: "a"}, old, soft, (talk, talk), shown=is_political)
+
+    # 手元に entered.tsv が無くても、git にある人の行が、会話の読みに勝つ
+    assert settle([section], person_read("a"), other) == (person_read("a"), [])
+    # PDF が替われば使わず、知らせる
+    for talk, way in ((other, Way.TALK), ({}, Way.SOFT)):
+        reads, notes = settle([section], person_read("古い"), talk)
+        assert reads[A, 4].way is way and len(notes) == 1 and "人が入れたあと" in notes[0]
+    # 対象から外れても捨てず、知らせる
+    reads, notes = settle([], person_read("a"), {})
+    assert reads == person_read("a") and len(notes) == 1 and "対象でない" in notes[0]
+    # 打ち直した行が手元だけにあっても、古い行でなく、そちらを残す
+    again = {(A, 4): PageRead("a", Way.PERSON, (row("みほん会", 200),))}
+    for old in ({}, person_read("a")):
+        reads, notes = donations.settle([], {A: "a"}, old, {}, ({}, {}), entered=again)
+        assert reads[A, 4].lines[0].amount == 200 and len(notes) == 1
+    # 手元に残った古い PDF の行で、git にある今の行を消さない
+    reads, _ = donations.settle(
+        [],
+        {A: "a"},
+        person_read("a"),
+        {},
+        ({}, {}),
+        entered=person_read("古い"),
+        shown=is_political,
+    )
+    assert reads == person_read("a")
+    # 代わりの読みが無くても、人の行を使わないことを知らせる
+    reads, notes = donations.settle([section], {A: "a"}, person_read("古い"), {}, (other, {}))
+    assert reads == {} and any("人が入れたあと" in note for note in notes)
 
 
 def test_the_way_is_kept_in_the_line_adder() -> None:

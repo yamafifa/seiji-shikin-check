@@ -459,4 +459,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # 直に動かすと、このファイルが2つに分かれ、unsorted.py の側の Verdict と別の物になる
+    from seiji_shikin.sorting import main as only_main
+
+    sys.exit(only_main())
