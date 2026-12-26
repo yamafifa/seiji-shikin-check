@@ -581,8 +581,9 @@ def test_the_command_writes_only_the_kept_part(monkeypatch: pytest.MonkeyPatch) 
         run(monkeypatch, "image", *map(str, PLACE), "a.png")
 
 
+@pytest.mark.parametrize("sheet", ["rows2", "raw2"])
 def test_every_page_gets_its_own_image_and_reason(
-    home: dict[tuple[str, int], Page], monkeypatch: pytest.MonkeyPatch
+    home: dict[tuple[str, int], Page], monkeypatch: pytest.MonkeyPatch, sheet: str
 ) -> None:
     bad = draw(SHAPES[0])
     x = x_of(SHAPES[0], SHAPES[0].date_right + 1)
@@ -603,7 +604,8 @@ def test_every_page_gets_its_own_image_and_reason(
     def with_a_name(sheets: dict[str, Image.Image]) -> dict[str, list[Token]]:
         # 名前が読めるのは、6ページ目（作れた画像の5つ目）の数字の行だけ
         return {
-            k: [*found, names] if k == "004-rows2" else found for k, found in read(sheets).items()
+            k: [*found, names] if k == f"004-{sheet}" else found
+            for k, found in read(sheets).items()
         }
 
     monkeypatch.setattr(left, "read_images", with_a_name)
