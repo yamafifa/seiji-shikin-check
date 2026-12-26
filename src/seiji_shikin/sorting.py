@@ -304,7 +304,8 @@ def sort_all(
     return result
 
 
-def load_all() -> dict[tuple[str, str], list[Page]]:
+def load_sorted() -> dict[tuple[str, str], list[Page]]:
+    """ソフトの結果だけの仕分け。区分の「不明」は、不明のまま。"""
     result = sort_all(
         load_files(FILES_FILE),
         Store(LOCAL, MANIFEST_FILE),
@@ -313,6 +314,13 @@ def load_all() -> dict[tuple[str, str], list[Page]]:
     )
     check_seen(result, SEEN_FILE)
     return result
+
+
+def load_all() -> dict[tuple[str, str], list[Page]]:
+    # 区分の「不明」を、人の答えと金額で決める所は、このファイルの部品を使うので、ここで読み込む
+    from seiji_shikin.unsorted import with_answers
+
+    return with_answers(load_sorted())
 
 
 def check_seen(sorted_pages: dict[tuple[str, str], list[Page]], path: Path) -> None:

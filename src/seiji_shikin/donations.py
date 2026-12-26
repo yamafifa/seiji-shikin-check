@@ -22,7 +22,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from itertools import batched
@@ -98,6 +98,7 @@ _KINDS = frozenset({Kind.ROW, Kind.SUBTOTAL, Kind.PAGE_TOTAL, Kind.OTHER, Kind.T
 class Way(StrEnum):
     SOFT = "ソフト"
     TALK = "会話で2回"
+    PERSON = "人が PDF を見て入力"
 
 
 @dataclass(frozen=True)
@@ -125,21 +126,25 @@ class Section:
     gaps: frozenset[Place] = frozenset()  # 前のページと続いていないページ
 
 
-def _may_be_company(pages: Sequence[Page], at: int) -> bool:
-    """種類の分からないページが、会社・団体の明細かもしれないか。
+def _may_be(pages: Sequence[Page], at: int, donor: Donor) -> bool:
+    """種類の分からないページが、この区分の明細かもしれないか。
 
     様式の番号は後ろへ進むだけで、寄附の明細は個人・会社や団体・政治団体の順に並ぶ
-    （donors.confirm と同じ決まり）。政治団体のページより後ろか、
+    （donors.confirm と同じ決まり）。たとえば、政治団体のページより後ろか、
     個人のページより前なら、会社・団体ではない。
     """
+    order = list(Donor)
+    place = order.index(donor)
+    later = {_reason(d) for d in order[place + 1 :]}
+    earlier = {_reason(d) for d in order[:place]}
     page = pages[at]
     if page.verdict is not Verdict.UNKNOWN or page.form not in (DONATION, None):
         return False
     before = [p for p in pages[:at] if p.form is not None]
     after = [p for p in pages[at + 1 :] if p.form is not None]
     return not (
-        any(p.form > DONATION or p.reason == _reason(Donor.POLITICAL) for p in before if p.form)
-        or any(p.form < DONATION or p.reason == _reason(Donor.PERSON) for p in after if p.form)
+        any(p.form > DONATION or p.reason in later for p in before if p.form)
+        or any(p.form < DONATION or p.reason in earlier for p in after if p.form)
     )
 
 
@@ -148,8 +153,17 @@ def _reason(donor: Donor) -> str:
 
 
 def sections_of(sorted_pages: Mapping[tuple[str, str], Sequence[Page]]) -> list[Section]:
-    """読む年の団体の全部。明細の無い団体も入れる。"""
-    company = _reason(Donor.COMPANY)
+    """会社・団体の明細。読む年の団体の全部で、明細の無い団体も入れる。"""
+    return sections_for(sorted_pages, Donor.COMPANY)
+
+
+def sections_for(
+    sorted_pages: Mapping[tuple[str, str], Sequence[Page]], donor: Donor
+) -> list[Section]:
+    """1つの区分の明細。区分は必ず渡す。個人の明細は読まない。"""
+    if donor not in (Donor.COMPANY, Donor.POLITICAL):
+        raise NotConfirmedError("個人の寄附の明細は読まない")
+    wanted = _reason(donor)
     result = []
     for (year, org), pages in sorted_pages.items():
         if year not in DETAIL_YEARS:
@@ -157,10 +171,10 @@ def sections_of(sorted_pages: Mapping[tuple[str, str], Sequence[Page]]) -> list[
         found = [
             (at, (p.pdf, p.page))
             for at, p in enumerate(pages)
-            if p.form == DONATION and p.verdict is Verdict.READ and p.reason == company
+            if p.form == DONATION and p.verdict is Verdict.READ and p.reason == wanted
         ]
         numbers = {at for at, _ in found}
-        unknown = sum(_may_be_company(pages, at) for at in range(len(pages)))
+        unknown = sum(_may_be(pages, at, donor) for at in range(len(pages)))
         gaps = {place for at, place in found[1:] if at - 1 not in numbers}
         result.append(
             Section(year, org, tuple(place for _, place in found), unknown, frozenset(gaps))
@@ -340,8 +354,11 @@ def is_pending(name: str) -> bool:
     return bool(_PENDING.fullmatch(name))
 
 
-def hide_names(reads: Reads) -> Reads:
-    """団体らしい言葉の無い名前を、番号に替える。同じ名前は同じ番号（同じ寄附者の続きと分かるように）。"""
+def hide_names(reads: Reads, shown: Callable[[str], bool] = is_organization) -> Reads:
+    """団体らしい言葉の無い名前を、番号に替える。同じ名前は同じ番号（同じ寄附者の続きと分かるように）。
+
+    shown は、名前をそのまま出してよいか。初めは会社・団体の決まり。
+    """
     used = [
         int(found[1])
         for read in reads.values()
@@ -354,7 +371,7 @@ def hide_names(reads: Reads) -> Reads:
         name = line.name
         if line.kind is not Kind.ROW or name in ("", DITTO) or is_pending(name):
             return line
-        if is_organization(name):
+        if shown(name):
             return line
         number = numbers.setdefault(plain(name), max(used, default=0) + len(numbers) + 1)
         return replace(line, name=f"（確かめ中{number}）")
@@ -390,28 +407,34 @@ def settle(
     old: Reads,
     soft: Reads,
     talks: tuple[Reads, Reads],
+    *,
+    entered: Reads | None = None,
+    shown: Callable[[str], bool] = is_organization,
 ) -> tuple[Reads, list[str]]:
-    """ページごとに使う読みと、使えなかったわけ。会話で2回、前からの会話の読み、ソフトの順。"""
+    """ページごとに使う読みと、使えなかったわけ。
+
+    人が入れたもの、会話で2回、前からの人と会話の読み、ソフトの順。
+    """
     result: Reads = {}
     notes = []
     for section in sections:
         for place in section.places:
             where = f"{place[0]} の {place[1]} ページ"
-            every = [source.get(place) for source in (*talks, old, soft)]
+            every = [source.get(place) for source in (*talks, old, soft, entered or {})]
             now = [r if r and r.sha256 == digests[place[0]] else None for r in every]
-            first, second, before, machine = now
+            first, second, before, machine, person = now
             both = agree(first, second) if first and second else None
             if first and second and both is None:
                 notes.append(f"会話の2回で、行の数か種類が違う: {where}")
-            kept = before if before and before.way is Way.TALK else None
-            read = both or kept or machine or before
+            kept = before if before and before.way is not Way.SOFT else None
+            read = person or both or kept or machine or before
             if read:
                 result[place] = read
             elif first or second:
                 notes.append(f"会話で1回しか読んでいない（使わない）: {where}")
             elif any(every):
                 notes.append(f"読んだあとに PDF が替わっている（古い読みは使わない）: {where}")
-    return hide_names(result), notes
+    return hide_names(result, shown), notes
 
 
 # ---- 検算
@@ -1127,9 +1150,15 @@ def read_soft(sections: Iterable[Section], digests: Mapping[str, str], path: Pat
 
 
 def add_talk(
-    lines: Iterable[str], sections: Iterable[Section], digests: Mapping[str, str], old: Reads
+    lines: Iterable[str],
+    sections: Iterable[Section],
+    digests: Mapping[str, str],
+    old: Reads,
+    *,
+    donor: Donor = Donor.COMPANY,
+    way: Way = Way.TALK,
 ) -> Reads:
-    """会話の読みを足した全部。1行でも合わなければ止める。エラーには、渡された文字を書かない。"""
+    """会話か人の読みを足した全部。1行でも合わなければ止める。エラーには、渡された文字を書かない。"""
     known = {(place[0], str(place[1])): place for s in sections for place in s.places}
     added: Reads = {}
     now: Place | None = None
@@ -1140,11 +1169,11 @@ def add_talk(
         if cells[0] == "page":
             now = known.get((cells[1], cells[2])) if len(cells) == 3 else None
             if now is None:
-                raise FigureError(f"{at} 行目：会社・団体の寄附の明細のページではない")
+                raise FigureError(f"{at} 行目：{donor}の寄附の明細のページではない")
             before = old.get(now)
             if now in added or (before and before.sha256 == digests[now[0]]):
                 raise FigureError(f"{at} 行目：もう読んである")
-            added[now] = PageRead(digests[now[0]], Way.TALK)
+            added[now] = PageRead(digests[now[0]], way)
             continue
         if now is None or len(cells) != 4:
             raise FigureError(f"{at} 行目：種類・名前・金額・日付の4つの欄ではない")
