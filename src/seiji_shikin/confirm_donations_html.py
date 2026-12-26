@@ -299,6 +299,9 @@ def _side(side: Side, urls: Mapping[str, str]) -> str:
         for (pdf, page), address in side.places
     )
     into = f"（いまは「{escape(side.root)}」にまとめてあります）" if side.root != side.name else ""
+    if side.others:
+        names = "".join(f"「{escape(x)}」" for x in side.others)
+        into = f"（もうまとめた {names}の分も入っています）"
     seen = (
         f'<span class="alert">まだ見ていない所が {side.left}つあります</span>'
         if side.left
@@ -309,10 +312,16 @@ def _side(side: Side, urls: Mapping[str, str]) -> str:
 
 def _choose(sheet: PairSheet, sides: tuple[Side, Side]) -> str:
     if sheet.used and sheet.review:
-        kept = (
-            f"（「{escape(sheet.review.keep)}」の名前で出しています）" if sheet.review.keep else ""
+        kept = f"（「{escape(sides[0].root)}」の名前で出しています）" if sheet.review.keep else ""
+        return (
+            f"<h2>いまの記録</h2><p><strong>{sheet.review.verdict}</strong>{kept}</p>"
+            "<p>変えるときは、取り消してから選び直します。</p>"
         )
-        return f"<h2>いまの記録</h2><p><strong>{sheet.review.verdict}</strong>{kept}</p>"
+    if not sheet.asked:
+        return (
+            '<p class="alert">前に決めた記録がありますが、いまは使っていません。どちらかの名前が、'
+            "もうほかの名前にまとめてあるか、別の会社と決めてあります。記録を取り消してください。</p>"
+        )
     if not sheet.ready:
         return (
             "<p>先に、左の「名前を確かめる画面」で、2つの名前の書いてある所を全部見てください。"

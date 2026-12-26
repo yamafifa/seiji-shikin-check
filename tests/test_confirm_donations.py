@@ -12,7 +12,7 @@ import pytest
 from PIL import Image
 
 from fakes import Answer, Browser
-from seiji_shikin import confirm_donations
+from seiji_shikin import confirm_donations, sorting
 from seiji_shikin.collect import MANIFEST_FILE
 from seiji_shikin.confirm_donations import (
     Board,
@@ -23,21 +23,30 @@ from seiji_shikin.confirm_donations import (
     make_board,
     parse_name,
 )
-from seiji_shikin.confirm_server import Server
+from seiji_shikin.confirm_server import Server, check_donation_pictures
 from seiji_shikin.donation_reviews import (
     NAMES_FILE,
     NOT_ORGANIZATION,
     PAIRS_FILE,
     SUMS_FILE,
+    PairReview,
+    Verdict,
     load_donation_reviews,
+    save_pairs,
 )
-from seiji_shikin.donations import DONATIONS_FILE, SCREEN_FILE, donation_bytes, make_from_files
+from seiji_shikin.donations import (
+    DONATIONS_FILE,
+    SCREEN_FILE,
+    donation_bytes,
+    make_from_files,
+    pair_basis,
+)
 from seiji_shikin.donors import TOTALS_FILE
 from seiji_shikin.figures import FIGURES_FILE
 from seiji_shikin.pages import LayoutError
 from seiji_shikin.reviews import REVIEWS_FILE
 from seiji_shikin.screen import SCREEN_FILE as OLD_SCREEN
-from seiji_shikin.sorting import NotConfirmedError
+from seiji_shikin.sorting import DONORS_FILE, Donor, NotConfirmedError
 
 RECORDS = NAMES_FILE, PAIRS_FILE, SUMS_FILE
 FILES = *RECORDS, SCREEN_FILE
@@ -119,7 +128,15 @@ def test_the_new_pages_have_the_same_guards(browser: Browser) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["/donations/", "/donations/1", "/donations/x/image", "/donationsx", "/donations/../data"],
+    [
+        "*",
+        "?a",
+        "/donations/",
+        "/donations/1",
+        "/donations/x/image",
+        "/donationsx",
+        "/donations/../data",
+    ],
 )
 def test_only_listed_places_can_be_opened(browser: Browser, path: str) -> None:
     assert browser.get(path).code == 404
@@ -180,13 +197,50 @@ def test_the_left_part_is_used_when_the_column_cannot_be_painted(
     assert asked == [("R7/a.pdf", 3)]
 
 
-def test_a_page_of_persons_is_never_opened(monkeypatch: pytest.MonkeyPatch, sample: Path) -> None:
+def test_a_page_with_only_the_left_part_says_so(
+    monkeypatch: pytest.MonkeyPatch, browser: Browser
+) -> None:
+    small = Image.new("L", (30, 20), 7)
+    monkeypatch.setattr(confirm_donations, "render_left", lambda places: {places[0]: small})
+    text = browser.get(names(9)).text
+    assert "名前・金額・日付の欄だけを写しています" in text
+    assert "塗りつぶしています" not in text
+    image = Image.open(io.BytesIO(browser.get(f"{names(9)}/image").body))
+    assert (image.size, image.getextrema()) == ((30, 20), (7, 7))
+
+
+def test_counting_pictures_shows_no_names(
+    monkeypatch: pytest.MonkeyPatch, sample: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(sample)
+    assert check_donation_pictures() == 0
+    told = capsys.readouterr().out
+    assert "塗りつぶしたページ\t2 ページ" in told
+    assert re.search(r"の 9 ページ：出せない", told)
+    assert re.search(r"画像を出せない：.*\t1 ページ", told)
+    for name in (FIRST, MADE, TRADE, LEAGUE, "みほん協同組合"):
+        assert name not in told
+
+
+def test_a_page_of_persons_is_never_opened(
+    monkeypatch: pytest.MonkeyPatch, sample: Path, request: pytest.FixtureRequest
+) -> None:
+    sorting._readable.cache_clear()
+    request.addfinalizer(sorting._readable.cache_clear)  # 変えた区分を、次の試しに残さない
     monkeypatch.chdir(sample)
     pdf = next(s.pdf for s in board().sheets if isinstance(s, NameSheet))
     confirm_donations.require_company(pdf, 7)
     for page in (2, 6, 10):  # 総括表、個人の寄附、支出の表
         with pytest.raises(NotConfirmedError):
             confirm_donations.require_company(pdf, page)
+    text = DONORS_FILE.read_text("utf-8")
+    assert text.count(f'"7": "{Donor.COMPANY}"') == 1
+    DONORS_FILE.write_text(
+        text.replace(f'"7": "{Donor.COMPANY}"', f'"7": "{Donor.POLITICAL}"'), "utf-8"
+    )
+    sorting._readable.cache_clear()
+    with pytest.raises(NotConfirmedError):  # 塗れる様式でも、会社・団体のほかは開かない
+        confirm_donations.require_company(pdf, 7)
 
 
 # 名前
@@ -420,29 +474,97 @@ def test_a_pair_whose_name_was_fixed_is_told_and_can_be_removed(browser: Browser
     assert browser.get(path).code == 404
 
 
-def test_records_that_disagree_are_refused(browser: Browser) -> None:
-    """3つの似た名前で、残す名前が2つになる決め方。"""
+THIRD, FOURTH, OTHER = "みほん商時株式会社", "みほん商特株式会社", "ほん商事株式会社"
+
+
+def pair_of(*pair: str) -> str:
+    found = (s for s in board().sheets if isinstance(s, PairSheet))
+    return at(next(s for s in found if (s.first, s.second) == tuple(sorted(pair))))
+
+
+def rename(old: str, new: str) -> None:
     text = DONATIONS_FILE.read_text("utf-8")
-    third = "みほん商時株式会社"
-    DONATIONS_FILE.write_text(text.replace(MADE, third), "utf-8")
+    assert old in text
+    DONATIONS_FILE.write_text(text.replace(old, new), "utf-8")
+
+
+@pytest.mark.parametrize("second", ["first", "second"])
+@pytest.mark.parametrize("first", ["first", "second"])
+def test_the_name_on_the_button_is_the_name_that_stays(
+    browser: Browser, first: str, second: str
+) -> None:
+    """1字違いが3つつながるとき。1つ目と3つ目は、2字違う。"""
+    rename(MADE, OTHER)
     see_everything(browser)
+    total = whole()
+    path = pair_of(TRADE_TWO, TRADE)
+    assert browser.press(path, first).code == 303
+    kept = {"first": TRADE_TWO, "second": TRADE}[first]
+    (asked,) = (s for s in board().sheets if isinstance(s, PairSheet) and s.left)
+    assert {asked.first, asked.second} == {OTHER, kept}  # もうまとめた名前では聞かない
+    text = browser.get(at(asked)).text
+    assert "もうまとめた" in text
+    assert "合計 4,000,000円" in text
+    wanted = {"first": asked.first, "second": asked.second}[second]
+    assert f'value="{second}">同じ会社（「{wanted}」の名前で出す）' in text
+    assert browser.press(at(asked), second).code == 303
+    names = {OTHER, TRADE, TRADE_TWO}
+    assert companies()[wanted]["names"] == sorted(names - {wanted})
+    assert not (names - {wanted}) & companies().keys()
+    assert whole() == total
+    # どちらの組の画面も、いま出ている名前を言い、決めた組には選ぶボタンが無い
+    for decided in (path, at(asked)):
+        text = browser.get(decided).text
+        assert f"（「{wanted}」の名前で出しています）" in text
+        assert "の名前で出す）" not in text
+        before = contents()
+        for what in ("first", "second", "different"):
+            assert browser.press(decided, what).code == 409
+        assert contents() == before
+    # 1つ目を取り消しても、2つ目はそのまま
+    assert browser.press(path, "undo").code == 303
+    assert companies()[wanted]["names"] == sorted({asked.first, asked.second} - {wanted})
+    assert "要確認" not in browser.get("/donations").text
 
-    def pair(*names: str) -> str:
-        found = (s for s in board().sheets if isinstance(s, PairSheet))
-        return at(next(s for s in found if (s.first, s.second) == names))
 
-    # 記号の順は 亊、事、時
-    first, second = pair(TRADE_TWO, TRADE), pair(TRADE_TWO, third)
-    assert browser.press(first, "first").code == 303
-    assert browser.press(second, "second").code == 303
-    assert companies()[third]["names"] == [TRADE_TWO, TRADE]
+def test_an_old_record_of_a_joined_name_can_only_be_removed(browser: Browser) -> None:
+    see_everything(browser)
+    path = only(PairSheet)
+    browser.press(path, "different")
+    text = PAIRS_FILE.read_text("utf-8")
+    PAIRS_FILE.write_text(text.rsplit("\t", 1)[0] + "\t古い指紋\n", "utf-8")
+    assert pair_of(TRADE, TRADE_TWO) == path
+    assert 'value="different"' in browser.get(path).text  # 今の指紋で決め直せる
+    rename(MADE, OTHER)
+    see_everything(browser)
+    new = next(s for s in board().sheets if isinstance(s, PairSheet) and OTHER in s.key)
+    assert browser.press(at(new), "first").code == 303  # 「みほん商事」が、ほかの名前になる
+    text = browser.get(path).text
+    assert "記録を取り消してください" in text
+    assert 'value="different"' not in text
+    assert browser.press(path, "different").code == 409
+    assert browser.press(path, "undo").code == 303
+    assert "要確認" not in browser.get("/donations").text
+
+
+def test_joining_to_records_that_disagree_is_refused(browser: Browser) -> None:
+    """手で書いた、残す名前が2つになる記録があるとき。"""
+    rename(MADE, THIRD)
+    rename(LEAGUE, FOURTH)
+    see_everything(browser)
+    now = board()
+    (view,) = (v for v in now.views if v.gifts)
+    records = []
+    for first, second, keep in ((TRADE_TWO, TRADE, TRADE_TWO), (TRADE, THIRD, THIRD)):
+        basis = pair_basis(view.gifts, now.reads, (first, second))
+        records.append(PairReview(*view.key, first, second, Verdict.SAME, keep, basis))
+    save_pairs(records)
+    assert "食い違う" in browser.get("/donations").text
     before = contents()
-    answer = browser.press(first, "second")
+    answer = browser.press(pair_of(TRADE, FOURTH), "first")
     assert answer.code == 422
     assert "食い違います" in answer.text
-    assert browser.press(first, "different").code == 303  # 2つだけなら、食い違わない
-    assert contents() != before
-    assert companies()[third]["names"] == [TRADE_TWO]
+    assert contents() == before
 
 
 # 金額

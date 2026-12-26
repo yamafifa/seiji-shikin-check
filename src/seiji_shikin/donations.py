@@ -790,14 +790,11 @@ def targets(groups: Sequence[Company], pairs: Iterable[tuple[str, str]], joined:
     sizes = {c.key: c.size for c in groups}
     last = sorted(sizes.values(), reverse=True)[TOP - 1] if len(sizes) >= TOP else 0
     names = {c.key for c in groups if c.size >= last or c.name is None}
-    # 残す名前どうしの組が同じものは、1つだけ聞く
-    asked: dict[frozenset[str], tuple[str, str]] = {}
-    for pair in pairs:
-        link = frozenset(map(joined.root, pair))
-        # 片方が上位にあれば、足した額も必ず届く
-        if sum(sizes[key] for key in link) >= last:
-            asked.setdefault(link, pair)
-    return Targets(frozenset(names.union(*asked)), tuple(asked.values()))
+    # いま残っている名前どうしで聞く。もうまとめた名前で聞くと、選んだ名前と違う名前が残る
+    links = {tuple(sorted(map(joined.root, pair))) for pair in pairs}
+    # 片方が上位にあれば、足した額も必ず届く
+    asked = [(one, other) for one, other in sorted(links) if sizes[one] + sizes[other] >= last]
+    return Targets(frozenset(names.union(*asked)), tuple(asked))
 
 
 # ---- 人の記録を当てた、団体ごとの今

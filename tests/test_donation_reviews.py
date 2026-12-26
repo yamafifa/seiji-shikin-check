@@ -221,7 +221,7 @@ def test_the_same_company_becomes_one_row_and_the_sum_stays() -> None:
     assert v.groups[0].names == [A]
     assert v.groups[0].similar == [C]
     assert sum(c.size for c in v.groups) == 13
-    assert len(v.targets.pairs) == 1  # まとめた2つと丙の組は、1回だけ聞く
+    assert v.targets.pairs == (tuple(sorted((B, C))),)  # もう1つとは、残した名前だけで聞く
     assert review_problems([v], reviews) == []
 
 
@@ -413,11 +413,46 @@ def test_saving_and_loading_gives_the_same(folder: Path) -> None:
 )
 def test_a_broken_file_stops_without_showing_the_text(folder: Path, bad: str) -> None:
     save_names([name(ONE, 2, "甲組合")])
-    path = donation_reviews.NAMES_FILE
+    stops(donation_reviews.NAMES_FILE, bad)
+
+
+def stops(path: Path, bad: str) -> None:
     path.write_text(path.read_text("utf-8") + bad + "\n\n", "utf-8")
     with pytest.raises(FigureError) as error:
         load_donation_reviews()
     assert "3 行目" in str(error.value)
+    assert "太郎" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "R7\t見本太郎",
+        "R7\tみほん党\t甲\t乙\t別の会社\t\t見本太郎",
+        "R7\tみほん党\t甲\t乙\t見本太郎\t\t指紋",
+        "R7\tみほん党\t甲\t乙\t同じ会社\t見本太郎\t指紋",
+    ],
+)
+def test_a_broken_pair_stops_too(folder: Path, bad: str) -> None:
+    save_pairs([pair(PAIR, A, B)])
+    stops(donation_reviews.PAIRS_FILE, bad)
+
+
+@pytest.mark.parametrize(
+    "bad", ["R7\t見本太郎", "R7\tみほん党\t見本太郎\t指紋", "R7\tみほん党\t-1\t見本太郎"]
+)
+def test_a_broken_sum_stops_too(folder: Path, bad: str) -> None:
+    save_sums([agreed(GOOD)])
+    stops(donation_reviews.SUMS_FILE, bad)
+
+
+@pytest.mark.parametrize("path", ["NAMES_FILE", "PAIRS_FILE", "SUMS_FILE"])
+def test_other_columns_stop(folder: Path, path: str) -> None:
+    file: Path = getattr(donation_reviews, path)
+    file.parent.mkdir(parents=True)
+    file.write_text("見本太郎\n", "utf-8")
+    with pytest.raises(FigureError, match="列が違う") as error:
+        load_donation_reviews()
     assert "太郎" not in str(error.value)
 
 

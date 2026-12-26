@@ -124,6 +124,7 @@ class Side:
 
     name: str
     root: str  # ほかの名前にまとめてあれば、その名前
+    others: tuple[str, ...]  # この名前にまとめてある、ほかの名前
     total: int
     places: tuple[tuple[Place, str], ...]  # 書いてあるページと、その名前の画面の番地
     left: int  # まだ見ていない所の数
@@ -141,6 +142,7 @@ class PairSheet:
     basis: str
     review: PairReview | None
     used: bool  # 記録を使っているか
+    asked: bool  # いま決められる組か。どちらも残っている名前で、まだ決めていない
 
     @property
     def key(self) -> PairKey:
@@ -152,16 +154,16 @@ class PairSheet:
 
     @property
     def left(self) -> int:
-        return int(self.sides is not None and not self.used)
+        return int(self.asked)
 
     @property
     def ready(self) -> bool:
-        """2つの名前の、書いてある所を全部見たか。"""
-        return self.sides is not None and not any(side.left for side in self.sides)
+        """いま決められて、2つの名前の書いてある所を全部見たか。"""
+        return self.asked and not any(side.left for side in self.sides or ())
 
     @property
     def stamp(self) -> str:
-        return digest([*self.key, self.sides, self.basis, self.review, self.used])
+        return digest([*self.key, self.sides, self.basis, self.review, self.used, self.asked])
 
 
 @dataclass(frozen=True)
@@ -243,28 +245,37 @@ def _pair_sheets(view: View, reads: Reads, reviews: DonationReviews) -> list[Pai
     keys = {(*view.key, *pair) for pair in view.targets.pairs}
     keys |= {key for key in reviews.pairs if key[:2] == view.key}
 
-    def side(name: str) -> Side:
-        mine = [g for g in view.gifts if g.name == name]
+    joined = view.joined
+
+    def side(name: str, used: bool) -> Side:
+        # 決める前は、もうまとめた名前の分も一緒に見る
+        others = () if used else {g.name for g in view.gifts if joined.root(g.name) == name}
+        mine = [g for g in view.gifts if g.name in {name, *others}]
         written = [g for g in mine if g.written]
         places = dict.fromkeys(g.place for g in written)
         return Side(
             name,
-            view.joined.root(name),
+            joined.root(name),
+            tuple(sorted({*others} - {name})),
             sum(g.amount or 0 for g in mine),
             tuple((p, NameSheet(*view.key, *p, "", ()).address) for p in places),
             sum(g.status not in SEEN for g in written),
         )
 
-    return [
-        PairSheet(
-            *key,
-            (side(key[2]), side(key[3])) if {key[2], key[3]} <= known else None,
-            pair_basis(view.gifts, reads, key[2:]),
-            reviews.pairs.get(key),
-            key in view.joined.used,
+    sheets = []
+    for key in sorted(keys):
+        both, used = key[2:], key in joined.used
+        here = {*both} <= known
+        asked = (
+            here
+            and not used
+            and all(joined.root(name) == name for name in both)
+            and frozenset(both) not in joined.different
         )
-        for key in sorted(keys)
-    ]
+        sides = (side(key[2], used), side(key[3], used)) if here else None
+        basis = pair_basis(view.gifts, reads, both)
+        sheets.append(PairSheet(*key, sides, basis, reviews.pairs.get(key), used, asked))
+    return sheets
 
 
 def make_board(reviews: DonationReviews) -> Board:
@@ -438,7 +449,10 @@ class DonationWork:
         with one_writer(LOCAL):
             sheet, reviews = self._open(address, stamp)
             if not isinstance(sheet, PairSheet) or not sheet.ready:
-                raise StaleError("2つの名前を全部見てから決めます。保存していません")
+                raise StaleError(
+                    "いまは決められない組なので、保存していません。まだ見ていない所があるか、"
+                    "もう決めてあります。変えるときは、先に記録を取り消してください"
+                )
             verdict = Verdict.DIFFERENT if keep is None else Verdict.SAME
             new = PairReview(*sheet.key, verdict, keep or "", sheet.basis)
             pairs = {**reviews.pairs, new.key: new}

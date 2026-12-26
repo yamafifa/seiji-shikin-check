@@ -186,7 +186,7 @@ class _Handler(BaseHTTPRequestHandler):
                 raise Refused(404, "そのページはありません")
             page = list_page(self.server.work.now(), show, sample=self.server.sample)
             return Reply(200, page.encode())
-        if path.split("/")[1] == "donations":
+        if path.split("/")[1:2] == ["donations"]:
             return self.server.donations.get(path, query)
         sheet, rest = self._sheet(path)
         if rest == "image":
