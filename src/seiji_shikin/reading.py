@@ -200,7 +200,12 @@ def _donation_layout(image: Image.Image) -> _Layout:
     width = ink.shape[1]
 
     amounts = tables.digit_rows(
-        ink, columns.name_right + 4, columns.amount_right - 3, columns.top, columns.body_bottom
+        ink,
+        columns.name_right + 4,
+        columns.amount_right - 3,
+        columns.top,
+        columns.body_bottom,
+        columns.dividers,
     )
     dates = tables.digit_rows(
         ink, columns.amount_right + 4, columns.date_right - 3, columns.top, columns.body_bottom
@@ -214,9 +219,20 @@ def _donation_layout(image: Image.Image) -> _Layout:
         rows.append(_Row(Kind.ROW, "", row, date[0] if len(date) == 1 else None))
 
     rows += _footer(
-        ink, columns.name_right, columns.amount_right, columns.body_bottom, columns.bottom
+        ink,
+        columns.name_right,
+        columns.amount_right,
+        columns.body_bottom,
+        columns.bottom,
+        columns.dividers,
     )
     _mark_incomplete(rows, columns.amount_right)
+    # 区切りの線のそばの跡は数えないので、この様式では、白く消えた所が無いことも確かめる
+    if columns.dividers and tables.white_streak(
+        ink, columns.name_right + 4, columns.amount_right - 3, columns.top, columns.body_bottom
+    ):
+        for found in rows:
+            found.complete = False
     return _Layout(
         rows,
         pitch,
