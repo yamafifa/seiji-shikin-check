@@ -83,11 +83,11 @@ def test_one_reason_is_one_screen_at_the_end_of_the_list(browser: Browser) -> No
     absent = [s for s in sheets if s.absent]
     assert sheets[-len(absent) :] == absent
     count = Counter(s.form for s in absent)
-    assert count == {Form.EXPENSE: 3, Form.BUSINESS: 4, Form.INCOME: 2}
+    assert count == {Form.EXPENSE: 4, Form.BUSINESS: 5, Form.INCOME: 3}
     assert all(len(s.figures) == (17 if s.form is Form.EXPENSE else 1) for s in absent)
     assert len({s.address for s in sheets}) == len(sheets)
     text = browser.get("/").text
-    assert text.count("支出の表の17項目（報告書にページが無い）</a>") == 3
+    assert text.count("支出の表の17項目（報告書にページが無い）</a>") == 4
     assert "比べる数字が無い" in text
 
 
@@ -668,7 +668,7 @@ def test_the_count_is_always_the_unconfirmed_numbers_until_none_is_left(browser:
             *g["sources"],
         )
     ]
-    assert len(shown) == 5 * 19
+    assert len(shown) == 6 * 19
     assert {n["status"] for n in shown} <= {"確認済み", "直した"}
     # 取り消すと、また残りになる
     assert browser.press(path(Form.INCOME), UNDO).code == 303

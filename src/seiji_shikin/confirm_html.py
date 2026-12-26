@@ -148,6 +148,7 @@ def list_page(now: Now, show: str, *, sample: bool) -> str:
 <nav>{tabs}</nav>
 {table}
 <p><a href="/donations">会社・団体の寄附の、名前と金額を確かめる画面へ</a></p>
+<p><a href="/political">政治団体からの寄附の、名前と金額を確かめる画面へ</a></p>
 </main>"""
     return frame("読み取りの確認", body, sample=sample)
 

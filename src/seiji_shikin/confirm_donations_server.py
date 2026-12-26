@@ -1,7 +1,7 @@
-"""会社・団体の寄附の名前と金額を確かめる画面の、番地と保存の受け付け。
+"""寄附の名前と金額を確かめる画面の、番地と保存の受け付け。会社・団体と政治団体で1つずつ動かす。
 
 行き先の名前・送り元・合言葉の守りは confirm_server.py が済ませてから、ここに渡す。
-番地は /donations（一覧）、/donations/目印、/donations/目印/image。
+番地は /donations（一覧）、/donations/目印、/donations/目印/image。政治団体は /political。
 """
 
 import re
@@ -37,12 +37,14 @@ _FIELD = re.compile(r"([noh])([1-9][0-9]{0,3})")
 class DonationPages:
     def __init__(self, work: DonationWork, token: str, *, sample: bool) -> None:
         self._work = work
+        self._desk = work.desk
         self._token = token
         self._sample = sample
 
     def get(self, path: str, query: Mapping[str, list[str]]) -> Reply:
-        if path == "/donations":
-            return Reply(200, board_page(self._work.now(), sample=self._sample).encode())
+        if path == self._desk.home:
+            page = board_page(self._work.now(), self._desk, sample=self._sample)
+            return Reply(200, page.encode())
         sheet, rest = self._sheet(path)
         if rest == "image":
             png = self._work.picture(sheet).png if isinstance(sheet, NameSheet) else b""
@@ -139,13 +141,13 @@ class DonationPages:
             text = "見た名前がありません" if what == "all" else "変えた所がありません"
             return self._page(200, sheet, text, zoom, entries, checked)
         if what == "changed":
-            return _go(sheet, "stay", zoom)
+            return self._go(sheet, "stay", zoom)
         after = self._work.now().sheet(sheet.address)
         if after is not None and after.left:
-            return _go(sheet, "rest", zoom)
+            return self._go(sheet, "rest", zoom)
         shown = {r.line: r.shown for r in sheet.rows if r.gift}
         if any(text != shown.get(line) for line, text in entries.items()):
-            return _go(sheet, "look", zoom)
+            return self._go(sheet, "look", zoom)
         return self._on(sheet, zoom)
 
     def _undo_names(
@@ -174,7 +176,7 @@ class DonationPages:
         saved = [f"h{r.line}" for r in kept if r.hidden]
         if not typed and marks == saved:
             return self._undone(sheet, zoom)
-        # 直した先の会社が上位から外れると、ほかの行も見る所から外れることがある
+        # 直した先の寄附者が上位から外れると、ほかの行も見る所から外れることがある
         there = {r.line for r in after.rows if r.gift} if isinstance(after, NameSheet) else set()
         changed = {*typed, *(int(mark[1:]) for mark in {*marks} ^ {*saved})}
         note = "取り消しました。"
@@ -190,23 +192,27 @@ class DonationPages:
     def _undone(self, sheet: Sheet, zoom: str) -> Reply:
         """記録だけが残っていた画面は、取り消すと一覧から消える。"""
         if self._work.now().sheet(sheet.address) is None:
-            return Reply(303, location="/donations")
-        return _go(sheet, "undone", zoom)
+            return Reply(303, location=self._desk.home)
+        return self._go(sheet, "undone", zoom)
 
     def _on(self, sheet: Sheet, zoom: str) -> Reply:
         """保存が済んだので、次の未確認の所へ。"""
         board = self._work.now()
         following = board.next_left(sheet.address)
         if following:
-            return _go(following, "saved", zoom)
+            return self._go(following, "saved", zoom)
         if board.sheet(sheet.address):
-            return _go(sheet, "last", zoom)
-        return Reply(303, location="/donations")
+            return self._go(sheet, "last", zoom)
+        return Reply(303, location=self._desk.home)
+
+    def _go(self, sheet: Sheet, note: str, zoom: str) -> Reply:
+        return Reply(303, location=f"{self._desk.home}/{sheet.address}?note={note}&zoom={zoom}")
 
     def _sheet(self, path: str) -> tuple[Sheet, str]:
         """目印は、今の一覧にあるものだけ。"""
+        home = self._desk.home.removeprefix("/")
         match path.split("/"):
-            case ["", "donations", address, *rest] if rest in ([], ["image"]):
+            case ["", first, address, *rest] if first == home and rest in ([], ["image"]):
                 sheet = self._work.now().sheet(address)
                 if sheet:
                     return sheet, "".join(rest)
@@ -226,6 +232,7 @@ class DonationPages:
         if isinstance(sheet, NameSheet):
             page = names_page(
                 sheet,
+                self._desk,
                 url=pdf_urls()[sheet.pdf],
                 token=self._token,
                 shown=self._work.picture(sheet),
@@ -240,6 +247,7 @@ class DonationPages:
         elif isinstance(sheet, PairSheet):
             page = pair_page(
                 sheet,
+                self._desk,
                 urls=pdf_urls(),
                 token=self._token,
                 sample=self._sample,
@@ -250,6 +258,7 @@ class DonationPages:
         else:
             page = sum_page(
                 sheet,
+                self._desk,
                 token=self._token,
                 sample=self._sample,
                 following=following,
@@ -257,7 +266,3 @@ class DonationPages:
                 notice=notice,
             )
         return Reply(code, page.encode())
-
-
-def _go(sheet: Sheet, note: str, zoom: str) -> Reply:
-    return Reply(303, location=f"/donations/{sheet.address}?note={note}&zoom={zoom}")

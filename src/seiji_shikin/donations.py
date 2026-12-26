@@ -43,14 +43,13 @@ from seiji_shikin.collect import (
     party_of,
 )
 from seiji_shikin.donation_reviews import (
-    NAMES_FILE,
+    COMPANY_RECORDS,
     NOT_ORGANIZATION,
-    PAIRS_FILE,
     SUMMED,
-    SUMS_FILE,
     DonationReviews,
     NameReview,
     PairReview,
+    Records,
     Spot,
     SumReview,
     digest,
@@ -879,26 +878,50 @@ TOP = 30  # 人が名前を見る会社の数。web/src/donation.ts の、始め
 
 
 @dataclass(frozen=True)
+class Look:
+    """人が見る所の決まり。区分ごとに違う。始めの値は、会社・団体のもの。"""
+
+    top: int | None = None  # 名前を見る数。None なら TOP
+    short: int = 0  # 2つともこの字数までの似た名前は、聞かない
+
+
+@dataclass(frozen=True)
 class Targets:
     """人が見る所。"""
 
     names: frozenset[str]  # 会社（Company.key）
     pairs: tuple[tuple[str, str], ...]
+    skipped: int = 0  # まとめると上位が変わるが、名前が短いので聞かない組の数
 
 
-def targets(groups: Sequence[Company], pairs: Iterable[tuple[str, str]], joined: Joined) -> Targets:
-    """上位の会社（30番目と同じ額も入れる）、「確かめ中」、まとめると上位の顔ぶれか額が変わる組。
+_COMPANY_LOOK = Look()
+
+
+def targets(
+    groups: Sequence[Company],
+    pairs: Iterable[tuple[str, str]],
+    joined: Joined,
+    look: Look = _COMPANY_LOOK,
+) -> Targets:
+    """上位の会社（最後と同じ額も入れる）、「確かめ中」、まとめると上位の顔ぶれか額が変わる組。
 
     組は2つずつ見る。まとめた組は1つの会社として、残りの組をもう一度見る。
     """
+    top = TOP if look.top is None else look.top
     sizes = {c.key: c.size for c in groups}
-    last = sorted(sizes.values(), reverse=True)[TOP - 1] if len(sizes) >= TOP else 0
+    last = sorted(sizes.values(), reverse=True)[top - 1] if len(sizes) >= top else 0
     names = {c.key for c in groups if c.size >= last or c.name is None}
     # いま残っている名前どうしで聞く。もうまとめた名前で聞くと、選んだ名前と違う名前が残る
-    links = {tuple(sorted(map(joined.root, pair))) for pair in pairs}
-    # 片方が上位にあれば、足した額も必ず届く
-    asked = [(one, other) for one, other in sorted(links) if sizes[one] + sizes[other] >= last]
-    return Targets(frozenset(names.union(*asked)), tuple(asked))
+    links: set[tuple[str, str]] = set()
+    short: set[tuple[str, str]] = set()
+    for pair in pairs:
+        one, other = sorted(map(joined.root, pair))
+        # 片方が上位にあれば、足した額も必ず届く
+        if sizes[one] + sizes[other] >= last:
+            # 字数は、似ていると分かった名前で見る。まとめた先の長い名前で見ると、短い組まで聞く
+            (short if max(map(len, pair)) <= look.short else links).add((one, other))
+    asked = sorted(links)
+    return Targets(frozenset(names.union(*asked)), tuple(asked), len(short - links))
 
 
 # ---- 人の記録を当てた、団体ごとの今
@@ -907,7 +930,7 @@ def targets(groups: Sequence[Company], pairs: Iterable[tuple[str, str]], joined:
 @dataclass(frozen=True)
 class View:
     section: Section
-    total: int  # 総括表の、会社・団体の寄附の額
+    total: int  # 総括表の、その区分の寄附の額
     checked: SectionCheck
     gifts: list[Gift]
     groups: list[Company]
@@ -925,7 +948,7 @@ class View:
 
 @dataclass(frozen=True)
 class Stated:
-    """総括表の、会社・団体の寄附の額。確認の画面で直したあとのもの。"""
+    """総括表の、その区分の寄附の額。確認の画面で直したあとのもの。"""
 
     value: Value
     source: str  # 総括表のある PDF とページと、その PDF の中身の指紋
@@ -970,7 +993,12 @@ def _refused(
 
 
 def view_of(
-    section: Section, reads: Reads, total: int, stated: Stated | None, reviews: DonationReviews
+    section: Section,
+    reads: Reads,
+    total: int,
+    stated: Stated | None,
+    reviews: DonationReviews,
+    look: Look = _COMPANY_LOOK,
 ) -> View:
     key = section.year, section.org
     checked = check(section, reads, total)
@@ -983,12 +1011,14 @@ def view_of(
     summed = bool(record) and record == SumReview(*key, total, basis) and not refused
     return View(
         *(section, total, checked, gifts, groups, joined),
-        targets(groups, similar_pairs(gifts, joined), joined),
+        targets(groups, similar_pairs(gifts, joined), joined, look),
         *(frozenset(used), basis, refused, summed),
     )
 
 
-def review_problems(views: Iterable[View], reviews: DonationReviews) -> list[str]:
+def review_problems(
+    views: Iterable[View], reviews: DonationReviews, records: Records = COMPANY_RECORDS
+) -> list[str]:
     """使っていない記録の知らせ。名前は出さず、ファイルの行の番号と、分かっているページだけを書く。"""
     views = list(views)
     used = {spot for view in views for spot in view.used}
@@ -999,27 +1029,27 @@ def review_problems(views: Iterable[View], reviews: DonationReviews) -> list[str
             at = f"（{spot[0]} の {spot[1]} ページ）" if spot[:2] in places else ""
             result.append(
                 "名前を確認したあとに読みか PDF が変わったので、未確認に戻した: "
-                f"{NAMES_FILE} の {number} 行目{at}"
+                f"{records.names} の {number} 行目{at}"
             )
     joined = {key for view in views for key in view.joined.used}
     conflicts = {key for view in views for key in view.joined.conflicts}
     for number, pair in enumerate(reviews.pairs, start=2):
         if pair in conflicts:
             result.append(
-                "「同じ会社」の記録が、ほかの記録と食い違うので使っていない: "
-                f"{PAIRS_FILE} の {number} 行目"
+                f"「{records.same}」の記録が、ほかの記録と食い違うので使っていない: "
+                f"{records.pairs} の {number} 行目"
             )
         elif pair not in joined:
             result.append(
                 "似た名前の組を決めたあとに、名前か書いてある所が変わったので、未確認に戻した: "
-                f"{PAIRS_FILE} の {number} 行目"
+                f"{records.pairs} の {number} 行目"
             )
     summed = {view.key for view in views if view.summed}
     for number, org in enumerate(reviews.sums, start=2):
         if org not in summed:
             result.append(
                 f"「{SUMMED}」にしたあとに前提が変わったので、金額を未確認に戻した: "
-                f"{SUMS_FILE} の {number} 行目"
+                f"{records.sums} の {number} 行目"
             )
     return result
 
@@ -1119,13 +1149,13 @@ def _digests() -> dict[str, str]:
     return {name: r.sha256 for name, r in Store(LOCAL, MANIFEST_FILE).records.items()}
 
 
-def _stated(digests: Mapping[str, str]) -> dict[tuple[str, str], Stated]:
+def _stated(digests: Mapping[str, str], item: str = SUMMARY_ITEM) -> dict[tuple[str, str], Stated]:
     return {
         (f.year, f.org): Stated(
             f.value, f"{f.pdf} {f.page} {f.sha256}", moved=digests.get(f.pdf) != f.sha256
         )
         for f in load_figures()
-        if f.item == SUMMARY_ITEM
+        if f.item == item
     }
 
 

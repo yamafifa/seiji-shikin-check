@@ -6,13 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from seiji_shikin import donation_reviews
+from seiji_shikin import donation_reviews, political
 from seiji_shikin.check import Result
 from seiji_shikin.donation_reviews import (
+    COMPANY_RECORDS,
     NOT_ORGANIZATION,
+    POLITICAL_RECORDS,
     DonationReviews,
     NameReview,
     PairReview,
+    Records,
     SumReview,
     Verdict,
     load_donation_reviews,
@@ -22,6 +25,7 @@ from seiji_shikin.donation_reviews import (
 )
 from seiji_shikin.donations import (
     TOP,
+    Look,
     PageRead,
     Place,
     Reads,
@@ -81,6 +85,7 @@ def view(
     stated: Value | None = None,
     source: str = "総括表の指紋",
     unknown: int = 0,
+    look: Look | None = None,
 ) -> tuple[View, DonationReviews]:
     whole = total_of(reads) if total is None else total
     reviews = DonationReviews(
@@ -90,7 +95,7 @@ def view(
     )
     section = Section(*KEY, tuple(sorted(reads)), unknown)
     now = Stated(whole if stated is None else stated, source)
-    return view_of(section, reads, whole, now, reviews), reviews
+    return view_of(section, reads, whole, now, reviews, look or Look()), reviews
 
 
 def bound(reads: Reads, reviews: Iterable[NameReview]) -> list[NameReview]:
@@ -283,6 +288,68 @@ def test_similar_names_are_asked_only_when_joining_changes_the_top() -> None:
     assert pairs_asked(small[0], row("甲己協会", 251)) == {("甲乙協会", "甲己協会")}
     # 上位の会社に、下の会社の額が足される
     assert pairs_asked(row("境月連盟", 1)) == {("境月連盟", "境目連盟")}
+
+
+# 政治団体の、見る所の決まり
+
+POLITICAL = Look(top=10, short=3)
+
+
+def test_the_real_rule_of_political_groups_is_the_agreed_one() -> None:
+    assert (political.LOOK, TOP) == (POLITICAL, 30)
+
+
+def test_each_kind_has_its_own_number_of_names() -> None:
+    marks = "あいうえおかきくけこさしす"
+    rows = [row(f"{x * 4}連盟", 1000 - max(i, 9)) for i, x in enumerate(marks[:11])]
+    rows += [row("下の協議会", 1), row("見本太郎", 1)]
+    asked = view(pages(rows), look=POLITICAL)[0].targets.names
+    assert len(asked) == 10 + 1  # 10番目より下の1つと「下の協議会」は聞かない
+    ties = [row(f"{x * 4}連盟", 1000 - min(i, 9)) for i, x in enumerate(marks[:11])]
+    assert len(view(pages([*ties, *rows[11:]]), look=POLITICAL)[0].targets.names) == 11 + 1
+    assert len(view(pages([*ties, *rows[11:]]))[0].targets.names) == 13  # 会社は30まで
+
+
+@pytest.mark.parametrize(
+    ("one", "other", "asked"),
+    [
+        ("甲組合", "乙組合", False),
+        ("甲組合", "甲乙組合", True),
+        ("甲乙組合", "甲丙組合", True),
+    ],
+)
+def test_only_two_short_names_are_not_asked(one: str, other: str, asked: bool) -> None:
+    reads = pages([row(one, 5), row(other, 4)])
+    pair = tuple(sorted((one, other)))
+    v, _ = view(reads, look=POLITICAL)
+    assert (v.targets.pairs, v.targets.skipped) == (((pair,), 0) if asked else ((), 1))
+    assert [c.similar for c in v.groups] == [[other], [one]]  # 一覧の印は、どちらでも付く
+    company = view(reads)[0].targets  # 会社は、今までどおり聞く
+    assert (company.pairs, company.skipped) == ((pair,), 0)
+
+
+def test_a_short_pair_stays_not_asked_after_joining_a_longer_name() -> None:
+    first, second, longer = "甲組合", "乙組合", "乙丙組合"
+    reads = pages([row(first, 5), row(second, 4), row(longer, 3)])
+    basis = pair_basis(view(reads)[0].gifts, reads, (second, longer))
+    pair = min(second, longer), max(second, longer)
+    for keep in pair:
+        joined = PairReview(*KEY, *pair, Verdict.SAME, keep, basis)
+        v, _ = view(reads, pairs=[joined], look=POLITICAL)
+        assert (keep, 7) in [(c.name, c.size) for c in v.groups]
+        assert (v.targets.pairs, v.targets.skipped) == ((), 1)
+
+
+def test_a_pair_asked_by_a_longer_name_is_not_counted_as_not_asked() -> None:
+    """まとめたあとの同じ組が、短い名前からも長い名前からも出るとき。"""
+    one, short, longer = "甲組合", "乙組合", "甲乙組合"
+    reads = pages([row(one, 5), row(short, 4), row(longer, 3)])
+    pair = min(short, longer), max(short, longer)
+    basis = pair_basis(view(reads)[0].gifts, reads, pair)
+    joined = PairReview(*KEY, *pair, Verdict.SAME, longer, basis)
+    v, _ = view(reads, pairs=[joined], look=POLITICAL)
+    assert v.targets.pairs == ((min(one, longer), max(one, longer)),)
+    assert v.targets.skipped == 0
 
 
 # 似た名前の組
@@ -610,3 +677,75 @@ def test_a_pair_that_says_nothing_cannot_be_made(
         first, second = min(A, B), max(A, B)
     with pytest.raises(ValueError):
         PairReview(*KEY, first, second, verdict, keep, "")
+
+
+# 会社・団体と、政治団体の記録
+
+
+BOTH = COMPANY_RECORDS, POLITICAL_RECORDS
+
+
+def save_all(records: Records) -> None:
+    save_names([name(ONE, 1, "甲組合")], records)
+    save_pairs([pair(PAIR, A, B, A), pair(PAIR, B, C)], records)
+    save_sums([agreed(GOOD)], records)
+
+
+def files() -> dict[str, bytes]:
+    return {p.name: p.read_bytes() for p in Path("data/readings").iterdir()}
+
+
+@pytest.mark.parametrize(("mine", "theirs"), [BOTH, BOTH[::-1]])
+def test_each_kind_writes_only_its_own_files(folder: Path, mine: Records, theirs: Records) -> None:
+    save_all(mine)
+    before = files()
+    assert set(before) == {p.name for p in (mine.names, mine.pairs, mine.sums)}
+    assert load_donation_reviews(theirs) == DonationReviews()
+    save_all(theirs)
+    assert len(files()) == 6
+    assert {k: v for k, v in files().items() if k in before} == before
+    assert load_donation_reviews(mine) == load_donation_reviews(theirs)  # 言葉だけが違う
+    words = theirs.pairs.read_text("utf-8")
+    assert theirs.same in words and mine.same not in words
+
+
+@pytest.mark.parametrize(("mine", "theirs"), [BOTH, BOTH[::-1]])
+def test_pairs_in_the_place_of_the_other_kind_stop(
+    folder: Path, mine: Records, theirs: Records
+) -> None:
+    save_pairs([pair(PAIR, A, B, A)], mine)
+    mine.pairs.rename(theirs.pairs)
+    with pytest.raises(FigureError, match="決めていない言葉") as error:
+        load_donation_reviews(theirs)
+    assert theirs.pairs.name in str(error.value)
+    assert "甲" not in str(error.value)
+
+
+@pytest.mark.parametrize("which", ["names", "pairs", "sums"])
+def test_a_broken_political_file_stops_without_showing_the_text(folder: Path, which: str) -> None:
+    save_all(POLITICAL_RECORDS)
+    path: Path = getattr(POLITICAL_RECORDS, which)
+    good = path.read_text("utf-8")
+    head, first, *_ = good.splitlines()
+    for bad in (
+        good.replace(head, "見本太郎"),  # 列が違う
+        f"{head}\n{first.rsplit(chr(9), 1)[0]}\n",  # 欄が欠ける
+        f"{head}\n{first}\n{first}\n",  # 同じ記録が2つ
+        f"{head}\n{first}\t見本太郎\n",
+    ):
+        path.write_text(bad, "utf-8")
+        with pytest.raises(FigureError) as error:
+            load_donation_reviews(POLITICAL_RECORDS)
+        assert path.name in str(error.value)
+        assert "太郎" not in str(error.value) and "甲" not in str(error.value)
+        assert load_donation_reviews() == DonationReviews()  # 会社の側は、止まらない
+
+
+def test_what_is_not_used_is_told_with_the_file_of_its_kind() -> None:
+    record = name(ONE, 1, "甲組合", sha256="別の指紋")
+    v, reviews = view(PAIR, [record], [replace(pair(PAIR, A, B, A), basis="前")], [agreed(GOOD)])
+    for records in BOTH:
+        told = review_problems([v], reviews, records)
+        assert len(told) == 3
+        for text, path in zip(told, (records.names, records.pairs, records.sums), strict=True):
+            assert str(path) in text

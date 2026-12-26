@@ -1,4 +1,4 @@
-"""会社・団体の寄附の名前と金額を確かめる画面の HTML。JavaScript は使わない。"""
+"""寄附の名前と金額を確かめる画面の HTML。JavaScript は使わない。区分の言葉は Desk が持つ。"""
 
 from collections.abc import Collection, Mapping
 from html import escape
@@ -7,6 +7,7 @@ from seiji_shikin.confirm import Shown
 from seiji_shikin.confirm_donations import (
     LEFT_ONLY,
     Board,
+    Desk,
     NameSheet,
     PairSheet,
     Row,
@@ -15,12 +16,11 @@ from seiji_shikin.confirm_donations import (
     SumSheet,
 )
 from seiji_shikin.confirm_html import ZOOMS, file_name, frame, open_link, year_name
-from seiji_shikin.donation_reviews import SUMMED, Verdict
-from seiji_shikin.donations import TOP
+from seiji_shikin.donation_reviews import SUMMED
 from seiji_shikin.figures import SEEN, Status
 
 DIFFERENT = "different"
-KEEPS = ("first", "second")  # 同じ会社のときに、どちらの名前を残すか
+KEEPS = ("first", "second")  # 同じ寄附者のときに、どちらの名前を残すか
 
 
 def _title(sheet: Sheet) -> str:
@@ -35,7 +35,7 @@ def _where(sheet: Sheet) -> str:
     return escape(f"{year_name(sheet.year)} {sheet.org} {_title(sheet)}")
 
 
-def _state(sheet: Sheet) -> str:
+def _state(sheet: Sheet, desk: Desk) -> str:
     if isinstance(sheet, SumSheet):
         if sheet.view.summed:
             return SUMMED
@@ -43,14 +43,16 @@ def _state(sheet: Sheet) -> str:
     if isinstance(sheet, PairSheet):
         if sheet.sides is None:
             return "使っていない記録"
-        return str(sheet.review.verdict) if sheet.review and sheet.used else "未確認"
+        if sheet.review and sheet.used:
+            return desk.records.word(sheet.review.verdict)
+        return "未確認"
     return f"残り{sheet.left}件" if sheet.left else "済み"
 
 
-def board_page(board: Board, *, sample: bool) -> str:
+def board_page(board: Board, desk: Desk, *, sample: bool) -> str:
     kinds = (
-        (NameSheet, "名前", _NAMES),
-        (PairSheet, "似た名前の組", _PAIRS),
+        (NameSheet, "名前", _names_text(desk)),
+        (PairSheet, "似た名前の組", _PAIRS + _skipped_text(board, desk)),
         (SumSheet, "金額", _SUMS),
     )
     sections = ""
@@ -58,8 +60,8 @@ def board_page(board: Board, *, sample: bool) -> str:
         mine = [s for s in board.sheets if isinstance(s, kind)]
         rows = "".join(
             f"<tr><td>{year_name(s.year)}</td><td>{escape(s.org)}</td>"
-            f'<td><a href="/donations/{s.address}">{escape(_title(s))}</a></td>'
-            f"<td>{_state(s)}</td></tr>"
+            f'<td><a href="{desk.home}/{s.address}">{escape(_title(s))}</a></td>'
+            f"<td>{_state(s, desk)}</td></tr>"
             for s in mine
         )
         table = (
@@ -79,7 +81,7 @@ def board_page(board: Board, *, sample: bool) -> str:
     if unnamed:
         doubts.append(f"名前が読めない寄附が {unnamed}件あります。この画面では直せません")
     start = (
-        f'<p><a class="go" href="/donations/{following.address}">'
+        f'<p><a class="go" href="{desk.home}/{following.address}">'
         f"続きから見る（{_where(following)}）</a></p>"
         if following
         else "<p>残りは0ですが、下の「要確認」が残っています。</p>"
@@ -89,22 +91,41 @@ def board_page(board: Board, *, sample: bool) -> str:
         else "<p>見る所がありません。読みが欠けているかもしれません。</p>"
     )
     notice = "".join(f"<li>{x}</li>" for x in doubts)
+    again = f"同じ{desk.one}にまとめたりすると、"
     body = f"""<main>
 <p><a href="/">総括表などの確認の一覧へ</a></p>
-<h1>会社・団体の寄附の確認</h1>
-<p>残りは {left}件です（全部で {len(board.sheets)}件）。名前を直したり、同じ会社にまとめたりすると、
+<h1>{desk.title}</h1>
+<p>残りは {left}件です（全部で {len(board.sheets)}件）。名前を直したり、{again}
 順位が変わり、見る所が増えることがあります。</p>
 {start}
 {f'<section class="notice"><h2>要確認</h2><ul>{notice}</ul></section>' if notice else ""}
 {sections}
 </main>"""
-    return frame("会社・団体の寄附の確認", body, sample=sample)
+    return frame(desk.title, body, sample=sample)
 
 
-_NAMES = (
-    f"団体ごとに、金額の多い{TOP}社（{TOP}番目と同じ額も入ります）、まとめると上位の顔ぶれか額が変わる"
-    "似た名前、団体の名前か確かめ中のものです。ほかの会社の名前は「未確認」のまま残ります。"
-)
+def _names_text(desk: Desk) -> str:
+    top = desk.top
+    text = (
+        f"団体ごとに、金額の多い{top}{desk.unit}（{top}番目と同じ額も入ります）、"
+        "まとめると上位の顔ぶれか額が変わる"
+        f"似た名前、団体の名前か確かめ中のものです。ほかの{desk.one}の名前は「未確認」のまま残ります。"
+    )
+    if desk.no_picture:
+        text += f"画像は出さず、総務省の PDF のリンクだけを出します（{escape(desk.no_picture)}）。"
+    return text
+
+
+def _skipped_text(board: Board, desk: Desk) -> str:
+    if not desk.look.short:
+        return ""
+    skipped = sum(view.targets.skipped for view in board.views)
+    return (
+        f"2つとも{desk.look.short}文字までの名前は、別の{desk.one}でも1字違いになりやすいので、"
+        f"聞いていません（いまは {skipped}組）。"
+    )
+
+
 _PAIRS = "1字だけ違う名前のうち、まとめると上位の顔ぶれか額が変わる組です。"
 _PAIRS += "2つずつ見るので、3つ以上をまとめてはじめて上位に届く組は出ません。"
 _SUMS = (
@@ -113,22 +134,22 @@ _SUMS = (
 )
 
 
-def _header(sheet: Sheet, following: Sheet | None, zoom: str) -> str:
+def _header(sheet: Sheet, desk: Desk, following: Sheet | None, zoom: str) -> str:
     goes = (
-        f' <a href="/donations/{following.address}?zoom={escape(zoom)}">次の未確認の所へ</a>'
+        f' <a href="{desk.home}/{following.address}?zoom={escape(zoom)}">次の未確認の所へ</a>'
         if following and following.address != sheet.address
         else ""
     )
-    return f'<header><p><a href="/donations">一覧</a>{goes}</p><h1>{_where(sheet)}</h1></header>'
+    return f'<header><p><a href="{desk.home}">一覧</a>{goes}</p><h1>{_where(sheet)}</h1></header>'
 
 
 def _notice(text: str) -> str:
     return f'<p class="notice" role="status">{escape(text)}</p>' if text else ""
 
 
-def _form(sheet: Sheet, token: str, body: str) -> str:
+def _form(sheet: Sheet, desk: Desk, token: str, body: str) -> str:
     return (
-        f'<form method="post" action="/donations/{sheet.address}" id="save" autocomplete="off">'
+        f'<form method="post" action="{desk.home}/{sheet.address}" id="save" autocomplete="off">'
         f'<input type="hidden" name="token" value="{escape(token)}">'
         f'<input type="hidden" name="stamp" value="{sheet.stamp}">{body}</form>'
     )
@@ -144,6 +165,7 @@ def _date(date: str) -> str:
 
 def names_page(
     sheet: NameSheet,
+    desk: Desk,
     *,
     url: str,
     token: str,
@@ -160,7 +182,8 @@ def names_page(
     entries, why = entries or {}, why or {}
     link = open_link(url, sheet.page, f"総務省の PDF の {sheet.page}ページ")
     rows = "".join(
-        _row(r, entries.get(r.line, r.shown), checked, why.get(str(r.line), "")) for r in sheet.rows
+        _row(r, desk, entries.get(r.line, r.shown), checked, why.get(str(r.line), ""))
+        for r in sheet.rows
     )
     recorded = any(r.recorded for r in sheet.rows)
     all_seen = "全部見た" if shown.png else "総務省の PDF で全部見た"
@@ -176,23 +199,38 @@ def names_page(
 <tbody>{rows}</tbody></table>
 <p class="hint">報告書と違う所は、名前を書き換えます。代表者などの個人の名前は入れません。
 見るのは名前だけで、金額と日付は、行を見つけるために出しています。
-空白・全角と半角・（株）と株式会社の違いは、そろえて記録します。</p>
+{_same_way(desk)}</p>
 <div class="buttons">
 <button name="do" value="changed">変えた所だけ保存</button>
 <button name="do" value="all" class="main">{all_seen}（確認済みにして次へ）</button>
 </div>{undo}"""
-    body = f"""{_header(sheet, following, zoom)}
+    body = f"""{_header(sheet, desk, following, zoom)}
 {_notice(notice)}
 <div class="desk">
-<section><p>{link}</p>{_picture(sheet, shown, zoom)}</section>
-<section>{_form(sheet, token, form)}</section></div>"""
+<section><p>{link}</p>{_picture(sheet, desk, shown, zoom)}</section>
+<section>{_form(sheet, desk, token, form)}</section></div>"""
     return frame(f"{year_name(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
 
 
-def _picture(sheet: NameSheet, shown: Shown, zoom: str) -> str:
+def _same_way(desk: Desk) -> str:
+    """名前の書き方の注意。書き方が違うと、同じ寄附者でも別の行のままになる。"""
+    if desk.unit == "社":
+        return "空白・全角と半角・（株）と株式会社の違いは、そろえて記録します。"
+    return (
+        "党の詳しい画面の「政治団体からの寄附」の一覧に出ている団体なら、同じ書き方で入れます。「一般財団法人」などを抜くと、"
+        "別の行のまま残ります。空白と、全角・半角の違いは、そろえて記録します。"
+    )
+
+
+def _picture(sheet: NameSheet, desk: Desk, shown: Shown, zoom: str) -> str:
     if not shown.png:
+        text = (
+            "画像は出しません。"
+            if desk.no_picture
+            else "このページは、代表者の名前を隠した画像を作れません。"
+        )
         return (
-            '<p class="alert">このページは、代表者の名前を隠した画像を作れません。'
+            f'<p class="alert">{text}'
             f"上のリンクから、総務省の PDF を見てください。</p><p>理由：{escape(shown.text)}</p>"
             f'<input type="hidden" form="save" name="zoom" value="{escape(zoom)}">'
         )
@@ -209,10 +247,10 @@ def _picture(sheet: NameSheet, shown: Shown, zoom: str) -> str:
     return f"""<p>{text}</p>
 <fieldset class="zoom"><legend>画像の大きさ</legend>{sizes}</fieldset>
 <div class="picture" tabindex="0" role="region" aria-label="報告書のページ">
-<img src="/donations/{sheet.address}/image" alt="報告書の {sheet.page}ページ"></div>"""
+<img src="{desk.home}/{sheet.address}/image" alt="報告書の {sheet.page}ページ"></div>"""
 
 
-def _row(row: Row, entry: str, checked: Collection[str] | None, why: str) -> str:
+def _row(row: Row, desk: Desk, entry: str, checked: Collection[str] | None, why: str) -> str:
     """checked は、出し直しのときに付いていた印。None なら、記録のとおりに出す。"""
     at = row.line
     undo = (
@@ -238,6 +276,8 @@ def _row(row: Row, entry: str, checked: Collection[str] | None, why: str) -> str
     boxes = ""
     sure = f"o{at}" in (checked or ())
     if row.pending or why or sure:
+        if desk.unit != "社":  # 印を付ければ、個人の名前でも書ける
+            notes.append("入れた名前は、一覧と git に入るファイルに出ます")
         boxes += _box(f"o{at}", "団体の名前だと確かめた", sure)
     if row.pending:
         ticked = row.hidden if checked is None else f"h{at}" in checked
@@ -269,6 +309,7 @@ def _box(name: str, text: str, ticked: bool) -> str:
 
 def pair_page(
     sheet: PairSheet,
+    desk: Desk,
     *,
     urls: Mapping[str, str],
     token: str,
@@ -286,22 +327,22 @@ def pair_page(
         )
         choose = ""
     else:
-        see = "".join(_side(side, urls) for side in sheet.sides)
-        choose = _choose(sheet, sheet.sides)
-    body = f"""{_header(sheet, following, zoom)}
+        see = "".join(_side(side, desk, urls) for side in sheet.sides)
+        choose = _choose(sheet, desk, sheet.sides)
+    body = f"""{_header(sheet, desk, following, zoom)}
 {_notice(notice)}
 <div class="desk grant">
 <section><h2>見る所</h2>{see}</section>
-<section>{_form(sheet, token, f"{keep}{choose}{undo}")}</section></div>"""
+<section>{_form(sheet, desk, token, f"{keep}{choose}{undo}")}</section></div>"""
     return frame(f"{year_name(sheet.year)} {sheet.org}", body, sample=sample, wide=True)
 
 
-def _side(side: Side, urls: Mapping[str, str]) -> str:
+def _side(side: Side, desk: Desk, urls: Mapping[str, str]) -> str:
     several = len({place[0] for place, _ in side.places}) > 1
     links = "".join(
         "<li>"
         + open_link(urls[pdf], page, f"総務省の PDF の {file_name(pdf, page, several=several)}")
-        + f'<br><a href="/donations/{address}">名前を確かめる画面</a></li>'
+        + f'<br><a href="{desk.home}/{address}">名前を確かめる画面</a></li>'
         for (pdf, page), address in side.places
     )
     into = f"（いまは「{escape(side.root)}」にまとめてあります）" if side.root != side.name else ""
@@ -316,17 +357,19 @@ def _side(side: Side, urls: Mapping[str, str]) -> str:
     return f"<h3>{escape(side.name)}</h3><p>{into}合計 {side.total:,}円。{seen}</p><ul>{links}</ul>"
 
 
-def _choose(sheet: PairSheet, sides: tuple[Side, Side]) -> str:
+def _choose(sheet: PairSheet, desk: Desk, sides: tuple[Side, Side]) -> str:
+    records = desk.records
     if sheet.used and sheet.review:
         kept = f"（「{escape(sides[0].root)}」の名前で出しています）" if sheet.review.keep else ""
         return (
-            f"<h2>いまの記録</h2><p><strong>{sheet.review.verdict}</strong>{kept}</p>"
+            f"<h2>いまの記録</h2><p><strong>{records.word(sheet.review.verdict)}</strong>{kept}</p>"
             "<p>変えるときは、取り消してから選び直します。</p>"
         )
     if not sheet.asked:
         return (
             '<p class="alert">前に決めた記録がありますが、いまは使っていません。どちらかの名前が、'
-            "もうほかの名前にまとめてあるか、別の会社と決めてあります。記録を取り消してください。</p>"
+            f"もうほかの名前にまとめてあるか、{records.different}と決めてあります。"
+            "記録を取り消してください。</p>"
         )
     if not sheet.ready:
         return (
@@ -334,19 +377,20 @@ def _choose(sheet: PairSheet, sides: tuple[Side, Side]) -> str:
             "読み違いだったら、名前を直すと1つにまとまります。</p>"
         )
     same = "".join(
-        f'<button name="do" value="{value}">{Verdict.SAME}'
+        f'<button name="do" value="{value}">{records.same}'
         f"（「{escape(side.name)}」の名前で出す）</button>"
         for value, side in zip(KEEPS, sides, strict=True)
     )
-    return f"""<h2>同じ会社ですか</h2>
+    return f"""<h2>{records.same}ですか</h2>
 <p>報告書の住所などで見分けます。分からなければ、決めずに残します。
-同じ会社にすると、2つの額を足して1行にまとめます。団体の全体の合計は変わりません。</p>
+{records.same}にすると、2つの額を足して1行にまとめます。団体の全体の合計は変わりません。</p>
 <div class="buttons">{same}
-<button name="do" value="{DIFFERENT}">{Verdict.DIFFERENT}</button></div>"""
+<button name="do" value="{DIFFERENT}">{records.different}</button></div>"""
 
 
 def sum_page(
     sheet: SumSheet,
+    desk: Desk,
     *,
     token: str,
     sample: bool,
@@ -362,9 +406,15 @@ def sum_page(
     elif refused:
         main = f'<p class="alert">いまは「{SUMMED}」にできません。</p><ul>{refused}</ul>'
     else:
+        rows = (
+            f"{len(view.gifts):,}件の金額をまとめて「{SUMMED}」にします。"
+            if view.gifts
+            else "名前の載った寄附は無く、全額が「その他の寄附」（名前の載っていない分）です。"
+            f"その額を「{SUMMED}」にします。"
+        )
         main = f"""<h2>押すと、認めたことになるもの</h2>
 <p>この団体の明細は、どのページの小計も、全部の合計も、総括表の額と1円まで合い、読めない行も
-読めていないページもありません。{len(view.gifts):,}件の金額をまとめて「{SUMMED}」にします。
+読めていないページもありません。{rows}
 名前と日付の印は変わりません。打ち消し合う2つの読み違いは、足し算では見つかりません。</p>
 <div class="buttons"><button name="do" value="all" class="main">{SUMMED}にして次へ</button></div>"""
     undo = (
@@ -372,7 +422,7 @@ def sum_page(
         if sheet.recorded
         else ""
     )
-    body = f"""{_header(sheet, following, zoom)}
+    body = f"""{_header(sheet, desk, following, zoom)}
 {_notice(notice)}
 <div class="desk grant"><section>
 <table><tbody>
@@ -381,5 +431,5 @@ def sum_page(
 <tr><th scope="row">名前の載った寄附</th><td class="number">{len(view.gifts):,}件</td></tr>
 <tr><th scope="row">明細と総括表</th><td>{view.checked.result}</td></tr>
 </tbody></table></section>
-<section>{_form(sheet, token, f"{keep}{main}{undo}")}</section></div>"""
+<section>{_form(sheet, desk, token, f"{keep}{main}{undo}")}</section></div>"""
     return frame(f"{year_name(sheet.year)} {sheet.org}", body, sample=sample, wide=True)

@@ -14,7 +14,7 @@ from seiji_shikin.screen import SCREEN_FILE
 
 def test_the_sample_has_every_kind_of_number(sample: Path) -> None:
     figures = load_figures(sample / FIGURES_FILE)
-    assert (len({f.org for f in figures}), len({f.year for f in figures})) == (3, 2)
+    assert (len({f.org for f in figures}), len({f.year for f in figures})) == (4, 2)
     values = {f.value for f in figures}
     assert {State.BLANK, State.STATED_UNKNOWN, 0} <= values
     assert {f.checked for f in figures} == set(Checked)
@@ -22,7 +22,7 @@ def test_the_sample_has_every_kind_of_number(sample: Path) -> None:
     assert any(f.more for f in figures)  # またがる交付金
     assert (sample / MARKER).exists()
     screen = json.loads((sample / SCREEN_FILE).read_text("utf-8"))
-    assert len(screen["groups"]) == 5
+    assert len(screen["groups"]) == 6
 
 
 def test_the_sample_has_every_kind_of_grant(sample: Path, monkeypatch: pytest.MonkeyPatch) -> None:

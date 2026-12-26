@@ -223,6 +223,7 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(political, "sections_of_political", lambda: [section])
     monkeypatch.setattr(political, "_digests", lambda: {A: "a"})
     monkeypatch.setattr(political, "_expected", lambda: {KEY: 600})
+    monkeypatch.setattr(political, "_stated", lambda *_: {})  # 総括表は、ここでは作らない
     found = {(p.pdf, p.page): p for p in PAGES}
     monkeypatch.setattr(sorting, "_readable", lambda: (found, {A: "a"}))
 
@@ -471,14 +472,17 @@ def test_read_stops_before_a_page_of_another_kind(
 
 
 def test_check_and_build_write_nothing_of_the_companies(
-    desk: Path, monkeypatch: pytest.MonkeyPatch
+    desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     others = [donations.DONATIONS_FILE, donations.SCREEN_FILE]
     for path in others:
         path.write_text("会社", "utf-8")
     run(monkeypatch, "read")
     before = READS_FILE.read_bytes()
+    capsys.readouterr()
     assert run(monkeypatch, "check") == 1
+    told = capsys.readouterr()
+    assert "読めていない" in told.out and told.err == ""  # 途中で止まったのではない
     assert not political.SCREEN_FILE.exists()
     monkeypatch.setattr(political, "make_from_files", lambda: {"years": [], "orgs": []})
     assert run(monkeypatch, "build") == 0

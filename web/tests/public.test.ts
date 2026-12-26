@@ -15,6 +15,9 @@ const COMMON = new Set([
   'あるか分からない',
   '政党交付金',
   '総務省の交付先の一覧に無い',
+  '団体の名前ではない',
+  '明細のページ',
+  '総括表の額',
 ]);
 
 /** 確認の画面のコードにある、5字以上続く日本語。言葉を足しても、ここは書きかえずに済む */
@@ -22,7 +25,14 @@ const WORDS = [
   '全部見た',
   '見本：',
   ...new Set(
-    ['confirm.py', 'confirm_html.py', 'confirm_server.py'].flatMap((name) => {
+    [
+      'confirm.py',
+      'confirm_html.py',
+      'confirm_server.py',
+      'confirm_donations.py',
+      'confirm_donations_html.py',
+      'confirm_donations_server.py',
+    ].flatMap((name) => {
       const code = readFileSync(resolve('../src/seiji_shikin', name), 'utf8');
       // 説明の文と「#」の行は、画面に出ない
       const shown = code.replace(/^ *"""[^"]*"""$/gm, '').replace(/#.*$/gm, '');
@@ -46,7 +56,7 @@ const BAD: [string, RegExp][] = [
   ['長い文字の並び', /[A-Za-z0-9+/]{160}/],
   [
     '確認の画面の番地',
-    /127\.0\.0\.1|localhost|\[::1\]|0\.0\.0\.0|:518\d|\/page\/|show=|seiji_shikin/,
+    /127\.0\.0\.1|localhost|\[::1\]|0\.0\.0\.0|:518\d|\/(page|donations|political)\/|["'`]\/(donations|political)["'`?]|show=|seiji_shikin/,
   ],
   ['確認の画面の言葉', new RegExp(WORDS.join('|'))],
 ];
@@ -105,6 +115,9 @@ test.each([
   ['assets/f.js', `fetch("http://127.0.0.1:5180/")`],
   ['assets/g.js', `open("http://[::1]:5180/")`],
   ['assets/h.js', 'open("/page/R7-13-none-0123456789ab/image")'],
+  ['assets/h2.js', 'open("/donations/R7-name-0123456789ab")'],
+  ['assets/h3.js', 'open("/political/R7-political-name-0123456789ab")'],
+  ['assets/h4.js', 'open("/political")'],
   ['assets/i.js', 'open("http://[::1]:5181/?show=left")'],
   ['assets/j.js', `const a = "Qk${'AbC0'.repeat(50)}"`],
   ['assets/k.js', `const a = "${['SUk', 'qAAgAAAA'].join('')}"`],

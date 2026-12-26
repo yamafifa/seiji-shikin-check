@@ -77,6 +77,7 @@ from seiji_shikin.sorting import (
     load_all,
     require_readable,
 )
+from seiji_shikin.unsorted import AMOUNTS_FILE, ANSWERS_FILE
 
 FORMS = (Form.SUMMARY, Form.EXPENSE, Form.BUSINESS)  # 画像を出すのは、この3つだけ
 ADDED = "足したページ"
@@ -443,7 +444,10 @@ class Pictures:
 # ---- 今の数字
 
 
-_WATCHED = (FORMS_FILE, DONORS_FILE, SEEN_FILE, FILES_FILE, MANIFEST_FILE, SOURCES_FILE)
+_WATCHED = (
+    *(FORMS_FILE, DONORS_FILE, SEEN_FILE, FILES_FILE, MANIFEST_FILE, SOURCES_FILE),
+    *(ANSWERS_FILE, AMOUNTS_FILE),  # 「不明」のページを、政治団体のページと決めたもの
+)
 
 
 def _marks() -> list[tuple[int, int] | None]:
