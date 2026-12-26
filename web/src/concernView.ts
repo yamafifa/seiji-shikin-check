@@ -16,6 +16,7 @@ const NOTES = [
   '数字の食い違いや大きな変化を見つけて、理由と、比べた数字と、元の PDF のページを出します。「要確認」は、人が元の報告書を見て確かめる所という意味で、良い悪いを決めるものではありません。',
   '1つの読み違いが、いくつものチェックに出ることがあります。数字は、パソコンのソフトなどで読み取ったものです。「未確認」は、まだ人が元の PDF と見比べていないという意味です。',
   `大きな増減は、本年の収入・支出・次の年への繰越しを前の年と比べ、${CHANGE_TEXT}のときに「${CONCERN}」とします。どの党も同じものさしです。`,
+  '会社の寄附の上限は、資本金で決まります。1つの会社が1年に出した寄附を、このアプリにある全部の政党の本部と政治資金団体で足して比べます。支部への寄附と、名前が載っていない寄附（その他の寄附）は入っていません。同じ名前の別の会社は見分けられません。',
 ];
 const MEANING: Record<Answer, string> = {
   要確認: '数字が食い違う所か、決めたものさしを超えた所です。',
@@ -92,7 +93,6 @@ export function concernParts(all: Concern[]): { top: HTMLElement; list: HTMLElem
     heading,
     ...NOTES.map((note) => h('p', { class: 'note' }, note)),
     h('p', {}, all.length === 0 ? summary : `${summary}チェックは全部で${all.length}件です。`),
-    h('p', {}, '会社の寄附の上限を超えていないかは、まだ調べていません。'),
     ...(all.length === 0 ? [] : ANSWERS.map((answer) => answerPart(all, answer))),
   );
   return { top: h('div', { class: 'jump' }, h('p', {}, summary), button), list };

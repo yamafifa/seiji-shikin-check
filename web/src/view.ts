@@ -29,7 +29,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-/** 総務省の PDF へのリンク。どこから来たかは伝えない */
+/** 総務省の PDF と、資本金の出典へのリンク。どこから来たかは伝えない */
 export function outside(
   href: string,
   attributes: Record<string, string>,

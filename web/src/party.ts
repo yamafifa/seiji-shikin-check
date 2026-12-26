@@ -3,6 +3,7 @@ import { concernsOf } from './concern';
 import { concernParts } from './concernView';
 import { amount, type Group, marks, type Num, type Screen, yearName, yen } from './data';
 import { COMPANIES, type Donations, givers, POLITICAL } from './donation';
+import { type Capital, limitConcerns } from './limitConcern';
 import {
   bar,
   type Child,
@@ -222,6 +223,7 @@ export function partyView(
   data: Reports,
   donations: Donations,
   political: Donations,
+  capitals: Capital[],
   party: string,
   year: string,
 ): HTMLElement {
@@ -248,7 +250,10 @@ export function partyView(
     [REPORT, FUND, '政治資金団体の収支報告書は一覧に無い'],
     [GRANT, HEADQUARTERS, 'この年の使途等報告書は一覧に無い'],
   ] as const;
-  const concerns = concernParts(concernsOf(screen, data, donations, political, party, year));
+  const concerns = concernParts([
+    ...concernsOf(screen, data, donations, political, party, year),
+    ...limitConcerns(screen, data, donations, capitals, party, year),
+  ]);
   return h(
     'div',
     {},

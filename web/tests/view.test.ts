@@ -12,7 +12,7 @@ const real: Screen = raw;
 function open(screen: Screen) {
   const root = document.createElement('main');
   history.replaceState(null, '', location.pathname);
-  mount(root, screen, reportsOf(screen), donationsOf(screen), donationsOf(screen));
+  mount(root, screen, reportsOf(screen), donationsOf(screen), donationsOf(screen), []);
   const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
   const click = (index: number) => all('nav button')[index]?.click();
   const names = (section: number) =>

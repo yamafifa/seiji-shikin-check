@@ -1,7 +1,9 @@
 import './style.css';
+import rawCapitals from './capitals.json';
 import type { Screen } from './data';
 import type { Donations } from './donation';
 import rawDonations from './donations.json';
+import type { Capital } from './limitConcern';
 import { mount } from './mount';
 import type { Reports } from './party';
 import rawPolitical from './political.json';
@@ -14,4 +16,5 @@ const donations: Donations = rawDonations;
 const political: Donations = rawPolitical;
 const root = document.getElementById('app');
 if (!root) throw new Error('画面を出す場所がありません');
-mount(root, screen, reports, donations, political);
+const capitals: Capital[] = rawCapitals;
+mount(root, screen, reports, donations, political, capitals);
