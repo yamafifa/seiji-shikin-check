@@ -165,7 +165,8 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(political, "sections_of_political", lambda: [section])
     monkeypatch.setattr(political, "_digests", lambda: {A: "a"})
     monkeypatch.setattr(political, "_expected", lambda: {KEY: 600})
-    monkeypatch.setattr(political, "require_donor", lambda *_: None)
+    found = {(p.pdf, p.page): p for p in PAGES}
+    monkeypatch.setattr(sorting, "_readable", lambda: (found, {A: "a"}))
 
     def soft(_sections: object, _digests: object, path: Path) -> list[str]:
         save_reads(
@@ -240,6 +241,34 @@ def test_the_way_is_kept_in_the_line_adder() -> None:
     assert read[A, 5].way is Way.PERSON
     with pytest.raises(FigureError, match="もう読んである"):
         add_talk(PAGE_5.splitlines(), [section], {A: "a"}, read, donor=Donor.POLITICAL)
+
+
+@pytest.mark.parametrize("page", [1, 2, 3])
+def test_read_stops_before_a_page_of_another_kind(
+    desk: Path, monkeypatch: pytest.MonkeyPatch, page: int
+) -> None:
+    """ページの選び方が間違っていても、個人・会社や団体・不明のページは読まない。"""
+    section = Section(*KEY, ((A, 4), (A, page)))
+    monkeypatch.setattr(political, "sections_of_political", lambda: [section])
+    monkeypatch.setattr(political, "read_soft", lambda *_: pytest.fail("読んだ"))
+    assert run(monkeypatch, "read") == 1
+    assert not (desk / "local/political").exists() and not (desk / READS_FILE).exists()
+
+
+def test_check_and_build_write_nothing_of_the_companies(
+    desk: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    others = [donations.DONATIONS_FILE, donations.SCREEN_FILE]
+    for path in others:
+        path.write_text("会社", "utf-8")
+    run(monkeypatch, "read")
+    before = READS_FILE.read_bytes()
+    assert run(monkeypatch, "check") == 1
+    assert not political.SCREEN_FILE.exists()
+    monkeypatch.setattr(political, "make_from_files", lambda: {"years": [], "orgs": []})
+    assert run(monkeypatch, "build") == 0
+    assert political.SCREEN_FILE.exists() and READS_FILE.read_bytes() == before
+    assert [path.read_text("utf-8") for path in others] == ["会社", "会社"]
 
 
 def test_ditto_is_never_hidden() -> None:

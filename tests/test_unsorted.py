@@ -1,15 +1,27 @@
 """区分が「不明」のページを、2つの手がかりで決める。数字と名前は作り物。"""
 
+import hashlib
+import json
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from seiji_shikin import sorting, unsorted
+from seiji_shikin import donors, sorting, unsorted
+from seiji_shikin.donations import PageRead, Way, save_reads
 from seiji_shikin.fetch import FetchError
+from seiji_shikin.lines import Kind, Line
 from seiji_shikin.sorting import Donor, Page, Verdict
-from seiji_shikin.unsorted import Clues, apply, load_amounts, load_answers, refusal, waiting
+from seiji_shikin.unsorted import (
+    READS_FILE,
+    Clues,
+    apply,
+    load_amounts,
+    load_answers,
+    refusal,
+    waiting,
+)
 
 KEY = ("R7", "みほん党本部")
 A, B = "R7/みほん党本部/a.pdf", "R7/みほん党本部/b.pdf"
@@ -136,6 +148,24 @@ def test_a_page_without_a_form_number_between_them_stops_everything() -> None:
     assert refusal(KEY, pages, replace(CLUES, subtotals={**CLUES.subtotals, (A, 11): (0, "a")}))
 
 
+def test_a_page_without_a_form_number_is_not_opened_by_any_clue() -> None:
+    """様式の番号が読めないページは、答えと金額がそろっていても、寄附の明細とは言えない。"""
+    pages = listed(G, None, G)
+    pages[2] = sheet(3, None, None)
+    clues = Clues(
+        {A: "a"},
+        {(A, 3): (G, "a")},
+        {(A, 3): (frozenset({5}), "a")},
+        {(A, 2): (1, "a"), (A, 4): (2, "a")},
+        {KEY: 8},
+    )
+    assert waiting(pages) == []
+    assert refusal(KEY, pages, clues)
+    assert apply({KEY: pages}, clues) == {KEY: pages}
+    # 番号が読めていれば、同じ手がかりで開く
+    assert political(listed(G, None, G), clues) == [2, 3, 4]
+
+
 def test_a_decided_page_is_not_changed_by_an_answer() -> None:
     clues = answers(p2=(G, "a"), p3=(G, "a"))
     after = {p.page: p.reason for p in apply({KEY: PAGES}, clues)[KEY]}
@@ -203,3 +233,98 @@ def test_company_pages_do_not_change_by_the_answers() -> None:
     from seiji_shikin.donations import sections_of
 
     assert sections_of({KEY: PAGES}) == sections_of(apply({KEY: PAGES}, CLUES))
+
+
+# ---- 命令。元のファイルを置いて、本物の経路を通す
+
+
+def total_line(kind: Kind, amount: int | None) -> Line:
+    return Line(kind, "", amount)
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ([total_line(Kind.PAGE_TOTAL, 7)], 7),
+        ([total_line(Kind.PAGE_TOTAL, 7), total_line(Kind.OTHER, 2)], 9),
+        ([], None),
+        ([total_line(Kind.TOTAL, 7)], None),
+        ([total_line(Kind.PAGE_TOTAL, None)], None),
+        ([total_line(Kind.PAGE_TOTAL, 7), total_line(Kind.PAGE_TOTAL, 7)], None),
+        ([total_line(Kind.PAGE_TOTAL, 7), total_line(Kind.OTHER, None)], None),
+        ([total_line(Kind.PAGE_TOTAL, 7), *[total_line(Kind.OTHER, 1)] * 2], None),
+    ],
+)
+def test_the_total_of_a_page_is_used_only_when_it_is_sure(
+    tmp_path: Path, lines: list[Line], expected: int | None
+) -> None:
+    path = tmp_path / "reads.tsv"
+    row = Line(Kind.ROW, "みほん連盟", 7, "7-1-1")
+    save_reads(path, {(A, 4): PageRead("a", Way.SOFT, (row, *lines))})
+    assert unsorted._subtotals(path) == {(A, 4): (expected, "a")}
+
+
+def place_files(whole: int) -> str:
+    """PDF・台帳・総括表・政治団体の読み。4と6が政治団体、5が不明。"""
+    pdf = sorting.PDFS / A
+    pdf.parent.mkdir(parents=True, exist_ok=True)
+    pdf.write_bytes(b"first")
+    sha256 = hashlib.sha256(b"first").hexdigest()
+    READS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    record = {"url": "", "contents": "", "fetched_on": "", "sha256": sha256, "size": 5, "pages": 9}
+    Path("data/manifest.json").write_text(json.dumps({A: record}), "utf-8")
+    head = "年\t団体\t個人\t会社・団体\t政治団体\t小計\n"
+    Path("data/donor_totals.tsv").write_text(
+        f"{head}{KEY[0]}\t{KEY[1]}\t1\t9999\t{whole}\t{whole + 10000}\n", "utf-8"
+    )
+    save_reads(
+        READS_FILE,
+        {
+            (A, n): PageRead(sha256, Way.SOFT, (total_line(Kind.PAGE_TOTAL, amount),))
+            for n, amount in ((4, 100), (6, 20))
+        },
+    )
+    return sha256
+
+
+def test_the_commands_from_the_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    pages = [*listed(P, C, G, None, G)]
+    asked_for: list[list[tuple[Path, int]]] = []
+
+    def amounts(places: list[tuple[Path, int]]) -> list[set[int]]:
+        asked_for.append(places)
+        return [{0, 3, 50} for _ in places]
+
+    def run(command: str) -> int:
+        monkeypatch.setattr("sys.argv", ["unsorted", command])
+        return unsorted.main()
+
+    monkeypatch.setattr(sorting, "load_sorted", lambda: {KEY: pages})
+    monkeypatch.setattr(donors, "read_totals", amounts)
+    sha256 = place_files(170)
+
+    # 金額を読んでも、人の答えが無ければ開かない
+    assert run("read") == 1
+    assert asked_for == [[(sorting.PDFS / A, 5)]]
+    assert load_amounts(unsorted.AMOUNTS_FILE) == {(A, 5): (frozenset({0, 3, 50}), sha256)}
+    assert sorting.load_all() == {KEY: pages}
+    unsorted.ANSWERS_FILE.write_text(f"{HEAD}{A}\t5\t政治団体\t{sha256}\n", "utf-8")
+    assert run("check") == 0
+    assert "政治団体と決まった" in capsys.readouterr().out
+    assert [p.page for p in sorting.load_all()[KEY] if p.reason.endswith("政治団体")] == [4, 5, 6]
+
+    # 総括表の政治団体の額と合わない
+    place_files(171)
+    assert run("check") == 1 and sorting.load_all() == {KEY: pages}
+
+    # PDF が手元で替われば、読まずに止まる。台帳も替われば、前の答えと金額は使わない
+    place_files(170)
+    (sorting.PDFS / A).write_bytes(b"second")
+    assert run("read") == 1 and len(asked_for) == 1
+    manifest = Path("data/manifest.json")
+    new = hashlib.sha256(b"second").hexdigest()
+    manifest.write_text(manifest.read_text("utf-8").replace(sha256, new), "utf-8")
+    assert run("check") == 1 and sorting.load_all() == {KEY: pages}
