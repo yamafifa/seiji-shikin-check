@@ -1,6 +1,7 @@
 """政治団体の寄附の読み。名前は作り物。最後の2つだけ、本物のファイルを見る。"""
 
 import io
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -323,6 +324,84 @@ def test_a_page_with_only_a_total_is_put_together_as_it_is_checked(way: Way, nam
     assert [g.name for g in gifts].count("みほん会") == names
     matched = donations.check(section, reads, 300).result is Result.MATCH
     assert matched is (names == 3) and (len({g.chain for g in gifts}) == 1) is matched
+
+
+def checked_empty(
+    way: Way, *ends: tuple[Kind, int | None], total: int = 500, unknown: int = 0
+) -> Result:
+    """寄附の行が1つも無い、1ページだけの団体の検算。"""
+    section = Section(*KEY, ((A, 4),), unknown=unknown)
+    lines = tuple(Line(kind, "", amount) for kind, amount in ends)
+    return donations.check(section, {(A, 4): PageRead("a", way, lines)}, total).result
+
+
+EMPTY = ((Kind.PAGE_TOTAL, 0), (Kind.OTHER, 500), (Kind.TOTAL, 500))
+
+
+def test_a_page_a_person_saw_without_gifts_can_match() -> None:
+    """全額が「その他の寄附」のページ。行が無いと言えるのは、人が見て入れたときだけ。"""
+    assert checked_empty(Way.PERSON, *EMPTY) is Result.MATCH
+    for way in (Way.SOFT, Way.TALK):
+        assert checked_empty(way, *EMPTY) is Result.UNKNOWN
+
+
+@pytest.mark.parametrize(
+    ("ends", "total", "expected"),
+    [
+        (EMPTY, 501, Result.MISMATCH),  # 総括表と違う
+        ((EMPTY[0], (Kind.OTHER, 400), EMPTY[2]), 500, Result.MISMATCH),
+        ((EMPTY[0], (Kind.OTHER, None), EMPTY[2]), 500, Result.UNKNOWN),
+        ((EMPTY[0], EMPTY[2]), 500, Result.MISMATCH),  # その他の寄附を書き忘れた
+        (((Kind.PAGE_TOTAL, None), *EMPTY[1:]), 500, Result.UNKNOWN),
+        # 小計があるのに、行を書き忘れた
+        (((Kind.PAGE_TOTAL, 100), (Kind.OTHER, 400), EMPTY[2]), 500, Result.UNKNOWN),
+        (EMPTY[:2], 500, Result.UNKNOWN),  # 合計が無い
+        (((Kind.ROW, 100), *EMPTY), 500, Result.MISMATCH),  # 行があるのに、小計が0
+        (((Kind.ROW, None), *EMPTY), 500, Result.UNKNOWN),
+        (((Kind.SUBTOTAL, 100), *EMPTY), 500, Result.UNKNOWN),
+    ],
+)
+def test_a_page_without_gifts_does_not_match_with_anything_missing(
+    ends: tuple[tuple[Kind, int | None], ...], total: int, expected: Result
+) -> None:
+    assert checked_empty(Way.PERSON, *ends, total=total) is expected
+
+
+def test_a_page_without_gifts_nor_a_page_total() -> None:
+    """行と小計を両方書き忘れたのかもしれない。計算で埋めた小計では「合う」にしない。"""
+    for way in Way:
+        assert checked_empty(way, *EMPTY[1:]) is Result.UNKNOWN
+        assert checked_empty(way, (Kind.TOTAL, 0), total=0) is Result.UNKNOWN
+    assert checked_empty(Way.PERSON, EMPTY[2]) is not Result.MATCH
+
+
+def test_a_page_without_gifts_after_a_closed_page() -> None:
+    first = (row("みほん会", 3), Line(Kind.SUBTOTAL, "", 3), Line(Kind.PAGE_TOTAL, "", 3))
+    last = tuple(
+        Line(kind, "", n) for kind, n in zip((k for k, _ in EMPTY), (0, 497, 500), strict=True)
+    )
+    reads = {(A, 4): PageRead("a", Way.SOFT, first), (A, 5): PageRead("a", Way.PERSON, last)}
+    section = Section(*KEY, ((A, 4), (A, 5)))
+    assert donations.check(section, reads, 500).result is Result.MATCH
+    skipped = replace(section, gaps=frozenset({(A, 5)}))
+    assert donations.check(skipped, reads, 500).result is Result.UNKNOWN
+
+
+def test_a_page_without_gifts_after_an_open_page_is_unknown() -> None:
+    """前のページの寄附者の続きかもしれないとき、区分の分からないページがあるときは決めない。"""
+    assert checked_empty(Way.PERSON, *EMPTY, unknown=1) is Result.UNKNOWN
+    ends = tuple(Line(kind, "", amount) for kind, amount in EMPTY)
+    for before in (PageRead("a", Way.SOFT, (), donations.STOPPED), None):
+        section = Section(*KEY, ((A, 4), (A, 5)))
+        reads = {(A, 5): PageRead("a", Way.PERSON, ends)}
+        if before:
+            reads[A, 4] = before
+        assert donations.check(section, reads, 500).result is Result.UNKNOWN
+    first = (row("みほん会", 1), row(DITTO, 2), Line(Kind.PAGE_TOTAL, "", 3))
+    last = (ends[0], Line(Kind.OTHER, "", 497), ends[2])
+    reads = {(A, 4): PageRead("a", Way.SOFT, first), (A, 5): PageRead("a", Way.PERSON, last)}
+    checked = donations.check(Section(*KEY, ((A, 4), (A, 5))), reads, 500).pages[A, 5]
+    assert checked and checked.result is Result.UNKNOWN
 
 
 def person_read(sha256: str) -> dict[tuple[str, int], PageRead]:
