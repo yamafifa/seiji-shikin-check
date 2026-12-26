@@ -106,6 +106,7 @@ _NAMES = (
     "似た名前、団体の名前か確かめ中のものです。ほかの会社の名前は「未確認」のまま残ります。"
 )
 _PAIRS = "1字だけ違う名前のうち、まとめると上位の顔ぶれか額が変わる組です。"
+_PAIRS += "2つずつ見るので、3つ以上をまとめてはじめて上位に届く組は出ません。"
 _SUMS = (
     f"明細の全部を足した額が、総括表と1円まで合う団体を「{SUMMED}」にします。"
     "1件ずつ報告書と見比べた「確認済み」とは別の印です。"
@@ -152,7 +153,7 @@ def names_page(
     zoom: str,
     notice: str = "",
     entries: Mapping[int, str] | None = None,
-    checked: Collection[str] = (),
+    checked: Collection[str] | None = None,
     why: Mapping[str, str] | None = None,
 ) -> str:
     """entries・checked・why は、保存できなかったときの、打った名前と印と、直してほしいわけ。"""
@@ -211,7 +212,8 @@ def _picture(sheet: NameSheet, shown: Shown, zoom: str) -> str:
 <img src="/donations/{sheet.address}/image" alt="報告書の {sheet.page}ページ"></div>"""
 
 
-def _row(row: Row, entry: str, checked: Collection[str], why: str) -> str:
+def _row(row: Row, entry: str, checked: Collection[str] | None, why: str) -> str:
+    """checked は、出し直しのときに付いていた印。None なら、記録のとおりに出す。"""
     at = row.line
     undo = (
         f'<button name="item" value="{at}" aria-label="{at}行目の名前の確認を取り消す">'
@@ -234,10 +236,11 @@ def _row(row: Row, entry: str, checked: Collection[str], why: str) -> str:
     elif g.name != g.read:
         notes.append(f"前の読み {escape(g.read)}")
     boxes = ""
-    if row.pending or why or f"o{at}" in checked:
-        boxes += _box(f"o{at}", "団体の名前だと確かめた", f"o{at}" in checked)
+    sure = f"o{at}" in (checked or ())
+    if row.pending or why or sure:
+        boxes += _box(f"o{at}", "団体の名前だと確かめた", sure)
     if row.pending:
-        ticked = f"h{at}" in checked if checked or why else row.hidden
+        ticked = row.hidden if checked is None else f"h{at}" in checked
         boxes += _box(f"h{at}", "団体の名前ではない（名前はどこにも書かない）", ticked)
     if g.status is Status.FIXED:
         state = f"<strong>{g.status}</strong>"
@@ -245,12 +248,15 @@ def _row(row: Row, entry: str, checked: Collection[str], why: str) -> str:
         state = '<span class="seen">確認済み<br>（団体の名前ではない）</span>'
     else:
         state = f'<span class="{"seen" if g.status in SEEN else "soft"}">{g.status}</span>'
+    count, more = g.below
+    below = f"<br><small>下の「〃」{count}件（{more:,}円）も同じ名前</small>" if count else ""
     invalid = f' aria-invalid="true" aria-describedby="why{at}"' if why else ""
     return (
         f'<tr><td class="giver"><input class="name" id="n{at}" name="n{at}" value="{escape(entry)}"'
         f' maxlength="200" aria-label="{at}行目の名前"{invalid}>'
         f"{''.join(f'<small>{n}</small>' for n in notes)}{boxes}</td>"
-        f'<td class="number">{_yen(g.amount)}<br>{_date(g.date)}</td><td>{state}{undo}</td></tr>'
+        f'<td class="number">{_yen(g.amount)}<br>{_date(g.date)}{below}</td>'
+        f"<td>{state}{undo}</td></tr>"
     )
 
 

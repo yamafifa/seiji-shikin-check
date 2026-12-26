@@ -13,7 +13,7 @@ from PIL import Image
 
 from fakes import Answer, Browser
 from seiji_shikin import confirm_donations, sorting
-from seiji_shikin.collect import MANIFEST_FILE
+from seiji_shikin.collect import LOCAL, MANIFEST_FILE
 from seiji_shikin.confirm_donations import (
     Board,
     NameSheet,
@@ -42,6 +42,7 @@ from seiji_shikin.donations import (
     pair_basis,
 )
 from seiji_shikin.donors import TOTALS_FILE
+from seiji_shikin.fetch import one_writer
 from seiji_shikin.figures import FIGURES_FILE
 from seiji_shikin.pages import LayoutError
 from seiji_shikin.reviews import REVIEWS_FILE
@@ -251,6 +252,7 @@ def test_seeing_a_page_confirms_only_its_names(browser: Browser) -> None:
     text = browser.get(names(7)).text
     assert "見本太郎" not in text
     assert "確かめ中" not in text  # 番号も出さない
+    assert text.count("下の「〃」1件（1,000,000円）も同じ名前") == 1
     answer = browser.press(names(7), "all")
     assert "note=rest" in answer.headers["Location"]  # 伏せた名前が、まだ残る
     states = {name: c["status"] for name, c in companies().items()}
@@ -272,6 +274,7 @@ def test_a_name_can_be_fixed_and_put_back(browser: Browser) -> None:
     assert sum(g["amount"] for g in found["みほん協同組合"]["gifts"]) == 3_500_000
     assert list(found)[1] == "みほん協同組合"  # 順位が上がる
     assert whole() == total
+    assert LEAGUE not in NAMES_FILE.read_text("utf-8")  # 個人の名前が混じった読みを、写さない
     page = browser.get(names(8)).text
     assert f"前の読み {LEAGUE}" in page
     assert "直した" in page
@@ -325,7 +328,7 @@ def test_a_person_is_seen_but_never_written(browser: Browser) -> None:
     assert browser.press(names(7), "all", {"h6": "on"}).code == 303
     assert companies()[None]["status"] == "確認済み"
     (record,) = (r for r in load_donation_reviews().names.values() if r.line == 6)
-    assert (record.seen, record.name) == ("（確かめ中1）", NOT_ORGANIZATION)
+    assert record.name == NOT_ORGANIZATION
     assert "団体ではない" not in SCREEN_FILE.read_text("utf-8")
     assert "団体の名前ではない）" in browser.get(names(7)).text
     assert browser.press(names(7), "all").code == 303  # そのままもう一度押せる
@@ -416,6 +419,107 @@ def test_a_half_write_is_told_and_can_be_made_whole(
     assert "donations build" in answer.text
     assert NAMES_FILE.exists()
     assert "見本連合会" in donation_bytes(make_from_files()).decode()
+
+
+# 取り消しと、出し直し
+
+
+def ticked(text: str, name: str) -> bool:
+    (tag,) = re.findall(rf'<input type="checkbox" name="{name}"[^>]*>', text)
+    return " checked" in tag
+
+
+def test_an_undone_mark_is_not_left_on_the_page(browser: Browser) -> None:
+    """ほかの行に打った名前を残して出し直しても、取り消した印は付いていない。"""
+    path = names(7)
+    browser.press(path, "all", {"h6": "on"})
+    answer = browser.post(path, browser.fields(path) | {"n4": "みほん協同組合", "item": "6"})
+    assert answer.code == 200
+    assert "まだ保存していません" in answer.text
+    assert 'value="みほん協同組合"' in answer.text
+    assert not ticked(answer.text, "h6")
+    assert not [r for r in load_donation_reviews().names.values() if r.line == 6]
+    # 全部の取り消しでも同じ
+    browser.press(path, "all", {"h6": "on"})
+    assert browser.press(path, "undo").code == 303
+    assert not ticked(browser.get(path).text, "h6")
+
+
+def test_marks_not_saved_yet_are_kept_and_told(browser: Browser) -> None:
+    path = names(7)
+    browser.press(path, "changed", {"n5": "みほん協同組合"})
+    answer = browser.post(path, browser.fields(path) | {"h6": "on", "item": "5"})
+    assert answer.code == 200
+    assert "まだ保存していません" in answer.text
+    assert ticked(answer.text, "h6")
+    # 記録のある印を外した所も、付け直さない
+    browser.press(path, "all", {"h6": "on"})
+    fields = browser.fields(path) | {"n6": "みほん協会", "item": "5"}
+    del fields["h6"]
+    answer = browser.post(path, fields)
+    assert answer.code == 200
+    assert not ticked(answer.text, "h6")
+    assert 'value="みほん協会"' in answer.text
+
+
+def busy(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(confirm_donations, "one_writer", lambda local: one_writer(local, wait=0.1))
+
+
+def test_a_failed_undo_keeps_what_was_typed(
+    browser: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = names(7)
+    browser.press(path, "all")
+    before = contents()
+    busy(monkeypatch)
+    fields = browser.fields(path) | {"n4": "みほん協同組合", "h6": "on", "item": "5"}
+    with one_writer(LOCAL):
+        answer = browser.post(path, fields)
+    assert answer.code == 500
+    assert "取り消していません" in answer.text
+    assert 'value="みほん協同組合"' in answer.text
+    assert ticked(answer.text, "h6")
+    assert contents() == before
+
+
+def test_an_old_window_is_refused_before_waiting(
+    browser: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """待ってから断ると、古い値と新しい指紋の組で出し直し、別の窓の直しが消える。"""
+    path = names(7)
+    old = browser.fields(path)
+    browser.press(path, "changed", {"n5": "みほん協同組合"})
+    busy(monkeypatch)
+    with one_writer(LOCAL):
+        answer = browser.post(path, old | {"do": "all"})
+    assert answer.code == 409
+    assert 'value="みほん協同組合"' in answer.text
+
+
+@pytest.mark.parametrize("what", ["all", "undo"])
+def test_a_failure_after_saving_does_not_say_it_was_not_saved(
+    browser: Browser, monkeypatch: pytest.MonkeyPatch, what: str
+) -> None:
+    path = only(SumSheet)
+    if what == "undo":
+        browser.press(path, "all")
+    fields = browser.fields(path) | {"do": what}
+    before = contents()
+    real = confirm_donations.DonationWork.now
+    calls = []
+
+    def now(work: confirm_donations.DonationWork) -> Board:
+        calls.append(1)
+        if len(calls) > 1:  # 保存の後の、読み直し
+            raise OSError
+        return real(work)
+
+    monkeypatch.setattr(confirm_donations.DonationWork, "now", now)
+    answer = browser.post(path, fields)
+    assert answer.code == 500
+    assert "していません" not in answer.text
+    assert contents() != before
 
 
 # 似た名前の組
@@ -611,6 +715,19 @@ def test_amounts_go_back_and_are_told(browser: Browser, change: Callable[[], Non
     assert browser.press(path, "all").code == 409  # 今の指紋でも、押せない
     assert browser.press(path, "undo").code == 303
     assert "金額を未確認に戻した" not in browser.get("/donations").text
+
+
+def test_a_group_whose_pages_are_missing_is_shown(browser: Browser) -> None:
+    """総括表に額があるのに、明細のページが無い。だまって、見る所から消さない。"""
+    assert "ためし党" not in browser.get("/donations").text  # 0円なら、確かめるものが無い
+    text = TOTALS_FILE.read_text("utf-8")
+    assert text.count("ためし党\t100000\t0\t0\t100000") == 1
+    TOTALS_FILE.write_text(
+        text.replace("ためし党\t100000\t0\t0\t100000", "ためし党\t0\t100000\t0\t100000"), "utf-8"
+    )
+    listed = browser.get("/donations").text
+    assert "ためし党" in listed
+    assert "にできない団体が 1つあります" in listed
 
 
 def test_fixing_the_summary_in_the_other_page_takes_the_mark_away(browser: Browser) -> None:

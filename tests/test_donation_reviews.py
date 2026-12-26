@@ -1,6 +1,6 @@
 """人が寄附の名前と金額を確かめた記録と、それを読みに当てた結果。会社の名前は作り物。"""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from pathlib import Path
 
@@ -26,12 +26,15 @@ from seiji_shikin.donations import (
     Place,
     Reads,
     Section,
+    Stated,
     View,
     Way,
+    gifts_of,
     hide_names,
     pair_basis,
     review_problems,
     view_of,
+    with_names,
 )
 from seiji_shikin.figures import FigureError, State, Status, Value
 from seiji_shikin.lines import DITTO, Kind, Line
@@ -76,20 +79,33 @@ def view(
     *,
     total: int | None = None,
     stated: Value | None = None,
+    source: str = "総括表の指紋",
     unknown: int = 0,
 ) -> tuple[View, DonationReviews]:
     whole = total_of(reads) if total is None else total
     reviews = DonationReviews(
-        {r.key: r for r in names or []},
+        {r.key: r for r in bound(reads, names or [])},
         {r.key: r for r in pairs or []},
         {r.key: r for r in sums or []},
     )
     section = Section(*KEY, tuple(sorted(reads)), unknown)
-    return view_of(section, reads, whole, whole if stated is None else stated, reviews), reviews
+    now = Stated(whole if stated is None else stated, source)
+    return view_of(section, reads, whole, now, reviews), reviews
+
+
+def bound(reads: Reads, reviews: Iterable[NameReview]) -> list[NameReview]:
+    """name で作った記録を、この読みを見て書いたものにする。"""
+    section = Section(*KEY, tuple(sorted(reads)))
+    gifts, _ = with_names(gifts_of(section, reads), reads, {})
+    bases = {g.spot: g.basis for g in gifts if g.written}
+    return [replace(r, basis=bases.get(r.key, "ほか")) if r.basis == NOW else r for r in reviews]
+
+
+NOW = "今の読み"
 
 
 def name(place: Place, line: int, seen: str, new: str = "", sha256: str = "指紋") -> NameReview:
-    return NameReview(*place, line, sha256, seen, new or seen)
+    return NameReview(*place, line, sha256, NOW, new or seen)
 
 
 def shown(v: View) -> list[tuple[str | None, int, Status]]:
@@ -139,8 +155,7 @@ def test_a_fixed_name_moves_its_dittos_and_changes_the_order_but_not_the_sum() -
     "review",
     [
         name(ONE, 1, "甲組合", sha256="別の指紋"),
-        name(ONE, 1, "甲粗合", "甲組合"),  # 見たときの読みが違う
-        name(ONE, 2, "甲組合"),
+        replace(name(ONE, 1, "甲組合"), basis="前の指紋"),  # 見たときの読みが違う
         name(TWO, 1, "甲組合"),
         name(("R7/ほか/a.pdf", 1), 1, "甲組合"),
         name(ONE, 1, "甲組合", NOT_ORGANIZATION),  # 名前を出したまま「見た」にしない
@@ -163,6 +178,63 @@ def test_a_hidden_name_is_shown_only_when_a_person_says_it_is_an_organization() 
         reads, [name(ONE, 1, pending[0], "見本商店"), name(ONE, 2, pending[1], NOT_ORGANIZATION)]
     )
     assert shown(v) == [("見本商店", 5, FIXED), (None, 3, SEEN)]
+
+
+def record_of(reads: Reads, review: NameReview) -> NameReview:
+    (record,) = bound(reads, [review])
+    return record
+
+
+def test_a_record_of_another_line_is_not_used() -> None:
+    reads = pages([row("甲組合", 5), row("甲組合", 5)])
+    record = replace(record_of(reads, name(ONE, 1, "甲組合")), line=2)
+    v, reviews = view(reads, [record])
+    assert {g.status for g in v.gifts} == {NOT_YET}
+    assert len(review_problems([v], reviews)) == 1
+
+
+def test_a_hidden_record_does_not_move_to_another_person() -> None:
+    """上に伏せる行が増えると、番号は次の人にずれる。前の記録は、増えた行に当てない。"""
+    for new in ("見本商店", NOT_ORGANIZATION):
+        reads = pages([row("甲組合", 5), row("見本太郎", 2)])
+        record = record_of(reads, name(ONE, 2, "", new))
+        assert shown(view(reads, [record])[0])[1][2] in (SEEN, FIXED)
+        for amount in (1, 2):  # 同じ額でも、当てない
+            more = pages([row("甲組合", 5), row("見本花子", amount), row("見本太郎", 2)])
+            v, reviews = view(more, [record])
+            assert {(c.name, c.status) for c in v.groups} == {("甲組合", NOT_YET), (None, NOT_YET)}
+            assert len(review_problems([v], reviews)) == 1
+
+
+def test_a_number_that_changed_elsewhere_keeps_the_record() -> None:
+    reads = pages([row("甲組合", 5)], [row("見本太郎", 2)])
+    record = record_of(reads, name(TWO, 1, "", "見本商店"))
+    moved = pages([row("見本花子", 5)], [row("見本太郎", 2)])
+    assert moved[TWO].lines[0].name != reads[TWO].lines[0].name
+    v, reviews = view(moved, [record])
+    assert ("見本商店", 2, FIXED) in shown(v)
+    assert review_problems([v], reviews) == []
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        pages([row("甲組合", 5), row(DITTO, 3), subtotal(8)], [row("丙組合", 1)]),
+        pages([row("甲組合", 5), row("乙組合", 3)], [row("丙組合", 2)]),  # ほかのページだけ
+        pages([row("甲組合", 5)], [row(DITTO, 1), subtotal(6)]),  # 次のページに続いた
+    ],
+)
+def test_amounts_joined_to_a_name_later_are_not_seen(after: Reads) -> None:
+    """見たあとに、下の行が「〃」に変わって額が増えたら、もう一度見る。"""
+    base = {
+        True: pages([row("甲組合", 5), row("乙組合", 3)], [row("丙組合", 1)]),
+        False: pages([row("甲組合", 5)], [row("丙組合", 1)]),
+    }[len(after[ONE].lines) > 2]
+    record = record_of(base, name(ONE, 1, "甲組合"))
+    v, reviews = view(after, [record])
+    kept = after[ONE].lines == base[ONE].lines and after[TWO].lines[0].name != DITTO
+    assert shown(v)[0][2] is (SEEN if kept else NOT_YET)
+    assert len(review_problems([v], reviews)) == (0 if kept else 1)
 
 
 # 見る所
@@ -315,6 +387,7 @@ BROKEN: dict[str, tuple[Reads, dict[str, int], set[str]]] = {
         {},
         {"読めない"},
     ),
+    "だれの続きか決まらない": (pages([row("甲組合", 5), row(DITTO, 1)]), {}, {"読めない"}),
     "日付が読めない": (
         lines(GOOD, ONE, lambda x: [replace(x[0], date=""), *x[1:]]),
         {},
@@ -345,6 +418,13 @@ def test_amounts_are_not_agreed_when_any_condition_is_missing(why: str) -> None:
     assert len(review_problems([v], reviews)) == 1
 
 
+def test_amounts_go_back_when_the_summary_is_another_pdf() -> None:
+    v, reviews = view(GOOD, sums=[agreed(GOOD)], source="別の指紋")
+    assert v.refused == ()
+    assert not v.summed
+    assert len(review_problems([v], reviews)) == 1
+
+
 def test_a_total_nobody_can_read_is_not_agreed() -> None:
     v, _ = view(GOOD, sums=[agreed(GOOD)], stated=State.UNREADABLE)
     assert not v.summed
@@ -370,7 +450,7 @@ def test_amounts_go_back_when_the_grounds_change(changed: Reads) -> None:
 
 
 def test_a_group_without_pages_has_nothing_to_agree() -> None:
-    v = view_of(Section(*KEY, ()), {}, 0, 0, DonationReviews())
+    v = view_of(Section(*KEY, ()), {}, 0, Stated(0, ""), DonationReviews())
     assert v.refused
     assert v.checked.result is Result.MATCH
 
@@ -406,7 +486,7 @@ def test_saving_and_loading_gives_the_same(folder: Path) -> None:
         f"{PDF}\t1\t1\t指紋\t見本太郎\t",
         f"{PDF}\t1\t1\t\t見本太郎\t見本太郎",
         f"{PDF}\t1\t01\t指紋\t見本太郎\t見本太郎",
-        f"{PDF}\t1\t1\t指紋\t見本 太郎\t見本太郎",
+        f"{PDF}\t1\t1\t指紋\t指紋\t見本 太郎",
         f"{PDF}\t1\t1\t指紋\t見本太郎\t見本太郎\t",
         f"{PDF}\t1\t2\t指紋\t見本太郎\t見本太郎",  # 上の行と同じ所
     ],

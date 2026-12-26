@@ -5,10 +5,11 @@
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from functools import partial
 
-from seiji_shikin.confirm import EntryError, HalfSavedError, StaleError, pdf_urls
-from seiji_shikin.confirm_donations import DonationWork, NameSheet, PairSheet, Sheet
+from seiji_shikin.confirm import STALE, EntryError, HalfSavedError, StaleError, pdf_urls
+from seiji_shikin.confirm_donations import DonationWork, NameSheet, PairSheet, Sheet, SumSheet
 from seiji_shikin.confirm_donations_html import (
     DIFFERENT,
     KEEPS,
@@ -64,45 +65,46 @@ class DonationPages:
         if zoom not in ZOOMS:
             raise Refused(400, "読めない形です")
         try:
+            # 保存を待つ間に止まると、今の指紋で画面を出し直す。古い窓なら、その前に断る
+            if sheet.stamp != stamp:
+                raise StaleError(STALE)
             if isinstance(sheet, NameSheet):
-                return self._names(sheet, stamp, what, item, fields, zoom)
+                return self._names(sheet, what, item, fields, zoom)
             if fields or item is not None:
                 raise Refused(400, "読めない形です")
-            if what == "undo":
-                undo = self._work.undo_pair if isinstance(sheet, PairSheet) else self._work.undo_sum
-                undo(sheet.address, stamp)
-                return self._undone(sheet, zoom)
-            if isinstance(sheet, PairSheet):
-                keeps = dict(zip(KEEPS, (sheet.first, sheet.second), strict=True))
-                if what not in (*keeps, DIFFERENT):
-                    raise Refused(400, "どのボタンか分かりません")
-                self._work.save_pair(sheet.address, stamp, keeps.get(what))
-            elif what == "all":
-                self._work.save_sum(sheet.address, stamp)
-            else:
-                raise Refused(400, "どのボタンか分かりません")
-            return self._on(sheet, zoom)
+            return self._pair_or_sum(sheet, what, zoom)
         except StaleError as error:
             now = self._work.now().sheet(sheet.address)
             if now is None:
                 raise Refused(409, MOVED) from error
             return self._page(409, now, str(error), zoom)
-        except EntryError as error:  # 名前の画面の分は _names が返す
-            return self._page(422, sheet, "保存していません。" + "".join(error.why.values()), zoom)
         except HalfSavedError as error:
             page = message_page("途中で止まりました", str(error), sample=self._sample)
             return Reply(500, page.encode())
+
+    def _pair_or_sum(self, sheet: PairSheet | SumSheet, what: str, zoom: str) -> Reply:
+        work, at = self._work, (sheet.address, sheet.stamp)
+        do: Callable[[], None]
+        if isinstance(sheet, PairSheet):
+            keeps = {**dict(zip(KEEPS, (sheet.first, sheet.second), strict=True)), DIFFERENT: None}
+            known = {name: partial(work.save_pair, *at, keep) for name, keep in keeps.items()}
+            known["undo"] = partial(work.undo_pair, *at)
+        else:
+            known = {"all": partial(work.save_sum, *at), "undo": partial(work.undo_sum, *at)}
+        if what not in known:
+            raise Refused(400, "どのボタンか分かりません")
+        do = known[what]
+        try:
+            do()
+        except EntryError as error:
+            return self._page(422, sheet, "保存していません。" + "".join(error.why.values()), zoom)
         except (FetchError, FigureError, OSError) as error:
             return self._page(500, sheet, f"保存していません。{tell(error)}", zoom)
+        # ここから後の失敗では、「保存していません」と言わない
+        return self._undone(sheet, zoom) if what == "undo" else self._on(sheet, zoom)
 
     def _names(
-        self,
-        sheet: NameSheet,
-        stamp: str,
-        what: str,
-        item: str | None,
-        fields: Mapping[str, str],
-        zoom: str,
+        self, sheet: NameSheet, what: str, item: str | None, fields: Mapping[str, str], zoom: str
     ) -> Reply:
         found = {name: _FIELD.fullmatch(name) for name in fields}
         if None in found.values():
@@ -113,25 +115,14 @@ class DonationPages:
             kinds[match[1]][int(match[2])] = fields[name]
         entries = kinds["n"]
         checked = [name for name in fields if name[0] != "n"]
-        shown = {r.line: r.shown for r in sheet.rows if r.gift}
         if what == "undo" or item is not None:
-            lines = {str(r.line): r.line for r in sheet.rows}
-            if item is not None and item not in lines:
-                raise StaleError("画面の項目が今と違うので、保存していません")
-            line = None if item is None else lines[item]
-            self._work.undo_names(sheet.address, stamp, line)
-            typed = {k: v for k, v in entries.items() if k != line and k in shown and v != shown[k]}
-            after = self._work.now().sheet(sheet.address)
-            if typed and isinstance(after, NameSheet):
-                note = "取り消しました。ほかの欄に打った名前は、まだ保存していません"
-                return self._page(200, after, note, zoom, typed, checked)
-            return self._undone(sheet, zoom)
+            return self._undo_names(sheet, item, entries, checked, zoom)
         if what not in ("all", "changed"):
             raise Refused(400, "どのボタンか分かりません")
         try:
             count = self._work.save_names(
                 sheet.address,
-                stamp,
+                sheet.stamp,
                 entries,
                 organizations=kinds["o"].keys(),
                 hidden=kinds["h"].keys(),
@@ -151,9 +142,39 @@ class DonationPages:
         after = self._work.now().sheet(sheet.address)
         if after is not None and after.left:
             return _go(sheet, "rest", zoom)
+        shown = {r.line: r.shown for r in sheet.rows if r.gift}
         if any(text != shown.get(line) for line, text in entries.items()):
             return _go(sheet, "look", zoom)
         return self._on(sheet, zoom)
+
+    def _undo_names(
+        self,
+        sheet: NameSheet,
+        item: str | None,
+        entries: Mapping[int, str],
+        checked: list[str],
+        zoom: str,
+    ) -> Reply:
+        """取り消した行は元に戻し、ほかの行の、保存していない名前と印は残す。"""
+        lines = {str(r.line): r.line for r in sheet.rows}
+        if item is not None and item not in lines:
+            raise StaleError("画面の項目が今と違うので、保存していません")
+        line = None if item is None else lines[item]
+        try:
+            self._work.undo_names(sheet.address, sheet.stamp, line)
+        except (FetchError, FigureError, OSError) as error:
+            text = f"取り消していません。{tell(error)}"
+            return self._page(500, sheet, text, zoom, entries, checked)
+        gone = {r.line for r in sheet.rows if (r.recorded if line is None else r.line == line)}
+        kept = [r for r in sheet.rows if r.gift and r.line not in gone]
+        typed = {r.line: entries[r.line] for r in kept if entries.get(r.line, r.shown) != r.shown}
+        marks = [f"{kind}{r.line}" for r in kept for kind in "oh" if f"{kind}{r.line}" in checked]
+        after = self._work.now().sheet(sheet.address)
+        saved = [f"h{r.line}" for r in kept if r.hidden]
+        if (typed or marks != saved) and isinstance(after, NameSheet):
+            note = "取り消しました。ほかの行の、打った名前と付けた印は、まだ保存していません"
+            return self._page(200, after, note, zoom, typed, marks)
+        return self._undone(sheet, zoom)
 
     def _undone(self, sheet: Sheet, zoom: str) -> Reply:
         """記録だけが残っていた画面は、取り消すと一覧から消える。"""
@@ -202,7 +223,7 @@ class DonationPages:
                 zoom=zoom,
                 notice=notice,
                 entries=entries,
-                checked=checked or (),
+                checked=checked,
                 why=why,
             )
         elif isinstance(sheet, PairSheet):

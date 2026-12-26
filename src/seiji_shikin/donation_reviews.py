@@ -49,13 +49,12 @@ class NameReview:
     page: int
     line: int
     sha256: str
-    seen: str  # 見比べたときの読み。「確かめ中」の番号のこともある
+    basis: str  # 見比べたときの読みの指紋（donations.name_basis）。元の読みは書かない
     name: str  # 人が報告書で見た名前。団体でなければ NOT_ORGANIZATION
 
     def __post_init__(self) -> None:
-        if self.page < 1 or self.line < 1 or not self.pdf or not self.sha256:
+        if self.page < 1 or self.line < 1 or not self.pdf or not self.sha256 or not self.basis:
             raise ValueError
-        check_name(self.seen)
         check_name(self.name)
 
     @property
@@ -153,7 +152,7 @@ def _load[T: (NameReview, PairReview, SumReview)](
 
 def _name(row: dict[str, str]) -> NameReview:
     at = _whole(row["page"]), _whole(row["line"])
-    return NameReview(row["pdf"], *at, row["sha256"], row["seen"], row["name"])
+    return NameReview(row["pdf"], *at, row["sha256"], row["basis"], row["name"])
 
 
 def _pair(row: dict[str, str]) -> PairReview:

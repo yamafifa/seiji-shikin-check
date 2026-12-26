@@ -212,11 +212,14 @@ const isSummed = (g: Group, data: DonationOrg) =>
   data.sum === SUMMED && data.result === '合う' && inSummary(g).value === data.total;
 
 /** 名前を人が見た会社の数。上から続けて見た分と、ほかを分ける */
-function namesSeen(companies: Company[]): string {
+function namesSeen({ companies, unread, unnamed }: DonationOrg): string {
   const count = companies.filter(seen).length;
   const rest = `残りの${(companies.length - count).toLocaleString('ja-JP')}社は未確認`;
   if (count === 0) return 'まだ人が見ていない（全部が未確認）';
-  if (count === companies.length) return `全部の${count.toLocaleString('ja-JP')}社を人が見た`;
+  if (count === companies.length) {
+    const whole = unread.length > 0 || unnamed.length > 0 ? '名前の分かる' : '全部の';
+    return `${whole}${count.toLocaleString('ja-JP')}社を人が見た`;
+  }
   const first = companies.findIndex((company) => !seen(company));
   if (first === 0) return `人が見たのは${count}社だけ（1位はまだ）。${rest}`;
   const more = count > first ? `。ほかに${count - first}社も見た` : '';
@@ -232,7 +235,7 @@ function howFar(g: Group, data: DonationOrg): HTMLElement {
     'ul',
     { class: 'checks' },
     h('li', {}, `金額：${money}`),
-    h('li', {}, `名前：${namesSeen(data.companies)}`),
+    h('li', {}, `名前：${namesSeen(data)}`),
     h('li', {}, '日付：検算も確認もしていない'),
   );
 }

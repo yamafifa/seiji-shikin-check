@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 
 from PIL import Image
 
+from seiji_shikin.check import Result
 from seiji_shikin.collect import LOCAL
 from seiji_shikin.confirm import STALE, EntryError, HalfSavedError, Pictures, Shown, StaleError
 from seiji_shikin.donation_reviews import (
@@ -114,7 +115,7 @@ class NameSheet:
         for r in self.rows:
             g = r.gift
             parts += [r.line, r.recorded, r.hidden]
-            parts += [g.read, g.name, g.status, g.amount, g.date] if g else [None]
+            parts += [g.read, g.name, g.status, g.basis] if g else [None]
         return digest(parts)
 
 
@@ -286,7 +287,8 @@ def make_board(reviews: DonationReviews) -> Board:
     sums: list[Sheet] = [
         SumSheet(v, v.key in reviews.sums)
         for v in views
-        if v.section.places or v.key in reviews.sums
+        # 0円で、明細のページも無い団体は、確かめるものが無い
+        if v.section.places or v.key in reviews.sums or v.checked.result is not Result.MATCH
     ]
     return Board([*names, *pairs, *sums], problems, views, reads)
 
@@ -425,7 +427,7 @@ class DonationWork:
                 same = name == (NOT_ORGANIZATION if row.hidden else row.gift.name)
                 if name and (everything or not same):
                     at = sheet.pdf, sheet.page, line
-                    found[at] = NameReview(*at, sheet.sha256, row.gift.read, name)
+                    found[at] = NameReview(*at, sheet.sha256, row.gift.basis, name)
             if why:
                 raise EntryError(why)
             if found:

@@ -22,6 +22,7 @@ from seiji_shikin.donations import (
     Place,
     Reads,
     Section,
+    Stated,
     View,
     Way,
     add_talk,
@@ -863,7 +864,7 @@ class World:
 
     def views(self) -> list[View]:
         return [
-            view_of(s, self.reads, total, total, self.reviews)
+            view_of(s, self.reads, total, Stated(total, ""), self.reviews)
             for s in self.sections
             for total in [self.expected[s.year, s.org]]
         ]
@@ -950,7 +951,7 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "sections_of": lambda _: [SECTION],
         "_digests": lambda: DIGESTS,
         "_expected": lambda: world.expected,
-        "_stated": lambda: world.expected,
+        "_stated": lambda: {k: Stated(v, "") for k, v in world.expected.items()},
         "load_donation_reviews": lambda: world.reviews,
         "load_sources": lambda _: world.sources,
         "load_files": lambda _: {"R7": [world.main, world.fund]},
@@ -1030,7 +1031,8 @@ def test_build_writes_the_screen_from_the_file_in_git(desk: Path) -> None:
 
 def test_the_saved_screen_file_is_up_to_date() -> None:
     """読みを変えて、作り直すのを忘れていないか。"""
-    assert SCREEN_FILE.read_bytes() == donation_bytes(make_from_files())
+    same = SCREEN_FILE.read_bytes() == donation_bytes(make_from_files())
+    assert same  # 落ちたときに、中身が出ないように
 
 
 def test_no_name_without_the_words_of_an_organization_is_in_git() -> None:

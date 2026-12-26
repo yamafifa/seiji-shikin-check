@@ -534,6 +534,8 @@ class Gift:
     written: bool  # 名前が書いてある行か（「〃」でない）
     read: str = ""  # 名前が書いてある行の、人の記録を当てる前の名前
     status: Status = Status.UNCONFIRMED  # 名前を人が見たか。「〃」は、その上の名前と同じ
+    basis: str = ""  # 名前が書いてある行の、人の記録と結ぶ指紋
+    below: tuple[int, int] = (0, 0)  # 下に続く「〃」の数と、足した額
 
     @property
     def spot(self) -> Spot:
@@ -596,13 +598,41 @@ def gifts_of(section: Section, reads: Reads) -> list[Gift]:
     return result
 
 
+def _lines_basis(lines: Iterable[Line]) -> list[object]:
+    """伏せた名前の番号は、ほかの行が増えると変わるので入れない。"""
+    parts: list[object] = []
+    for x in lines:
+        parts += [x.kind, "（確かめ中）" if is_pending(x.name) else x.name, x.amount, x.date]
+    return parts
+
+
+def name_basis(gift: Gift, below: Iterable[Gift], reads: Reads) -> str:
+    """名前を見たときの前提。そのページの全部の行と、下に続く「〃」。
+
+    伏せた名前の番号は、出た順なので、行が増えると別の人の番号になる。番号は使わず、ページの全部の行の
+    金額・日付と結ぶ。伏せた名前そのものの指紋は、当てられるので入れない。
+    """
+    read = reads[gift.place]
+    parts: list[object] = [read.sha256, gift.line, *_lines_basis(read.lines)]
+    for g in below:
+        parts += [*g.spot, g.amount]
+    return digest(parts)
+
+
 def with_names(
     gifts: Iterable[Gift], reads: Reads, reviews: Mapping[Spot, NameReview]
 ) -> tuple[list[Gift], set[Spot]]:
     """人が見た名前を当てる。戻り値の2つ目は、使えた記録。
 
-    PDF か、その行の名前の読みが、見たときと違う記録は使わない。「〃」は、すぐ上の名前と同じにする。
+    PDF か、そのページの読みが、見たときと違う記録は使わない。「〃」は、すぐ上の名前と同じにする。
     """
+    gifts = list(gifts)
+    below: dict[Spot, list[Gift]] = {}
+    for gift in gifts:
+        if gift.name and gift.written:
+            mine = below[gift.spot] = []
+        elif gift.name:
+            mine.append(gift)
     result = []
     used = set()
     name, status = "", Status.UNCONFIRMED
@@ -612,19 +642,25 @@ def with_names(
             continue
         if gift.written:
             name, status = gift.name, Status.UNCONFIRMED
+            mine = below[gift.spot]
+            gift = replace(
+                gift,
+                read=gift.name,
+                basis=name_basis(gift, mine, reads),
+                below=(len(mine), sum(g.amount or 0 for g in mine)),
+            )
             review = reviews.get(gift.spot)
             if review and _usable(review, gift, reads[gift.place].sha256):
                 used.add(gift.spot)
                 same = review.name in (gift.name, NOT_ORGANIZATION)
                 name = gift.name if same else review.name
                 status = Status.CONFIRMED if same else Status.FIXED
-            gift = replace(gift, read=gift.name)
         result.append(replace(gift, name=name, status=status))
     return result, used
 
 
 def _usable(review: NameReview, gift: Gift, sha256: str) -> bool:
-    if (review.sha256, review.seen) != (sha256, gift.name):
+    if (review.sha256, review.basis) != (sha256, gift.basis):
         return False
     # 名前が出ている会社を「団体ではない」とした記録を使うと、名前が出たまま「確認済み」になる
     return review.name != NOT_ORGANIZATION or is_pending(gift.name)
@@ -819,18 +855,29 @@ class View:
         return self.section.year, self.section.org
 
 
-def sum_basis(section: Section, reads: Reads, total: int) -> str:
-    parts: list[object] = [total, section.unknown]
+@dataclass(frozen=True)
+class Stated:
+    """総括表の、会社・団体の寄附の額。確認の画面で直したあとのもの。"""
+
+    value: Value
+    source: str  # 総括表のある PDF とページと、その PDF の中身の指紋
+
+
+def sum_basis(section: Section, reads: Reads, total: int, source: str) -> str:
+    parts: list[object] = [total, source, section.unknown]
     for place in section.places:
         read = reads.get(place)
         parts += [*place, read.sha256 if read else "", read.stopped if read else UNREADABLE]
-        for x in read.lines if read else ():
-            parts += [x.kind, x.name, x.amount, x.date]
+        parts += _lines_basis(read.lines if read else ())
     return digest(parts)
 
 
 def _refused(
-    section: Section, reads: Reads, checked: SectionCheck, stated: Value | None
+    section: Section,
+    reads: Reads,
+    gifts: Iterable[Gift],
+    checked: SectionCheck,
+    stated: Stated | None,
 ) -> tuple[str, ...]:
     """総括表と1円まで合い、読めない行も読めていないページも無い、と言えないわけ。"""
     if not section.places:
@@ -841,24 +888,25 @@ def _refused(
         "種類の分からない明細のページがある": section.unknown > 0,
         "読めない金額・名前・日付の行がある": any(
             x.amount is None or not x.name or not x.date for x in rows
-        ),
+        )
+        or any(not gift.name for gift in gifts),  # だれの続きか決まらない「〃」
         f"明細と総括表が「{checked.result}」": checked.result is not Result.MATCH,
-        "総括表の額が、確認の画面で別の額になっている": stated != checked.total,
+        "総括表の額が、確認の画面で別の額になっている": stated is None
+        or stated.value != checked.total,
     }
     return tuple(why for why, bad in found.items() if bad)
 
 
 def view_of(
-    section: Section, reads: Reads, total: int, stated: Value | None, reviews: DonationReviews
+    section: Section, reads: Reads, total: int, stated: Stated | None, reviews: DonationReviews
 ) -> View:
-    """stated は、確認の画面で人が直したあとの、総括表の額。"""
     key = section.year, section.org
     checked = check(section, reads, total)
     gifts, used = with_names(gifts_of(section, reads), reads, reviews.names)
     joined = join_names(key, gifts, reads, reviews.pairs)
     groups = companies(gifts, joined)
-    basis = sum_basis(section, reads, total)
-    refused = _refused(section, reads, checked, stated)
+    basis = sum_basis(section, reads, total, stated.source if stated else "")
+    refused = _refused(section, reads, gifts, checked, stated)
     record = reviews.sums.get(key)
     summed = bool(record) and record == SumReview(*key, total, basis) and not refused
     return View(
@@ -999,9 +1047,12 @@ def _digests() -> dict[str, str]:
     return {name: r.sha256 for name, r in Store(LOCAL, MANIFEST_FILE).records.items()}
 
 
-def _stated() -> dict[tuple[str, str], Value]:
-    """総括表の、会社・団体の寄附の額。確認の画面で直したあとのもの。"""
-    return {(f.year, f.org): f.value for f in load_figures() if f.item == SUMMARY_ITEM}
+def _stated() -> dict[tuple[str, str], Stated]:
+    return {
+        (f.year, f.org): Stated(f.value, f"{f.pdf} {f.page} {f.sha256}")
+        for f in load_figures()
+        if f.item == SUMMARY_ITEM
+    }
 
 
 def views_now(reviews: DonationReviews) -> tuple[list[View], Reads, list[str]]:

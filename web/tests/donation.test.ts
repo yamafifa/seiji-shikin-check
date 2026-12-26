@@ -190,6 +190,20 @@ describe('どこまで確かめたか', () => {
     );
   });
 
+  test.each([{ unnamed: [gift(1)] }, { unread: [{ part: 1, page: 9 }] }])(
+    '名前の分からない寄附が残っていれば、全部とは言わない',
+    (more) => {
+      const page = show(5, { companies: seen(3, 0), result: '計算できない', ...more });
+      expect(checks(page)[1]).toBe('名前：名前の分かる3社を人が見た');
+    },
+  );
+
+  test('人が見たあとに、「人はまだ見ていません」と書かない', () => {
+    const page = show(5, { companies: seen(3, 0), result: '合う' });
+    expect(page.section.textContent).toContain('会話で2回');
+    expect(page.section.textContent).not.toContain('まだ見ていません');
+  });
+
   const summed = {
     companies: [company('甲組合', [], { gifts: [gift(5, { status: '検算済み' })] })],
     sum: '検算済み',
