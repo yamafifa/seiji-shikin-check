@@ -502,7 +502,10 @@ def check(section: Section, reads: Reads, total: int) -> SectionCheck:
         if lines is None:
             pages[place] = carried = None
             continue
-        pages[place] = check_donations(lines, carried)
+        # 行が無いと信じるのは、小計の0を人が書いたときだけ。_to_check が作った小計では信じない
+        written = any(x.kind is Kind.PAGE_TOTAL for x in reads[place].lines)
+        seen = reads[place].way is Way.PERSON and written
+        pages[place] = check_donations(lines, carried, seen=seen)
         carried = open_rows(lines, carried)
     if not section.places:
         nothing = total == 0 and not section.unknown

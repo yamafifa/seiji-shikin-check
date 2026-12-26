@@ -164,11 +164,14 @@ def check_income(lines: list[Line]) -> PageCheck:
     return _page([*checks, whole], [])
 
 
-def check_donations(lines: list[Line], carried: list[Line] | None = None) -> PageCheck:
+def check_donations(
+    lines: list[Line], carried: list[Line] | None = None, *, seen: bool = False
+) -> PageCheck:
     """寄附の明細の1ページ。
 
     carried は、前のページの終わりにある、まだ小計の出ていない同じ寄附者の行（open_rows）。
     前のページが分からなければ None。このとき、前から続くかもしれない小計は「計算できない」。
+    seen は、人が PDF を見て小計まで入れたページか。寄附の行が無いことは、このときだけ信じる。
     """
     checks = _walk(lines, carried)[0]
     rows = [line.amount for line in lines if line.kind is Kind.ROW]
@@ -176,6 +179,9 @@ def check_donations(lines: list[Line], carried: list[Line] | None = None) -> Pag
     whole_page = totals[0] if len(totals) == 1 else None
     if not rows and whole_page == 0 and [c.result for c in checks] == [Result.MATCH]:
         # 前のページから続く寄附者の小計だけがあり、その小計が前のページの行と合うページ
+        rows = [0]
+    if seen and not rows and carried == [] and whole_page == 0:
+        # 全額が「その他の寄附」のページ
         rows = [0]
     checks.append(compare("この頁の小計", rows, whole_page))
     ends = [line for line in lines if line.kind in (Kind.OTHER, Kind.TOTAL)]
