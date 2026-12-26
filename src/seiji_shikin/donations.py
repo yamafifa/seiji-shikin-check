@@ -455,6 +455,22 @@ def _lines_of(reads: Reads, place: Place) -> list[Line] | None:
     return [x if is_pending(x.name) else replace(x, name=plain(x.name)) for x in read.lines]
 
 
+def _to_check(section: Section, reads: Reads, place: Place) -> list[Line] | None:
+    """検算に使う行。明細が1ページだけで、「この頁の小計」の無い様式は、合計から小計を出す。
+
+    小計の行が無いと言えるのは、人か会話が目で見たページだけ。ソフトの読みは、行を落としたのかも
+    しれない。小計は「合計 − その他の寄附」なので、行を足した額と合計が違えば「合わない」になる。
+    """
+    lines = _lines_of(reads, place)
+    if lines is None or len(section.places) != 1 or section.unknown:
+        return lines
+    ends = {x.kind: x.amount for x in lines if x.kind in (Kind.PAGE_TOTAL, Kind.OTHER, Kind.TOTAL)}
+    whole, others = ends.get(Kind.TOTAL), ends.get(Kind.OTHER, 0)
+    if reads[place].way is Way.SOFT or Kind.PAGE_TOTAL in ends or whole is None or others is None:
+        return lines
+    return [*lines, Line(Kind.PAGE_TOTAL, "", whole - others)]
+
+
 def check(section: Section, reads: Reads, total: int) -> SectionCheck:
     """どのページも合い、全ページの小計＋その他の寄附＝合計＝総括表の額、のときだけ「合う」。"""
     pages: dict[Place, PageCheck | None] = {}
@@ -463,7 +479,7 @@ def check(section: Section, reads: Reads, total: int) -> SectionCheck:
     for place in section.places:
         if place in section.gaps:
             carried = None
-        lines = _lines_of(reads, place)
+        lines = _to_check(section, reads, place)
         if lines is None:
             pages[place] = carried = None
             continue
@@ -472,7 +488,7 @@ def check(section: Section, reads: Reads, total: int) -> SectionCheck:
     if not section.places:
         nothing = total == 0 and not section.unknown
         return SectionCheck(pages, Result.MATCH if nothing else Result.UNKNOWN, total)
-    found = [_lines_of(reads, place) for place in section.places]
+    found = [_to_check(section, reads, place) for place in section.places]
     lines_read = [lines for lines in found if lines is not None]
     results = {page.result for page in pages.values() if page}
     if len(lines_read) < len(found) or section.unknown:

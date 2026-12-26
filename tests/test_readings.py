@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from seiji_shikin import grants, readings
+from seiji_shikin import grants, political, readings
 from seiji_shikin.collect import MANIFEST_FILE, Sources
 from seiji_shikin.donations import DONATIONS_FILE
 from seiji_shikin.figures import (
@@ -531,6 +531,7 @@ def test_the_real_tables_have_only_the_decided_columns() -> None:
         grants.READS_FILE.name,
         REVIEWS_FILE.name,
         DONATIONS_FILE.name,  # 列は、読み込むときに確かめる（test_donations.py）
+        political.READS_FILE.name,  # 会社・団体と同じ列
     }
     assert [len(load_readings(n)) for n in (*readings.TALKS, readings.SOFT)] == [123, 123, 93]
     readings.load_decided(readings.DECIDED_FILE)

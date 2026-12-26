@@ -1,6 +1,6 @@
 // 1つの党の詳しい画面。政党本部と政治資金団体は、足さずに並べる
 import { amount, type Group, marks, type Num, type Screen, yearName, yen } from './data';
-import { type Donations, givers } from './donation';
+import { COMPANIES, type Donations, givers, POLITICAL } from './donation';
 import {
   bar,
   type Child,
@@ -219,6 +219,7 @@ export function partyView(
   screen: Screen,
   data: Reports,
   donations: Donations,
+  political: Donations,
   party: string,
   year: string,
 ): HTMLElement {
@@ -268,7 +269,28 @@ export function partyView(
         '読み方の「会話で2回」は、AI が画像を2回読み、2回が一致したものです。人が見たかは、下の「名前」の行と、会社ごとの印に出ます。「総括表」は報告書の始めのほうにある合計の表、「明細」は寄附を1件ずつ載せた表です。',
       ],
       ...each((g) =>
-        h('div', { class: 'org' }, orgTitle(g.role, g.org), ...givers(g, reportFor(g), donations)),
+        h(
+          'div',
+          { class: 'org' },
+          orgTitle(g.role, g.org),
+          ...givers(COMPANIES, g, reportFor(g), donations),
+        ),
+      ),
+    ),
+    section(
+      '政治団体からの寄附',
+      [
+        '報告書の「寄附の内訳」にある政治団体を、1年間の合計が多い順に並べています。政治家の後援会のように、団体の名前に人の名前が入っていることがあります。政党本部の一覧には、政治資金団体からの寄附も入ります。政党本部と政治資金団体の一覧も、会社・団体の一覧との合計も、足していません。',
+        '名前・金額・日付は、パソコンのソフトなどで読み取ったものです。名前はまだ人が元の PDF と見比べていないので、「未確認」と出します。名前が1字違うだけでも、別の行にしています。同じ団体が、読み違いで2つの行に分かれていることがあります。',
+        '読み方の「会話で2回」は、AI が画像を2回読み、2回が一致したものです。「人が PDF を見て入力」は、ソフトでも AI でも読めないページを、人が入れたものです。',
+      ],
+      ...each((g) =>
+        h(
+          'div',
+          { class: 'org' },
+          orgTitle(g.role, g.org),
+          ...givers(POLITICAL, g, reportFor(g), political),
+        ),
       ),
     ),
     section(

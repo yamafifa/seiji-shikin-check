@@ -1054,3 +1054,55 @@ def test_no_name_without_the_words_of_an_organization_is_in_git() -> None:
     seen = {review.name for review in load_donation_reviews().names.values()}
     wrong = [at for at, name in enumerate(shown) if not (is_organization(name) or name in seen)]
     assert wrong == []
+
+
+# ---- 「この頁の小計」の無い様式
+
+ALONE = Section("R7", "みほん協会", ((A, 8),))
+ROWS = (Line(Kind.ROW, "甲連盟", 70, "7-1-1"), Line(Kind.ROW, "乙連盟", 30, "7-1-2"))
+
+
+def whole(amount: int | None) -> Line:
+    return Line(Kind.TOTAL, "", amount)
+
+
+@pytest.mark.parametrize(
+    ("way", "section", "lines", "total", "expected"),
+    [
+        (Way.PERSON, ALONE, (*ROWS, whole(100)), 100, Result.MATCH),
+        (Way.TALK, ALONE, (*ROWS, whole(100)), 100, Result.MATCH),
+        (Way.TALK, ALONE, (*ROWS, Line(Kind.OTHER, "", 5), whole(105)), 105, Result.MATCH),
+        # ソフトは、小計の行を落としたのかもしれない
+        (Way.SOFT, ALONE, (*ROWS, whole(100)), 100, Result.UNKNOWN),
+        # 行の額・合計・総括表のどれかが違う
+        (Way.PERSON, ALONE, (*ROWS, whole(101)), 101, Result.MISMATCH),
+        (Way.PERSON, ALONE, (*ROWS, whole(100)), 101, Result.MISMATCH),
+        (Way.PERSON, ALONE, (*ROWS, Line(Kind.OTHER, "", 5), whole(100)), 100, Result.MISMATCH),
+        # 読めない額がある、合計が無い、行が無い
+        (Way.PERSON, ALONE, (*ROWS, whole(None)), 100, Result.UNKNOWN),
+        (Way.PERSON, ALONE, (*ROWS, Line(Kind.OTHER, "", None), whole(100)), 100, Result.UNKNOWN),
+        (Way.PERSON, ALONE, (replace(ROWS[0], amount=None), whole(100)), 100, Result.UNKNOWN),
+        (Way.PERSON, ALONE, ROWS, 100, Result.UNKNOWN),
+        (Way.PERSON, ALONE, (whole(100),), 100, Result.UNKNOWN),
+        # 印刷してある小計が違えば、合計から出し直さない
+        (
+            *(Way.PERSON, ALONE, (*ROWS, Line(Kind.PAGE_TOTAL, "", 90), whole(100)), 100),
+            Result.MISMATCH,
+        ),
+        # ほかにページがあれば、合計はこのページだけの額ではない
+        (Way.PERSON, replace(ALONE, unknown=1), (*ROWS, whole(100)), 100, Result.UNKNOWN),
+    ],
+)
+def test_a_form_without_the_total_of_the_page(
+    way: Way, section: Section, lines: tuple[Line, ...], total: int, expected: Result
+) -> None:
+    assert check(section, {(A, 8): PageRead("a", way, lines)}, total).result is expected
+
+
+def test_two_pages_without_the_total_of_the_page_are_not_sure() -> None:
+    section = replace(ALONE, places=((A, 8), (A, 9)))
+    reads = {
+        (A, 8): PageRead("a", Way.PERSON, ROWS),
+        (A, 9): PageRead("a", Way.PERSON, (*ROWS, whole(200))),
+    }
+    assert check(section, reads, 200).result is Result.UNKNOWN
