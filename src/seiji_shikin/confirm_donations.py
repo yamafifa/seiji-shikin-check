@@ -11,7 +11,6 @@ from dataclasses import dataclass, replace
 
 from PIL import Image
 
-from seiji_shikin.check import Result
 from seiji_shikin.collect import LOCAL
 from seiji_shikin.confirm import STALE, EntryError, HalfSavedError, Pictures, Shown, StaleError
 from seiji_shikin.donation_reviews import (
@@ -29,6 +28,7 @@ from seiji_shikin.donation_reviews import (
     save_sums,
 )
 from seiji_shikin.donations import (
+    NO_PAGES,
     SCREEN_FILE,
     Gift,
     PairKey,
@@ -288,7 +288,7 @@ def make_board(reviews: DonationReviews) -> Board:
         SumSheet(v, v.key in reviews.sums)
         for v in views
         # 0円で、明細のページも無い団体は、確かめるものが無い
-        if v.section.places or v.key in reviews.sums or v.checked.result is not Result.MATCH
+        if v.key in reviews.sums or v.refused != (NO_PAGES,)
     ]
     return Board([*names, *pairs, *sums], problems, views, reads)
 

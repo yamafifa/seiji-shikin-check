@@ -190,7 +190,7 @@ describe('どこまで確かめたか', () => {
     );
   });
 
-  test.each([{ unnamed: [gift(1)] }, { unread: [{ part: 1, page: 9 }] }])(
+  test.each([{ unnamed: [gift(1)] }, { unread: [{ part: 1, page: 9 }] }, { unsorted: 1 }])(
     '名前の分からない寄附が残っていれば、全部とは言わない',
     (more) => {
       const page = show(5, { companies: seen(3, 0), result: '計算できない', ...more });

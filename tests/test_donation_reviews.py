@@ -237,6 +237,18 @@ def test_amounts_joined_to_a_name_later_are_not_seen(after: Reads) -> None:
     assert len(review_problems([v], reviews)) == (0 if kept else 1)
 
 
+def test_a_ditto_in_another_pdf_is_seen_again_when_that_pdf_changes() -> None:
+    reads = pages([row("甲組合", 5)], [row(DITTO, 1), subtotal(6)])
+    record = record_of(reads, name(ONE, 1, "甲組合"))
+    v, _ = view(reads, [record])
+    assert v.gifts[0].below == (1, 1)
+    assert v.gifts[0].status is SEEN
+    changed = {**reads, TWO: replace(reads[TWO], sha256="別の指紋")}
+    v, reviews = view(changed, [record])
+    assert v.gifts[0].status is NOT_YET
+    assert len(review_problems([v], reviews)) == 1
+
+
 # 見る所
 
 
@@ -285,6 +297,18 @@ def pair(reads: Reads, first: str, second: str, keep: str = "") -> PairReview:
     verdict = Verdict.SAME if keep else Verdict.DIFFERENT
     basis = pair_basis(view(reads)[0].gifts, reads, (first, second))
     return PairReview(*KEY, first, second, verdict, keep, basis)
+
+
+def test_a_number_that_changed_elsewhere_keeps_the_pair() -> None:
+    def made(first: str) -> Reads:
+        return pages([row(first, 5), row("見本商店", 3)], [row("見本太郎", 2)])
+
+    old, new = made("甲組合"), made("見本花子")
+    fixed = [record_of(old, name(TWO, 1, "", "見本商占"))]
+    gifts = view(old, fixed)[0].gifts
+    basis = pair_basis(gifts, old, ("見本商占", "見本商店"))
+    assert old[TWO].lines[0].name != new[TWO].lines[0].name
+    assert pair_basis(view(new, fixed)[0].gifts, new, ("見本商占", "見本商店")) == basis
 
 
 def test_the_same_company_becomes_one_row_and_the_sum_stays() -> None:
@@ -423,6 +447,37 @@ def test_amounts_go_back_when_the_summary_is_another_pdf() -> None:
     assert v.refused == ()
     assert not v.summed
     assert len(review_problems([v], reviews)) == 1
+
+
+def test_a_group_without_a_summary_is_not_agreed() -> None:
+    whole = total_of(GOOD)
+    section = Section(*KEY, tuple(sorted(GOOD)))
+    v = view_of(section, GOOD, whole, None, DonationReviews())
+    assert v.checked.result is Result.MATCH
+    assert v.refused
+    record = SumReview(*KEY, whole, v.basis)
+    reviews = DonationReviews(sums={record.key: record})
+    assert not view_of(section, GOOD, whole, None, reviews).summed
+
+
+def test_marks_go_back_when_only_a_date_changes() -> None:
+    changed = pages([row("甲組合", 5), row("乙組合", 3, "7-1-2")], [row("丙組合", 2)], other=4)
+    record = record_of(GOOD, name(ONE, 1, "甲組合"))
+    v, reviews = view(changed, [record], sums=[agreed(GOOD)])
+    assert not v.summed
+    assert {g.status for g in v.gifts} == {NOT_YET}
+    assert len(review_problems([v], reviews)) == 2
+
+
+def test_a_summary_pdf_that_moved_is_not_agreed() -> None:
+    whole = total_of(GOOD)
+    record = agreed(GOOD)
+    reviews = DonationReviews(sums={record.key: record})
+    now = Stated(whole, "総括表の指紋", moved=True)
+    v = view_of(Section(*KEY, tuple(sorted(GOOD))), GOOD, whole, now, reviews)
+    assert v.basis == record.basis
+    assert v.refused
+    assert not v.summed
 
 
 def test_a_total_nobody_can_read_is_not_agreed() -> None:

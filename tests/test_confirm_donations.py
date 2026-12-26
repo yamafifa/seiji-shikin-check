@@ -12,7 +12,7 @@ import pytest
 from PIL import Image
 
 from fakes import Answer, Browser
-from seiji_shikin import confirm_donations, sorting
+from seiji_shikin import confirm_donations, donations, sorting
 from seiji_shikin.collect import LOCAL, MANIFEST_FILE
 from seiji_shikin.confirm_donations import (
     Board,
@@ -37,13 +37,14 @@ from seiji_shikin.donation_reviews import (
 from seiji_shikin.donations import (
     DONATIONS_FILE,
     SCREEN_FILE,
+    SUMMARY_ITEM,
     donation_bytes,
     make_from_files,
     pair_basis,
 )
 from seiji_shikin.donors import TOTALS_FILE
 from seiji_shikin.fetch import one_writer
-from seiji_shikin.figures import FIGURES_FILE
+from seiji_shikin.figures import FIGURES_FILE, load_figures
 from seiji_shikin.pages import LayoutError
 from seiji_shikin.reviews import REVIEWS_FILE
 from seiji_shikin.screen import SCREEN_FILE as OLD_SCREEN
@@ -462,6 +463,21 @@ def test_marks_not_saved_yet_are_kept_and_told(browser: Browser) -> None:
     assert 'value="みほん協会"' in answer.text
 
 
+def test_a_name_typed_in_a_row_that_leaves_the_page_is_told(
+    browser: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """取り消すと、直した先の会社が上位から外れ、その行も見る所から外れる。"""
+    monkeypatch.setattr(donations, "TOP", 2)
+    path = names(8)
+    assert "n3" not in browser.fields(path)
+    browser.press(path, "changed", {"n1": LEAGUE})
+    answer = browser.post(path, browser.fields(path) | {"n3": "見本連合会", "item": "1"})
+    assert answer.code == 200
+    assert "3行目は見る所から外れた" in answer.text
+    assert "まだ保存していません" not in answer.text
+    assert "見本連合会" not in answer.text
+
+
 def busy(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(confirm_donations, "one_writer", lambda local: one_writer(local, wait=0.1))
 
@@ -730,6 +746,20 @@ def test_a_group_whose_pages_are_missing_is_shown(browser: Browser) -> None:
     assert "にできない団体が 1つあります" in listed
 
 
+def test_a_group_whose_summary_was_fixed_is_shown_without_pages(browser: Browser) -> None:
+    """読んだ額は0円でも、確認の画面で直した総括表の額があれば、だまって消さない。"""
+    key = "R7", "ためし党"
+    assert key[1] not in browser.get("/donations").text
+    lines = FIGURES_FILE.read_text("utf-8").splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        cells = line.split("\t")
+        if (cells[0], cells[1], cells[3]) == (*key, SUMMARY_ITEM):
+            cells[4] = "500000"
+            lines[i] = "\t".join(cells)
+    FIGURES_FILE.write_text("".join(lines), "utf-8")
+    assert "ためし党" in browser.get("/donations").text
+
+
 def test_fixing_the_summary_in_the_other_page_takes_the_mark_away(browser: Browser) -> None:
     browser.press(only(SumSheet), "all")
     listed = browser.get("/").text
@@ -740,6 +770,48 @@ def test_fixing_the_summary_in_the_other_page_takes_the_mark_away(browser: Brows
     browser.press(summary[0], "changed", {field: "20000001"})
     assert "金額を未確認に戻した" in browser.get("/donations").text
     assert make_from_files()["orgs"][0]["sum"] == "未確認"
+
+
+def test_another_summary_pdf_takes_the_mark_away(browser: Browser) -> None:
+    """額が同じでも、総括表の PDF が替わったら、もう一度見る。"""
+    browser.press(only(SumSheet), "all")
+    assert make_from_files()["orgs"][0]["sum"] == "検算済み"
+    key = SUMMARY_ITEM, org()["year"], org()["org"]
+    (summary,) = (f for f in load_figures() if (f.item, f.year, f.org) == key)
+    lines = FIGURES_FILE.read_text("utf-8").splitlines(keepends=True)
+    (at_line,) = (
+        i for i, line in enumerate(lines) if all(x in line for x in (*key, summary.sha256))
+    )
+    new = "0" * len(summary.sha256)
+    before = donations._stated({summary.pdf: summary.sha256})[key[1:]]
+    # PDF だけが替わり、総括表の額をまだ読み直していない間も、前の額を使わない
+    assert not before.moved
+    assert donations._stated({summary.pdf: new})[key[1:]].moved
+    lines[at_line] = lines[at_line].replace(summary.sha256, new)
+    FIGURES_FILE.write_text("".join(lines), "utf-8")
+    after = donations._stated({summary.pdf: new})[key[1:]]
+    assert not after.moved
+    assert after.source != before.source
+    assert make_from_files()["orgs"][0]["sum"] == "未確認"
+    assert "金額を未確認に戻した" in browser.get("/donations").text
+
+
+@pytest.mark.parametrize("what", ["all", "undo"])
+def test_a_failed_sum_says_what_was_not_done(
+    browser: Browser, monkeypatch: pytest.MonkeyPatch, what: str
+) -> None:
+    path = only(SumSheet)
+    if what == "undo":
+        browser.press(path, "all")
+    before = contents()
+    busy(monkeypatch)
+    fields = browser.fields(path) | {"do": what}
+    with one_writer(LOCAL):
+        answer = browser.post(path, fields)
+    assert answer.code == 500
+    told = {"all": "保存していません", "undo": "取り消していません"}
+    assert [x for x in told.values() if x in answer.text] == [told[what]]
+    assert contents() == before
 
 
 # 終わりまで

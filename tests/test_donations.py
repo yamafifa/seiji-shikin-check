@@ -951,7 +951,7 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "sections_of": lambda _: [SECTION],
         "_digests": lambda: DIGESTS,
         "_expected": lambda: world.expected,
-        "_stated": lambda: {k: Stated(v, "") for k, v in world.expected.items()},
+        "_stated": lambda digests: {k: Stated(v, "") for k, v in world.expected.items()},
         "load_donation_reviews": lambda: world.reviews,
         "load_sources": lambda _: world.sources,
         "load_files": lambda _: {"R7": [world.main, world.fund]},

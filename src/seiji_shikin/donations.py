@@ -598,11 +598,15 @@ def gifts_of(section: Section, reads: Reads) -> list[Gift]:
     return result
 
 
+def _unnumbered(name: str) -> str:
+    """伏せた名前の番号は、ほかの行が増えると変わるので、指紋に入れない。"""
+    return "（確かめ中）" if is_pending(name) else name
+
+
 def _lines_basis(lines: Iterable[Line]) -> list[object]:
-    """伏せた名前の番号は、ほかの行が増えると変わるので入れない。"""
     parts: list[object] = []
     for x in lines:
-        parts += [x.kind, "（確かめ中）" if is_pending(x.name) else x.name, x.amount, x.date]
+        parts += [x.kind, _unnumbered(x.name), x.amount, x.date]
     return parts
 
 
@@ -614,8 +618,8 @@ def name_basis(gift: Gift, below: Iterable[Gift], reads: Reads) -> str:
     """
     read = reads[gift.place]
     parts: list[object] = [read.sha256, gift.line, *_lines_basis(read.lines)]
-    for g in below:
-        parts += [*g.spot, g.amount]
+    for g in below:  # 別の PDF に続くこともある
+        parts += [*g.spot, reads[g.place].sha256, g.amount]
     return digest(parts)
 
 
@@ -690,7 +694,8 @@ def pair_basis(gifts: Iterable[Gift], reads: Reads, names: Collection[str]) -> s
     parts: list[object] = []
     for gift in gifts:
         if gift.written and gift.name in names:
-            parts += [*gift.spot, reads[gift.place].sha256, gift.read, gift.name]
+            read = _unnumbered(gift.read)
+            parts += [*gift.spot, reads[gift.place].sha256, read, gift.name]
     return digest(parts)
 
 
@@ -861,6 +866,7 @@ class Stated:
 
     value: Value
     source: str  # 総括表のある PDF とページと、その PDF の中身の指紋
+    moved: bool = False  # 額を読んだあとに、PDF が替わったか
 
 
 def sum_basis(section: Section, reads: Reads, total: int, source: str) -> str:
@@ -872,6 +878,9 @@ def sum_basis(section: Section, reads: Reads, total: int, source: str) -> str:
     return digest(parts)
 
 
+NO_PAGES = "明細のページが無い"
+
+
 def _refused(
     section: Section,
     reads: Reads,
@@ -880,10 +889,9 @@ def _refused(
     stated: Stated | None,
 ) -> tuple[str, ...]:
     """総括表と1円まで合い、読めない行も読めていないページも無い、と言えないわけ。"""
-    if not section.places:
-        return ("明細のページが無い",)
     rows = [x for x in _all_lines(section, reads) if x.kind is Kind.ROW]
     found = {
+        NO_PAGES: not section.places,
         "まだ読めていないページがある": None in checked.pages.values(),
         "種類の分からない明細のページがある": section.unknown > 0,
         "読めない金額・名前・日付の行がある": any(
@@ -893,6 +901,7 @@ def _refused(
         f"明細と総括表が「{checked.result}」": checked.result is not Result.MATCH,
         "総括表の額が、確認の画面で別の額になっている": stated is None
         or stated.value != checked.total,
+        "総括表の PDF が、額を読んだあとに替わっている": stated is not None and stated.moved,
     }
     return tuple(why for why, bad in found.items() if bad)
 
@@ -1047,9 +1056,11 @@ def _digests() -> dict[str, str]:
     return {name: r.sha256 for name, r in Store(LOCAL, MANIFEST_FILE).records.items()}
 
 
-def _stated() -> dict[tuple[str, str], Stated]:
+def _stated(digests: Mapping[str, str]) -> dict[tuple[str, str], Stated]:
     return {
-        (f.year, f.org): Stated(f.value, f"{f.pdf} {f.page} {f.sha256}")
+        (f.year, f.org): Stated(
+            f.value, f"{f.pdf} {f.page} {f.sha256}", moved=digests.get(f.pdf) != f.sha256
+        )
         for f in load_figures()
         if f.item == SUMMARY_ITEM
     }
@@ -1058,8 +1069,9 @@ def _stated() -> dict[tuple[str, str], Stated]:
 def views_now(reviews: DonationReviews) -> tuple[list[View], Reads, list[str]]:
     """今のファイルに記録を当てた、読む年の団体の全部と、使った読みと、知らせ。"""
     sections = sections_of(load_all())
-    reads, notes = settle(sections, _digests(), load_reads(DONATIONS_FILE), {}, ({}, {}))
-    expected, stated = _expected(), _stated()
+    digests = _digests()
+    reads, notes = settle(sections, digests, load_reads(DONATIONS_FILE), {}, ({}, {}))
+    expected, stated = _expected(), _stated(digests)
     views = [
         view_of(s, reads, expected[s.year, s.org], stated.get((s.year, s.org)), reviews)
         for s in sections

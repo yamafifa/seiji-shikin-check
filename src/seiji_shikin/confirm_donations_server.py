@@ -94,12 +94,13 @@ class DonationPages:
         if what not in known:
             raise Refused(400, "どのボタンか分かりません")
         do = known[what]
+        failed = "取り消していません" if what == "undo" else "保存していません"
         try:
             do()
         except EntryError as error:
-            return self._page(422, sheet, "保存していません。" + "".join(error.why.values()), zoom)
+            return self._page(422, sheet, f"{failed}。{''.join(error.why.values())}", zoom)
         except (FetchError, FigureError, OSError) as error:
-            return self._page(500, sheet, f"保存していません。{tell(error)}", zoom)
+            return self._page(500, sheet, f"{failed}。{tell(error)}", zoom)
         # ここから後の失敗では、「保存していません」と言わない
         return self._undone(sheet, zoom) if what == "undo" else self._on(sheet, zoom)
 
@@ -171,10 +172,20 @@ class DonationPages:
         marks = [f"{kind}{r.line}" for r in kept for kind in "oh" if f"{kind}{r.line}" in checked]
         after = self._work.now().sheet(sheet.address)
         saved = [f"h{r.line}" for r in kept if r.hidden]
-        if (typed or marks != saved) and isinstance(after, NameSheet):
-            note = "取り消しました。ほかの行の、打った名前と付けた印は、まだ保存していません"
+        if not typed and marks == saved:
+            return self._undone(sheet, zoom)
+        # 直した先の会社が上位から外れると、ほかの行も見る所から外れることがある
+        there = {r.line for r in after.rows if r.gift} if isinstance(after, NameSheet) else set()
+        changed = {*typed, *(int(mark[1:]) for mark in {*marks} ^ {*saved})}
+        note = "取り消しました。"
+        if changed & there:
+            note += "ほかの行の、打った名前と付けた印は、まだ保存していません。"
+        if lost := sorted(changed - there):
+            where = "・".join(map(str, lost))
+            note += f"{where}行目は見る所から外れたので、打った名前と付けた印は残っていません。"
+        if isinstance(after, NameSheet):
             return self._page(200, after, note, zoom, typed, marks)
-        return self._undone(sheet, zoom)
+        return Reply(200, message_page("取り消しました", note, sample=self._sample).encode())
 
     def _undone(self, sheet: Sheet, zoom: str) -> Reply:
         """記録だけが残っていた画面は、取り消すと一覧から消える。"""

@@ -212,12 +212,13 @@ const isSummed = (g: Group, data: DonationOrg) =>
   data.sum === SUMMED && data.result === '合う' && inSummary(g).value === data.total;
 
 /** 名前を人が見た会社の数。上から続けて見た分と、ほかを分ける */
-function namesSeen({ companies, unread, unnamed }: DonationOrg): string {
+function namesSeen({ companies, unread, unnamed, unsorted }: DonationOrg): string {
   const count = companies.filter(seen).length;
   const rest = `残りの${(companies.length - count).toLocaleString('ja-JP')}社は未確認`;
   if (count === 0) return 'まだ人が見ていない（全部が未確認）';
   if (count === companies.length) {
-    const whole = unread.length > 0 || unnamed.length > 0 ? '名前の分かる' : '全部の';
+    const all = unread.length === 0 && unnamed.length === 0 && unsorted === 0;
+    const whole = all ? '全部の' : '名前の分かる';
     return `${whole}${count.toLocaleString('ja-JP')}社を人が見た`;
   }
   const first = companies.findIndex((company) => !seen(company));
