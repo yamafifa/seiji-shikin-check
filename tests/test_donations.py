@@ -13,6 +13,7 @@ import pytest
 from seiji_shikin import donations
 from seiji_shikin.check import Result, check_donations
 from seiji_shikin.collect import FUND, HEADQUARTERS, REPORT, File, Listing, Sources, Year
+from seiji_shikin.donation_reviews import DonationReviews, load_donation_reviews
 from seiji_shikin.donations import (
     DONATIONS_FILE,
     SCREEN_FILE,
@@ -21,6 +22,8 @@ from seiji_shikin.donations import (
     Place,
     Reads,
     Section,
+    Stated,
+    View,
     Way,
     add_talk,
     agree,
@@ -41,6 +44,7 @@ from seiji_shikin.donations import (
     sections_of,
     settle,
     similar_names,
+    view_of,
 )
 from seiji_shikin.fetch import FetchError, one_writer
 from seiji_shikin.figures import FigureError
@@ -856,10 +860,18 @@ class World:
             )
         }
         self.expected = {("R7", "みほん党"): 60, ("R7", "みほん協会"): TOTAL}
+        self.reviews = DonationReviews()
+
+    def views(self) -> list[View]:
+        return [
+            view_of(s, self.reads, total, Stated(total, ""), self.reviews)
+            for s in self.sections
+            for total in [self.expected[s.year, s.org]]
+        ]
 
     def make(self) -> list[dict[str, Any]]:
         years = {"R7": [self.main, self.fund]}
-        made = make_screen(self.sources, years, self.sections, self.reads, self.expected)
+        made = make_screen(self.sources, years, self.views(), self.reads)
         assert made["years"] == ["R7"]
         orgs: list[dict[str, Any]] = made["orgs"]
         return orgs
@@ -903,7 +915,7 @@ def test_unread_pages_and_hidden_names_are_in_the_screen() -> None:
 
 def test_a_gift_lost_while_gathering_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     whole = companies
-    monkeypatch.setattr(donations, "companies", lambda gifts: whole(gifts)[:-1])
+    monkeypatch.setattr(donations, "companies", lambda *x: whole(*x)[:-1])
     with pytest.raises(FigureError, match="読んだ行と合わない"):
         World().make()
 
@@ -939,6 +951,8 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "sections_of": lambda _: [SECTION],
         "_digests": lambda: DIGESTS,
         "_expected": lambda: world.expected,
+        "_stated": lambda digests: {k: Stated(v, "") for k, v in world.expected.items()},
+        "load_donation_reviews": lambda: world.reviews,
         "load_sources": lambda _: world.sources,
         "load_files": lambda _: {"R7": [world.main, world.fund]},
         "read_soft": lambda *_: [],
@@ -1017,7 +1031,8 @@ def test_build_writes_the_screen_from_the_file_in_git(desk: Path) -> None:
 
 def test_the_saved_screen_file_is_up_to_date() -> None:
     """読みを変えて、作り直すのを忘れていないか。"""
-    assert SCREEN_FILE.read_bytes() == donation_bytes(make_from_files())
+    same = SCREEN_FILE.read_bytes() == donation_bytes(make_from_files())
+    assert same  # 落ちたときに、中身が出ないように
 
 
 def test_no_name_without_the_words_of_an_organization_is_in_git() -> None:
@@ -1035,4 +1050,7 @@ def test_no_name_without_the_words_of_an_organization_is_in_git() -> None:
     shown = [c["name"] for org in orgs for c in org["companies"] if c["name"] is not None]
     count = len(shown)
     assert count > 1000
-    assert [at for at, name in enumerate(shown) if not is_organization(name)] == []
+    # 団体らしい言葉が無くても、人が報告書を見て団体の名前だと確かめたものは出る
+    seen = {review.name for review in load_donation_reviews().names.values()}
+    wrong = [at for at, name in enumerate(shown) if not (is_organization(name) or name in seen)]
+    assert wrong == []

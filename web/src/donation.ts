@@ -7,8 +7,18 @@ type Place = { part: number; page: number };
 /** 寄附1件。amount の null は「読めない」、date の空も「読めない」 */
 type Money = Place & { amount: number | null; method: string; status: string };
 export type Gift = Money & { date: string };
-/** name の null は「団体の名前か確かめ中」。apart は、離れた所にも同じ名前が出る会社 */
-export type Company = { name: string | null; similar: string[]; apart: boolean; gifts: Gift[] };
+export type Company = {
+  /** null は「団体の名前か確かめ中」か、団体の名前ではないと人が確かめたもの */
+  name: string | null;
+  /** 人が同じ会社と確かめて、1つにまとめたほかの名前 */
+  names: string[];
+  /** 名前を人が見たか。金額の状態は、寄附1件ずつが持つ */
+  status: string;
+  similar: string[];
+  /** 離れた所にも、同じ名前が出る */
+  apart: boolean;
+  gifts: Gift[];
+};
 export type DonationOrg = {
   year: string;
   party: string;
@@ -17,6 +27,8 @@ export type DonationOrg = {
   /** 総括表の、会社・団体の寄附の額 */
   total: number;
   result: string;
+  /** 金額が「検算済み」か「未確認」か */
+  sum: string;
   /** 明細のページの数と、そのうち読めていないページ */
   pages: number;
   unread: Place[];
@@ -32,6 +44,8 @@ export type Donations = { years: string[]; orgs: DonationOrg[] };
 
 const TOP = 30;
 const ITEM = '会社・団体の寄附';
+const UNSEEN = '未確認';
+const SUMMED = '検算済み';
 
 const sum = (rows: Money[]) => rows.reduce((all, row) => all + (row.amount ?? 0), 0);
 const unreadable = (rows: Money[]) => rows.filter((row) => row.amount === null).length;
@@ -52,16 +66,16 @@ function day(date: string): string {
   return `令和${year}年${month}月${date_}日`;
 }
 
-function gifts(report: Report, rows: Gift[]): HTMLElement {
+function gifts(report: Report, rows: Gift[], summed: boolean): HTMLElement {
   return table(
-    ['日付', '金額', '確認の状態', '読み方', '出典'],
+    ['日付', '金額', '金額の状態', '読み方', '出典'],
     rows.map((row) =>
       h(
         'tr',
         {},
         h('td', {}, day(row.date)),
         h('td', {}, row.amount === null ? '読めない' : yen(row.amount)),
-        h('td', {}, row.status),
+        h('td', {}, summed ? row.status : UNSEEN),
         h('td', {}, row.method),
         h('td', {}, link(report, row)),
       ),
@@ -78,13 +92,20 @@ function opened(summary: Child[], make: () => Child[]): HTMLElement {
   return details;
 }
 
-const states = (rows: Money[]) => [...new Set(rows.map((row) => row.status))].join('・');
+const seen = (company: Company) => company.status !== UNSEEN;
 
-function companyRow(report: Report, company: Company, rank: number): HTMLElement {
+function companyRow(report: Report, company: Company, rank: number, summed: boolean): HTMLElement {
   const lost = unreadable(company.gifts);
   const cautions = [
     ...(company.name === null
-      ? ['団体の名前だと確かめられていないので、名前を出していません。出典の PDF で見られます。']
+      ? [
+          seen(company)
+            ? '団体の名前ではないと人が確かめたので、名前を出していません。出典の PDF で見られます。'
+            : '団体の名前だと確かめられていないので、名前を出していません。出典の PDF で見られます。',
+        ]
+      : []),
+    ...(company.names.length > 0
+      ? [`人が同じ会社と確かめて、1つにまとめた名前：${company.names.join('、')}`]
       : []),
     ...(company.similar.length > 0
       ? [
@@ -96,6 +117,7 @@ function companyRow(report: Report, company: Company, rank: number): HTMLElement
       : []),
   ];
   const marks = [
+    ...(company.names.length > 0 ? ['まとめた名前がある'] : []),
     ...(company.similar.length > 0 ? ['似た名前がある'] : []),
     ...(company.apart ? ['離れた所にも出る'] : []),
   ];
@@ -108,7 +130,12 @@ function companyRow(report: Report, company: Company, rank: number): HTMLElement
         h(
           'span',
           { class: 'giver' },
-          company.name ?? h('span', { class: 'missing' }, '団体の名前か確かめ中'),
+          company.name ??
+            h(
+              'span',
+              { class: 'missing' },
+              seen(company) ? '団体の名前ではない' : '団体の名前か確かめ中',
+            ),
           ...marks.flatMap((mark) => [' ', h('span', { class: 'mark' }, mark)]),
         ),
         h(
@@ -120,18 +147,18 @@ function companyRow(report: Report, company: Company, rank: number): HTMLElement
             : []),
         ),
         h('span', { class: 'count' }, `${company.gifts.length}件`),
-        h('span', { class: 'state' }, states(company.gifts)),
+        h('span', { class: 'state' }, `名前は${company.status}`),
       ],
-      () => [...cautions.map((text) => h('p', {}, text)), gifts(report, company.gifts)],
+      () => [...cautions.map((text) => h('p', {}, text)), gifts(report, company.gifts, summed)],
     ),
   );
 }
 
 /** 上位30社。30番目と同じ額の会社も出す。ボタンで全部を出す */
-function ranking(report: Report, companies: Company[]): Child[] {
+function ranking(report: Report, companies: Company[], summed: boolean): Child[] {
   const sizes = companies.map((company) => sum(company.gifts));
   const row = (company: Company) =>
-    companyRow(report, company, sizes.indexOf(sum(company.gifts)) + 1);
+    companyRow(report, company, sizes.indexOf(sum(company.gifts)) + 1, summed);
   const last = sizes[TOP - 1];
   const count = last === undefined ? sizes.length : sizes.filter((size) => size >= last).length;
   const list = h('ol', { class: 'givers' }, ...companies.slice(0, count).map(row));
@@ -179,6 +206,40 @@ const nothingRead = (g: Group, data: DonationOrg) =>
 /** 総括表で0円で、明細のページも無い */
 const isZero = (g: Group, data: DonationOrg) =>
   data.pages === 0 && data.result === '合う' && inSummary(g).value === 0;
+
+/** 金額を「検算済み」と言えるか。総括表の額だけが直されて、作り直していないときは言わない */
+const isSummed = (g: Group, data: DonationOrg) =>
+  data.sum === SUMMED && data.result === '合う' && inSummary(g).value === data.total;
+
+/** 名前を人が見た会社の数。上から続けて見た分と、ほかを分ける */
+function namesSeen({ companies, unread, unnamed, unsorted }: DonationOrg): string {
+  const count = companies.filter(seen).length;
+  const rest = `残りの${(companies.length - count).toLocaleString('ja-JP')}社は未確認`;
+  if (count === 0) return 'まだ人が見ていない（全部が未確認）';
+  if (count === companies.length) {
+    const all = unread.length === 0 && unnamed.length === 0 && unsorted === 0;
+    const whole = all ? '全部の' : '名前の分かる';
+    return `${whole}${count.toLocaleString('ja-JP')}社を人が見た`;
+  }
+  const first = companies.findIndex((company) => !seen(company));
+  if (first === 0) return `人が見たのは${count}社だけ（1位はまだ）。${rest}`;
+  const more = count > first ? `。ほかに${count - first}社も見た` : '';
+  return `上位${first}社だけ人が見た${more}。${rest}`;
+}
+
+/** 金額・名前・日付の、どこまで確かめたか */
+function howFar(g: Group, data: DonationOrg): HTMLElement {
+  const money = isSummed(g, data)
+    ? `${SUMMED}（足した額が、総括表と1円まで合う。1件ずつ報告書と見比べてはいない）`
+    : UNSEEN;
+  return h(
+    'ul',
+    { class: 'checks' },
+    h('li', {}, `金額：${money}`),
+    h('li', {}, `名前：${namesSeen(data)}`),
+    h('li', {}, '日付：検算も確認もしていない'),
+  );
+}
 
 /** 総括表の額と、明細を足した額を並べる */
 function compared(g: Group, data: DonationOrg): HTMLElement {
@@ -267,7 +328,7 @@ function outsideList(g: Group, report: Report, data: DonationOrg): HTMLElement {
             'li',
             {},
             opened([`名前が読めない寄附：${data.unnamed.length}件 ${total(data.unnamed)}`], () => [
-              gifts(report, data.unnamed),
+              gifts(report, data.unnamed, isSummed(g, data)),
             ]),
           ),
         ]
@@ -300,7 +361,8 @@ export function givers(g: Group, report: Report, donations: Donations): Child[] 
   return [
     ...(state === null ? [] : [nothing(state)]),
     compared(g, data),
+    ...(listed ? [howFar(g, data)] : []),
     outsideList(g, report, data),
-    ...(listed ? ranking(report, data.companies) : []),
+    ...(listed ? ranking(report, data.companies, isSummed(g, data)) : []),
   ];
 }

@@ -404,16 +404,29 @@ class Pictures:
         self._kept: dict[tuple[str, int, str], Shown] = {}
 
     def get(self, sheet: Sheet) -> Shown:
-        if sheet.pictured is None:  # その6の摘要や、寄附の内訳には、人の名前が載りうる
+        form = sheet.pictured
+        if form is None:  # その6の摘要や、寄附の内訳には、人の名前が載りうる
             return Shown(b"", "このページは、画像にしない")
-        key = sheet.pdf, sheet.page, sheet.sha256
+        return self.take(
+            (sheet.pdf, sheet.page, sheet.sha256),
+            lambda: require_readable(PDFS / sheet.pdf, sheet.page, int(form)),
+            lambda: picture(sheet),
+        )
+
+    def take(
+        self,
+        key: tuple[str, int, str],
+        require: Callable[[], None],
+        make: Callable[[], tuple[Image.Image, str]],
+    ) -> Shown:
+        """key は PDF・ページ・中身の指紋。require は、開いてよいページかの確かめ。"""
         with self._lock:
             try:
                 # 覚えている画像でも、開いてよいページか、PDF が替わっていないかを毎回確かめる
-                require_readable(PDFS / sheet.pdf, sheet.page, int(sheet.pictured))
+                require()
                 if key not in self._kept:
                     file = io.BytesIO()
-                    image, how = picture(sheet)
+                    image, how = make()
                     image.save(file, "PNG")
                     while len(self._kept) >= _KEEP:
                         del self._kept[next(iter(self._kept))]
@@ -476,13 +489,13 @@ class Work:
         self.pictures = Pictures()
         self._started = _marks()
 
-    def _check(self) -> None:
+    def check_lists(self) -> None:
         # 仕分けの一覧は、始めの1回だけ読んで覚えている
         if _marks() != self._started:
             raise RestartError("仕分けの一覧か台帳が変わりました。止めて、動かし直してください")
 
     def now(self) -> Now:
-        self._check()
+        self.check_lists()
         return self._make(load_reviews(), load_reads())
 
     @staticmethod
@@ -564,7 +577,7 @@ class Work:
         return len(keys)
 
     def _open(self, address: str, stamp: str) -> tuple[Sheet, dict[Key, Review], list[PageRead]]:
-        self._check()
+        self.check_lists()
         reviews, reads = load_reviews(), load_reads()
         sheet = self._make(reviews, reads).sheet(address)
         if sheet is None or sheet.stamp != stamp:
