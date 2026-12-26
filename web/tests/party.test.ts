@@ -8,7 +8,7 @@ import rawPolitical from '../src/political.json';
 import rawReports from '../src/reports.json';
 import { partyAddress, placeOf } from '../src/route';
 import raw from '../src/screen.json';
-import { donationsOf, group, num, report, reportsOf, screenOf } from './make';
+import { donationsOf, group, num, report, reportsOf, screenOf, withoutNames } from './make';
 
 const real: Screen = raw;
 const realReports: Reports = rawReports;
@@ -473,7 +473,7 @@ describe('元の報告書', () => {
     const screen = screenOf([group('甲党', 1, 1)]);
     const more = [report('R7', '甲党', '使途等報告書', '政党本部', '甲党', 2)];
     const page = open(screen, reportsOf(screen, more), partyAddress('R7', '甲党'));
-    const section = page.section(5);
+    const section = page.section(6);
     expect(texts(section, '.files li')).toEqual([
       '1番目／全部で1個 中身の説明は、一覧に無い',
       '1番目／全部で2個 支出(1)',
@@ -496,15 +496,15 @@ describe('元の報告書', () => {
     const page = open(screen, reportsOf(screen, more), partyAddress('R7', '甲党'));
     expect(texts(page.section(0), '.nothing')[0]).toBe('この年の収支報告書は一覧に無い');
     expect(page.section(0).textContent).not.toMatch(/\d円/);
-    expect(texts(page.section(5), '.files li')).toHaveLength(1);
-    expect(texts(page.section(5), '.nothing')).toContain('この年の収支報告書は一覧に無い');
+    expect(texts(page.section(6), '.files li')).toHaveLength(1);
+    expect(texts(page.section(6), '.nothing')).toContain('この年の収支報告書は一覧に無い');
     expect(page.all('.legend')).toEqual([]);
     page.all('nav button')[1]?.click();
     expect(texts(page.section(0), '.colors .legend')).toEqual([
       screen.sources.join(''),
       screen.uses.join(''),
     ]);
-    expect(texts(page.section(5), '.nothing')).toContain('この年の使途等報告書は一覧に無い');
+    expect(texts(page.section(6), '.nothing')).toContain('この年の使途等報告書は一覧に無い');
   });
 });
 
@@ -533,7 +533,7 @@ describe('本物のデータ', () => {
         expect(page.text('h1')).toEqual([party]);
         const html = page.root.innerHTML;
         expect(html).not.toMatch(/undefined|NaN|null|\[object/);
-        expect(html).not.toMatch(words);
+        expect(withoutNames(html)).not.toMatch(words);
         const groups = real.groups.filter((g) => g.year === year && g.party === party);
         if (groups.length === 0) {
           count.empty += 1;

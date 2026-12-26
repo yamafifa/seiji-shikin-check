@@ -913,6 +913,26 @@ def test_unread_pages_and_hidden_names_are_in_the_screen() -> None:
     assert "確かめ中" not in text
 
 
+def test_the_pages_that_do_not_add_up_are_in_the_screen_only_when_there_are_any() -> None:
+    assert all("off" not in org for org in World().make())
+    world = World()
+    world.reads = change(world.reads, (A, 9), lambda x: [replace(x[0], amount=501), *x[1:]])
+    main, fund = world.make()
+    # 会社の小計が次のページにあるので、2つのページが合わない
+    pages = [{"part": 1, "page": 9}, {"part": 2, "page": 1}]
+    assert (fund["result"], fund["off"]) == ("合わない", pages)
+    assert "off" not in main
+    # 読めたが計算できないページも、読めないページも、合わないページに入れない
+    unknown = World()
+    unknown.reads = change(unknown.reads, (A, 8), lambda x: [replace(x[0], amount=None), *x[1:]])
+    fund = unknown.make()[1]
+    assert (fund["result"], "off" in fund) == ("計算できない", False)
+    world.reads = stopped_page(world.reads)
+    fund = world.make()[1]
+    assert (fund["result"], fund["off"]) == ("合わない", [{"part": 1, "page": 9}])
+    assert fund["unread"] == [{"part": 2, "page": 1}]
+
+
 def test_a_gift_lost_while_gathering_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     whole = companies
     monkeypatch.setattr(donations, "companies", lambda *x: whole(*x)[:-1])
