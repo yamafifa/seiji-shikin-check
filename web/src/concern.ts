@@ -141,20 +141,20 @@ function changes(g: Group, before: Group | undefined): Concern[] {
   });
 }
 
-function orgOf(donations: Donations, g: Group): DonationOrg {
+export function orgOf(donations: Donations, g: Group): DonationOrg {
   const data = donations.orgs.find((x) => x.year === g.year && x.org === g.org);
   if (data === undefined) throw new Error('数字のある団体が、寄附の一覧にありません');
   return data;
 }
 
 /** 金額が読めない行の数。無ければ何も書かない */
-function lostNote(rows: readonly Money[]): string {
+export function lostNote(rows: readonly Money[]): string {
   const lost = rows.filter((row) => row.amount === null).length;
   return lost > 0 ? `（うち読めない金額 ${lost}件）` : '';
 }
 
 /** 明細のページの場所。無ければ何も出さない */
-const places = (label: string, list: DonationOrg['unread'], report: Report): Fact[] =>
+export const places = (label: string, list: DonationOrg['unread'], report: Report): Fact[] =>
   list.length === 0
     ? []
     : [
@@ -213,7 +213,7 @@ function details(kind: Givers, g: Group, report: Report, donations: Donations): 
   return say(UNDECIDED, missing || '読めない数字か、足し算で確かめられない形のページがあります。');
 }
 
-const plain = (name: string) => name.normalize('NFKC').replace(/\s/g, '');
+export const plain = (name: string) => name.normalize('NFKC').replace(/\s/g, '');
 
 /** 1字だけ違う（1字の置きかえ・抜け・余分）。donations.py の similar_names と同じ決まり */
 export function oneOff(a: string, b: string): boolean {
@@ -228,7 +228,7 @@ export function oneOff(a: string, b: string): boolean {
 }
 
 /** いくつかの寄附を、件数・額・ページにまとめる。名前は書かない */
-function moneyFact(label: string, rows: Money[], report: Report, state = ''): Fact[] {
+export function moneyFact(label: string, rows: Money[], report: Report, state = ''): Fact[] {
   if (rows.length === 0) return [];
   const known = rows.flatMap((row) => row.amount ?? []);
   const sum = known.length > 0 ? ` ${yen(known.reduce((all, x) => all + x, 0))}` : '';
@@ -362,7 +362,16 @@ function between(
   return say(NOT_FOUND, `${why}出した側の行き先は、読んでいません。${rest}`);
 }
 
-/** その党・その年の、全部のチェックの答え。報告書が無い年は空 */
+/** 数字のある団体の収支報告書 */
+export function reportOf(data: Reports, g: Group): Report {
+  const found = data.reports.find(
+    (r) => r.year === g.year && r.org === g.org && r.role === g.role && r.kind === '収支報告書',
+  );
+  if (found === undefined) throw new Error('数字のある団体の報告書が一覧にありません');
+  return found;
+}
+
+/** その党・その年の、1つの報告書の中と、団体どうしのチェックの答え。報告書が無い年は空 */
 export function concernsOf(
   screen: Screen,
   data: Reports,
@@ -375,13 +384,7 @@ export function concernsOf(
   const now = [HEADQUARTERS, FUND].flatMap((role) =>
     all.filter((g) => g.year === year && g.role === role),
   );
-  const reportFor = (g: Group) => {
-    const found = data.reports.find(
-      (r) => r.year === g.year && r.org === g.org && r.role === g.role && r.kind === '収支報告書',
-    );
-    if (found === undefined) throw new Error('数字のある団体の報告書が一覧にありません');
-    return found;
-  };
+  const reportFor = (g: Group) => reportOf(data, g);
   const last = `R${Number(year.slice(1)) - 1}`;
   const own = now.flatMap((g) => [
     ...sums(g),

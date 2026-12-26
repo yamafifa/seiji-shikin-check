@@ -19,7 +19,7 @@ function open(screen: Screen, reports: Reports, donations: Donations, party: str
   history.replaceState(null, '', partyAddress(year, party));
   const root = document.createElement('main');
   document.body.replaceChildren(root);
-  mount(root, screen, reports, donations, donationsOf(screen));
+  mount(root, screen, reports, donations, donationsOf(screen), []);
   const section = root.querySelector<HTMLElement>(`section[aria-label="${TITLE}"]`);
   if (!section) throw new Error('区切りが無い');
   const all = (selector: string) => [...section.querySelectorAll<HTMLElement>(selector)];

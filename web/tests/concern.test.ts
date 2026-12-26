@@ -58,7 +58,7 @@ function open(groups: Group[], data: Data = {}, year = 'R7', party = groups[0]?.
   const root = document.createElement('main');
   document.body.replaceChildren(root);
   const reports = reportsOf(screen, data.reports);
-  mount(root, screen, reports, data.companies ?? none, data.political ?? none);
+  mount(root, screen, reports, data.companies ?? none, data.political ?? none, []);
   const section = root.querySelector<HTMLElement>('section[aria-label="「要確認」のチェック"]');
   const button = root.querySelector<HTMLElement>('.jump button');
   if (!section || !button) throw new Error('一覧が無い');
@@ -583,7 +583,7 @@ describe('一覧の枠', () => {
       '1つの読み違いが、いくつものチェックに出ることがあります',
     );
     expect(section.textContent).toContain('差が1億円以上で、大きいほうの額が小さいほうの1.5倍以上');
-    expect(section.textContent).toContain('会社の寄附の上限を超えていないかは、まだ調べていません');
+    expect(section.textContent).not.toContain('まだ調べていません');
   });
 
   test('同じ団体の分はひとまとまりで、別の団体とは混ざらない', () => {

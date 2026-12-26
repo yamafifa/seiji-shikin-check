@@ -95,6 +95,7 @@ test.each([
 test('外のサイトと通信しない：許すのは自分の所だけで、外の部品を読む行が無い', () => {
   const html = readFileSync('index.html', 'utf8');
   expect(html).toContain("default-src 'self'");
+  expect(html).toContain('http-equiv="x-dns-prefetch-control" content="off"');
   expect(html).not.toMatch(/https?:/);
   const sources = readdirSync('src').filter((name) => /\.(ts|css)$/.test(name));
   expect(sources).toContain('party.ts');
