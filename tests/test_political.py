@@ -4,8 +4,9 @@ import io
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
-from seiji_shikin import donations, political, sorting
+from seiji_shikin import donations, pages, political, sorting
 from seiji_shikin.donations import (
     PageRead,
     Section,
@@ -124,6 +125,27 @@ def test_a_name_that_ends_as_an_organization_is_shown(name: str) -> None:
 )
 def test_a_name_that_may_be_a_person_or_broken_is_hidden(name: str) -> None:
     assert not is_political(name)
+
+
+def test_the_page_with_an_address_is_not_made_into_a_picture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """代表者の欄を塗るだけの画像には、政治団体の所在地が残る。"""
+    monkeypatch.chdir(tmp_path)
+    pdf = sorting.PDFS / A
+    pdf.parent.mkdir(parents=True)
+    pdf.write_bytes(b"x")
+    monkeypatch.setattr(
+        sorting, "_readable", lambda: ({(p.pdf, p.page): p for p in PAGES}, {A: ""})
+    )
+    monkeypatch.setattr(sorting, "check_same", lambda *_: None)
+    monkeypatch.setattr(pages, "render_donation_page", lambda *_: Image.new("L", (9, 9), 255))
+    for page, made in ((1, False), (2, True), (3, False), (4, False)):
+        words = ["pages", str(pdf), str(page), "local/a.png", "--kind", "donation"]
+        monkeypatch.setattr("sys.argv", words)
+        assert pages.main() == (0 if made else 1)
+        assert Path("local/a.png").exists() == made
+    assert "会社・団体" in capsys.readouterr().err
 
 
 # ---- 命令

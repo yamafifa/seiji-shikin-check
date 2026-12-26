@@ -6,6 +6,9 @@ pages.render_donation_page が知っている様式と違う会社・団体の�
 
 python -m seiji_shikin.left check                     会社・団体の全部のページで、作れるかを確かめる
 python -m seiji_shikin.left image <PDF> <ページ> <出力>  1ページを local/ の中の画像にする
+どちらも、--political を付けると政治団体のページを見る。
+政治団体の所在地は個人の自宅のことがあるので、会話や人に見せる画像は、ここで作るものだけにする。
+国民政治協会の様式は、日付と所在地の字が境の線のすぐ両側まであるので、作らない（全部のページで測った）。
 
 画像を作るのは、次の4つが全部そろったときだけ。1つでも違えば、画像を出さずに止める。
 1. 縦の線の数・位置・長さが、測った3つの様式のどれかと同じで、傾きも、とぎれも無い
@@ -32,7 +35,7 @@ from PIL import Image
 
 from seiji_shikin import tables
 from seiji_shikin.amounts import may_be_name
-from seiji_shikin.donations import Place, sections_of
+from seiji_shikin.donations import Place, sections_for, sections_of
 from seiji_shikin.fetch import FetchError
 from seiji_shikin.ocr import OcrError, Token, read_images, stop_cleanly
 from seiji_shikin.pages import LayoutError, output_path, render_page, save_image
@@ -464,14 +467,21 @@ def check_heading(cut: Cut, tokens: Iterable[Token]) -> None:
             raise LayoutError(f"「{words[0]}」の見出しが、思った欄にあると確かめられない")
 
 
-def render_left(places: Iterable[Place]) -> dict[Place, Image.Image | LayoutError]:
-    """会社・団体の明細のページごとの、残す所だけの画像。作れないページは、わけを返す。"""
+def render_left(
+    places: Iterable[Place], donor: Donor = Donor.COMPANY
+) -> dict[Place, Image.Image | LayoutError]:
+    """明細のページごとの、残す所だけの画像。作れないページは、わけを返す。
+
+    通すのは、donor と決まったページだけ。初めは会社・団体で、個人は渡せない。
+    """
+    if donor is Donor.PERSON:
+        raise NotConfirmedError("個人の寄附の明細は、画像にしない")
     cuts: dict[Place, Cut] = {}
     result: dict[Place, Image.Image | LayoutError] = {}
     for place in places:
         pdf = PDFS / place[0]
         require_readable(pdf, place[1], DONATION)
-        require_donor(place[0], place[1], Donor.COMPANY)
+        require_donor(place[0], place[1], donor)
         try:
             cuts[place] = cut_left(render_page(pdf, place[1], tables.DPI))
         except LayoutError as error:
@@ -499,12 +509,14 @@ def render_left(places: Iterable[Place]) -> dict[Place, Image.Image | LayoutErro
     return result
 
 
-def _check() -> int:
+def _check(donor: Donor) -> int:
     """どのページで作れるか。数とページの番号だけを出し、画像は残さない。"""
-    places = [place for section in sections_of(load_all()) for place in section.places]
-    made = render_left(places)
+    pages = load_all()
+    sections = sections_of(pages) if donor is Donor.COMPANY else sections_for(pages, donor)
+    places = [place for section in sections for place in section.places]
+    made = render_left(places, donor)
     good = [place for place, image in made.items() if isinstance(image, Image.Image)]
-    print(f"会社・団体の明細 {len(places)} ページのうち、残す所だけの画像を作れる：{len(good)}")
+    print(f"{donor}の明細 {len(places)} ページのうち、残す所だけの画像を作れる：{len(good)}")
     for pdf in dict.fromkeys(pdf for pdf, _ in good):
         print(f"  {pdf} の {'・'.join(str(page) for name, page in good if name == pdf)} ページ")
     reasons = Counter(str(x) for x in made.values() if isinstance(x, LayoutError))
@@ -516,20 +528,23 @@ def _check() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="名前・金額・日付だけを残した画像を作る")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check")
+    check = commands.add_parser("check")
     image = commands.add_parser("image")
+    for command in (check, image):
+        command.add_argument("--political", action="store_true", help="政治団体のページを見る")
     image.add_argument("pdf", help=f"{PDFS}/ の中の場所（例 R7/党の名前/収支報告書_01-01.pdf）")
     image.add_argument("page", type=int, help="1から数えたページ番号")
     image.add_argument("output", type=output_path, help="local/ の中の画像ファイル")
     args = parser.parse_args()
     stop_cleanly()
+    donor = Donor.POLITICAL if args.political else Donor.COMPANY
     try:
         if args.command == "check":
-            return _check()
+            return _check(donor)
         output: Path = args.output
         # 止まったときに、前に作った画像を今回のものと取り違えないようにする
         output.unlink(missing_ok=True)
-        (made,) = render_left([(args.pdf, args.page)]).values()
+        (made,) = render_left([(args.pdf, args.page)], donor).values()
         if isinstance(made, LayoutError):
             raise made
         save_image(made, output)
