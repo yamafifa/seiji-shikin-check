@@ -207,7 +207,8 @@ npm run dev                            # http://127.0.0.1:5173/ をブラウザ�
 uv run python -m seiji_shikin.donations read              # 会社・団体のページをソフトで全部読み、検算する（約17分。途中で止めても続きから）
 uv run python -m seiji_shikin.donations check             # 検算の結果だけを出す。読まない
 uv run python -m seiji_shikin.left check                   # 代表者の欄を塗れない様式のページで、名前・金額・日付だけの画像を作れるかを確かめる（約1分）
-uv run python -m seiji_shikin.donations add talk1 < local/donations/yomi1.tsv  # 会話の読みを足す（2回目は talk2）
+uv run python -m seiji_shikin.donations add talk1 < local/donations/yomi1.tsv  # 会話の読みを足す
+uv run python -m seiji_shikin.donations add talk2 < local/donations/yomi2.tsv  # 2回目の読み。1回目と別のファイルを渡す
 uv run python -m seiji_shikin.donations build             # data/readings/donations.tsv から web/src/donations.json を作る
 ```
 
@@ -221,7 +222,20 @@ uv run python -m seiji_shikin.donations build             # data/readings/donati
 | 寄附1件 | `row` | 名前 | 金額 | 日付（令和7年2月3日なら `7-2-3`） |
 | 小計・ページの計・その他の寄附・合計 | `subtotal`・`page_total`・`other`・`total` | 空 | 金額 | 空 |
 
-読めない名前は「（読めない）」、読めない金額と日付は「読めない」と書きます。
+例（作り物。欄の間はタブ。金額に「,」は入れず、4つ目が空の行も最後のタブを付ける）：
+
+```text
+page	R7/みほん党/収支報告書_01-01.pdf	5
+row	株式会社みほん	100000	7-2-3
+row	〃	50000	7-3-4
+subtotal		150000	
+other		0	
+total		150000	
+```
+
+- 読めない名前は「（読めない）」、読めない金額と日付は「読めない」、「〃」は見えたとおり「〃」と書きます
+- 一度足したページは、もう足せません。書き間違えたら、`local/donations/talk1.tsv`（2回目なら `talk2.tsv`）から、そのページの行を
+  全部消してから、もう一度 `add` します
 
 ### 一覧の見方
 
@@ -249,11 +263,12 @@ uv run python -m seiji_shikin.donations build             # data/readings/donati
 - 会話で見るのは、次のどちらかで画像にできたページだけです。どちらでも止まったページは見ません
   - `python -m seiji_shikin.pages local/pdf/R7/党の名前/収支報告書_01-01.pdf 5 local/page.png --kind donation`：代表者の欄を塗りつぶす（測った2つの様式）
   - `python -m seiji_shikin.left image R7/党の名前/収支報告書_01-01.pdf 5 local/page.png`（こちらの PDF は `local/pdf/` を付けない）：表の左端から日付の欄までだけを残し、所在地・代表者の氏名・備考と
-    表の外は入れない（別の3つの様式）。縦の線の数・位置・長さが様式と違う、大きく傾いている、とぎれている、横の線が欠けている、字が残す所の端の線をまたいでいる、
+    表の外は入れない（別の3つの様式）。縦の線の数・位置・長さが様式と違う、大きく傾いている、とぎれている、いちばん上・見出しの上下・いちばん下の横の線が欠けている、字が残す所の端の線をまたいでいる、
     氏名（名称）・金額・年月日・代表者の見出しが思った欄にあると確かめられない、
-    金額か日付の欄に名前らしい字（名字の入った訂正印など）がある、のどれかなら止まります。灰色の所は、数字が見つからず
+    数字や見出しより大きい印がある、金額か日付の欄に名前らしい字がある、のどれかなら止まります。灰色の所は、数字が見つからず
     隠した所です。名前があるのに金額か日付が灰色の行は、空欄と決めず「読めない」と書きます。
-    名前の欄に代表者の名前も書いてあれば、それは残ります。見つけたら画像を消し、そのページは会話で読みません。
+    小計・「その他の寄附」・合計の行が灰色なら、行を足しません（数字があったなら、`check` が「合わない」か「計算できない」になります）。
+    横の線にかかった印や小さい印は、見落とすことがあります。名前の欄に代表者の名前も書いてあれば、それは残ります。見つけたら画像を消し、そのページは会話で読みません。
     読み終わった画像も消します
 - 名前を伏せる前の読みは `local/donations/` にだけ置きます。`add` に渡すファイルも、`local/` の外に置きません
 - `read`・`add`・`check` は、どの団体も「合う」になるまで失敗の合図（終了コード1）で終わります（令和7年分は、いま7団体とも「合う」）。

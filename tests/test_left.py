@@ -21,7 +21,7 @@ HEAD, BODY = TOP + STEP, TOP + 2 * STEP
 END = HEAD + ROWS * STEP
 BOTTOM = END + 3 * 90
 MARK, KEPT = 235, 245  # 消す所と、残す所の中身の濃さ（どちらも、線にも字にも見なされない）
-NAME, AMOUNT = 200, 210  # 見出しの行の、氏名と金額の欄の濃さ（年月日は KEPT、代表者は MARK）
+NAME, AMOUNT = 240, 250  # 見出しの行の、氏名と金額の欄の濃さ（年月日は KEPT、代表者は MARK）
 WORDS = {NAME: "寄附者の氏名", AMOUNT: "金額", KEPT: "年月日", MARK: "代表者の氏名"}
 PLACE = ("R7/みほん党/a.pdf", 1)
 FONT = ImageFont.load_default(size=42)
@@ -311,8 +311,76 @@ def test_a_big_stamp_beside_the_number_stops(shape: Shape, column: str) -> None:
     image = draw(shape)
     at = shape.amount[0] if column == "amount" else shape.amount[1]
     x = x_of(shape, at) + 12
-    ImageDraw.Draw(image).ellipse((x, 1030, x + 60, 1090), outline=0, width=4)
-    stopped(image, "数字より大きい")
+    ImageDraw.Draw(image).ellipse((x, 1035, x + 51, 1086), outline=0, width=4)
+    stopped(image, "より大きい")
+
+
+@every_shape
+@pytest.mark.parametrize("dx", [-60, -50, -35, -20, -10, 0])
+@pytest.mark.parametrize("fill", [0, 215])
+def test_a_stamp_on_a_line_stops(shape: Shape, dx: int, fill: int) -> None:
+    """線にかかると左右に割れて、それぞれは小さく見える。薄い印も止める。"""
+    x = x_of(shape, shape.amount[1])
+    for y in (HEAD + 15, 1035):
+        image = draw(shape)
+        ImageDraw.Draw(image).ellipse((x + dx, y, x + dx + 70, y + 70), outline=fill, width=4)
+        ImageDraw.Draw(image).line((x, HEAD, x, BOTTOM), fill=0, width=5)
+        stopped(image, "より大きい")
+
+
+@every_shape
+def test_only_the_dashes_between_digits_are_erased(shape: Shape) -> None:
+    """「川口」の「川」まで点線として消すと、名前と読めなくなる。"""
+    image = draw(shape)
+    pen = ImageDraw.Draw(image)
+    dash = x_of(shape, shape.amount[1]) - 30 - 43 * 4
+    for y in range(BODY + 8, BOTTOM - 20, 10):
+        if not any(abs(y - line) < 12 for line in range(HEAD, END + 1, STEP)):
+            pen.rectangle((dash, y, dash + 4, y + 5), fill=0)
+            # 日付の「川」と、欄の左からの長さが同じ所。日付の欄まで消してはいけない
+            other = x_of(shape, shape.amount[0]) + 15
+            pen.rectangle((other, y, other + 3, y + 5), fill=0)
+    y = HEAD + 5 * STEP + 50
+    river = [x_of(shape, shape.amount[0]) + 32, x_of(shape, shape.amount[1]) + 15]
+    for x in river:
+        for step in (0, 9, 18):
+            pen.rectangle((x + step, y - 13, x + step + 3, y + 13), fill=0)
+    numbers = [np.asarray(number) < 150 for number in cut_left(image).numbers]
+    amount, date = numbers[2 * 4], numbers[2 * 4 + 1]
+    left_of = dash - x_of(shape, shape.amount[0])
+    assert np.count_nonzero(amount[:, :60].any(axis=0)) == 12
+    assert np.count_nonzero(date[:, :24].any(axis=0)) == 8
+    if left_of > 70:  # 桁の区切りの点線は、どの段でも消える
+        assert not any(number[:, left_of - 6 : left_of + 4].any() for number in numbers[0:28:2])
+
+
+@every_shape
+def test_a_missing_line_under_the_last_row_stops(shape: Shape) -> None:
+    image = draw(shape)
+    pen = ImageDraw.Draw(image)
+    for at in range(len(shape.lines) - 1):
+        pen.rectangle((x_of(shape, at) + 4, END - 4, x_of(shape, at + 1) - 4, END + 4), fill=KEPT)
+    stopped(image, "欠けている")
+
+
+@every_shape
+def test_a_stamp_in_the_headings_stops(shape: Shape) -> None:
+    for y in (TOP + 15, HEAD + 15):
+        for x in (LEFT + 200, x_of(shape, shape.amount[0]) + 20):
+            image = draw(shape)
+            ImageDraw.Draw(image).ellipse((x, y, x + 70, y + 70), outline=0, width=4)
+            stopped(image, "より大きい")
+
+
+@every_shape
+def test_the_last_date_is_hidden_even_if_the_edge_is_short(shape: Shape) -> None:
+    image = draw(shape)
+    x = x_of(shape, shape.date_right)
+    pen = ImageDraw.Draw(image)
+    pen.rectangle((x - 5, END - 12, x + 5, END - 4), fill=255)
+    middle = (x_of(shape, shape.amount[1]) + x_of(shape, shape.amount[1] + 1)) // 2
+    pen.rectangle((middle, END - 60, middle + 20, END - 40), fill=20)
+    assert not near(cut_left(image).image, 20)
 
 
 @every_shape
@@ -403,11 +471,14 @@ def test_a_heading_in_any_of_the_copies_counts(cut: Cut, copy: int) -> None:
             check_heading(cut, headed(*good) + headed(*[""] * cell, "住所", copy=copy))
 
 
-@pytest.mark.parametrize("text", ["佐々木", "山﨑", "山 田", "Ito", "1234見本"])
+@pytest.mark.parametrize(
+    "text", ["佐々木", "山﨑", "山 田", "Ito", "1234見本", "林", "7-2-3林", "み"]
+)
 def test_a_name_beside_the_numbers_stops_without_telling_it(cut: Cut, text: str) -> None:
     count = len(cut.numbers)
     good = [Token("1,234", 0.1, (at + 0.2) / count, 0.5, (at + 0.8) / count) for at in range(count)]
     left.check_numbers(cut, [good])
+    left.check_numbers(cut, [good, [Token("7年2月3日", 0.6, 0.1 / count, 0.9, 0.9 / count)]])
     bad = Token(text, 0.6, 4.2 / count, 0.9, 4.8 / count)
     with pytest.raises(LayoutError) as caught:
         left.check_numbers(cut, [good, [bad]])

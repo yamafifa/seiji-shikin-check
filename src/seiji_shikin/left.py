@@ -78,13 +78,16 @@ _ACROSS = 340  # これより長い横の線だけを、表の線とみなす
 _MARGIN = 12
 _INSIDE = 5  # 残す所を、外枠の線の内側へ狭める長さ。線の太さより短い
 _HIDDEN = 200  # 数字が見つからず、隠した行の色
-_STAMP = 48  # 数字より大きいかたまり。訂正印の丸など
+# 数字や見出しより大きいかたまり（訂正印の丸など）の、幅と高さ。どちらかの組より大きければ止める。
+# 縦の線にかかって左右に割れた印は、幅が狭くても、高さで分かる。測った9ページの高さは 47 まで
+_STAMPS = ((48, 48), (14, 55))
 # 数字の行をソフトに渡す、行の間と大きさ。どれか1つだけでは、読みくずれて読めない行が出る
 _LAYOUTS = ((16, 0.5), (16, 0.67), (30, 0.5), (30, 0.75))
 _BROKEN = 10  # 漢字もかなも無く、これより長い字は、名前でなく読みくずれ
 _AROUND = 8  # 数字の行の、上と下に残す幅
 _COPIES = 3  # 見出しの欄だけでは文字が見つからないことがあるので、くり返して並べる
 
+_NUMBER_WORDS = re.compile("[一ー〃年月日円]")
 _JAPANESE = re.compile(r"[\u3040-\u30fa\u3400-\u9fff\uf900-\ufaff々〆]")
 _NAME, _AMOUNT, _DATE = ("氏名", "名称"), ("金額",), ("年月日",)
 _REPRESENTATIVE = ("代表者", "職業")
@@ -183,14 +186,54 @@ def _crossed(
     return bool((sides[0] & sides[1]).any())
 
 
-def _strip(cell: NDArray[np.uint8]) -> Image.Image | None:
+def _refuse_stamp(gray: NDArray[np.uint8], upright: tables.Marks) -> None:
+    """見出しや数字より大きい、字か印があれば止める。薄い印も数える。"""
+    marks = (gray < _PALE).astype(np.uint8)
+    marks[cv2.dilate(upright, np.ones((1, 7), np.uint8)) > 0] = 0
+    _, _, stats, _ = cv2.connectedComponentsWithStats(marks, connectivity=8)
+    sizes = np.asarray(stats)[1:, 2:4]
+    if any((sizes > large).all(axis=1).any() for large in _STAMPS):
+        raise LayoutError("残す所に、数字や見出しより大きい字か印がある")
+
+
+def _dashes(cell: NDArray[np.uint8]) -> list[tuple[int, int, int, int]]:
+    """細くて詰まったかたまり（横・上・幅・高さ）。けたの区切りの点線か、「川」のような縦の画。"""
+    ink = (cell < 150).astype(np.uint8)
+    _, _, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    return [
+        (x, y, width, height)
+        for x, y, width, height, size in np.asarray(stats)[1:].tolist()
+        if width < 8 and size > 0.7 * width * height
+    ]
+
+
+def _dividers(cells: list[NDArray[np.uint8]], at: int) -> list[tuple[int, int, int, int]]:
+    """at 段目の、けたの区切りの点線。上下の3段ずつの、半分より多くの段の同じ所にもあるものだけ。"""
+    near = [
+        [x + width / 2 for x, _, width, _ in _dashes(cells[other])]
+        for other in range(max(at - 3, 0), min(at + 4, len(cells)))
+        if other != at
+    ]
+    return [
+        dash
+        for dash in _dashes(cells[at])
+        if sum(any(abs(dash[0] + dash[2] / 2 - x) <= 5 for x in xs) for xs in near)
+        > max(len(near) / 2, 2)
+    ]
+
+
+def _strip(
+    cell: NDArray[np.uint8], dividers: list[tuple[int, int, int, int]]
+) -> Image.Image | None:
     """1つの欄の、けたの区切りの点線と、ごみを消した画像。何も残らなければ None。"""
     clean = cell.copy()
-    ink = (cell < 150).astype(np.uint8)
+    for x, y, width, height in dividers:
+        clean[max(y - 2, 0) : y + height + 2, max(x - 2, 0) : x + width + 2] = 255
+    ink = (clean < 150).astype(np.uint8)
     _, _, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
     left = 0
     for x, y, width, height, size in np.asarray(stats)[1:]:
-        if size < 12 or (width < 8 and size > 0.7 * width * height):
+        if size < 12:
             clean[max(y - 2, 0) : y + height + 2, max(x - 2, 0) : x + width + 2] = 255
         else:
             left += 1
@@ -241,6 +284,8 @@ def cut_left(image: Image.Image) -> Cut:
     for rule in rules:
         posts[rule.left - _MARGIN : rule.right + _MARGIN] = True
     low = min(groups, key=lambda group: abs(int(group[-1]) - edge.bottom))
+    if abs(int(low[-1]) - edge.bottom) > _END:
+        raise LayoutError("表の横の罫線が欠けている")
     first = rules[0]
     if (
         _crossed(source, upright, lines, edge, top, edge.bottom, _HIDE)
@@ -274,17 +319,24 @@ def cut_left(image: Image.Image) -> Cut:
     ):
         paper[start:stop, inside:right] = source[start:stop, inside:right]
 
+    # 区分の行と、見出しの行
+    for above, below in pairwise(groups[:3]):
+        area = slice(int(above[-1]) + 3, int(below[0]) - 2), slice(first.right + 2, edge.left - 2)
+        _refuse_stamp(source[area], upright[area])
+
     # 金額と日付の欄は、数字のある行だけを残す
     numbers: list[Image.Image] = []
     known = [round(rule.center) for rule in rules]
     before = rules[amount_left].right + 2
-    for at, (above, below) in enumerate(pairwise(groups[2:])):
-        start, stop = int(above[-1]) + 3, int(below[0]) - 2
+    bands = [(int(above[-1]) + 3, int(below[0]) - 2) for above, below in pairwise(groups[2:])]
+    amounts = [source[start:stop, before : amount.left - 2] for start, stop in bands]
+    for at, (start, stop) in enumerate(bands):
         columns = [(before, amount.left - 2)]
-        if stop < edge.bottom:
+        if stop < int(low[-1]):  # 明細の行。右端の線は、少し短いことがある
             columns.append((amount.right + 2, edge.left - 2))
         paper[start:stop, before : columns[-1][1]] = _HIDDEN
         # 残す高さは、金額と日付で別に決める。ずれていると、ほかの字まで残る
+        found = []
         for column in columns:
             rows_in = tables.digit_rows(ink, *column, start, stop, known)
             # 1行目の金額の上には、「百万」「千」「円」の印刷がある
@@ -292,21 +344,23 @@ def cut_left(image: Image.Image) -> Cut:
                 rows_in = rows_in[-1:]
             if not rows_in:
                 continue
-            # 線を消してから見る。丸い印は、行の高さに切ると丸に見えない
-            area = slice(start, stop), slice(*column)
-            marks = ink[area].copy()
-            marks[cv2.dilate(upright[area], np.ones((1, 5), np.uint8)) > 0] = 0
-            _, _, stats, _ = cv2.connectedComponentsWithStats(marks, connectivity=8)
-            if (np.asarray(stats)[1:, 2:4] > _STAMP).all(axis=1).any():
-                raise LayoutError("金額か日付の欄に、数字より大きい字か印がある")
+            found.append((column, rows_in))
+        if found:
+            # 行の高さに切る前に、金額と日付をまとめて見る。切ると丸に見えない
+            area = slice(start, stop), slice(before, columns[-1][1])
+            _refuse_stamp(source[area], upright[area])
+        for column, rows_in in found:
             lows = [round(row.y * image.height) for row in rows_in]
             tall = max(glyph.shape.shape[0] for row in rows_in for glyph in row.glyphs)
             area = (
                 slice(max(start, min(lows) - tall - _AROUND), min(stop, max(lows) + _AROUND)),
-                area[1],
+                slice(*column),
             )
             paper[area] = source[area]
-            strip = _strip(source[area])
+            # 点線があるのは、金額の欄だけ
+            dividers = _dividers(amounts, at) if column == columns[0] else []
+            shift = area[0].start - start
+            strip = _strip(source[area], [(x, y - shift, w, h) for x, y, w, h in dividers])
             if strip:
                 numbers.append(strip)
     if not numbers:
@@ -371,7 +425,8 @@ def check_numbers(cut: Cut, readings: Iterable[Iterable[Token]]) -> None:
             text = "".join(unicodedata.normalize("NFKC", token.text).split())
             if len(text) > _BROKEN and not _JAPANESE.search(text):
                 continue
-            if may_be_name(text):
+            # 1文字の名字もあるので、日付と金額の言葉のほかは、1文字でも止める
+            if may_be_name(text) or _JAPANESE.search(_NUMBER_WORDS.sub("", text)):
                 raise LayoutError("金額か日付の欄に、数字のほかの字があるかもしれない")
             if re.search(r"\d", text):
                 read.add(min(int(token.y * count), count - 1))
