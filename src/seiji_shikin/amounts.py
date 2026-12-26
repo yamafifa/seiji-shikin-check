@@ -269,7 +269,7 @@ def _require_ruled(image: Image.Image, box: Box) -> None:
         raise LayoutError("線の端がそろわず、金額の行が欠けるかもしれない")
 
 
-def _may_be_name(text: str) -> bool:
+def may_be_name(text: str) -> bool:
     text = "".join(text.split())  # 「山 田」のように、間のあいた名前もある
     return not _UNITS.fullmatch(text) and _NAME.search(_WORDS.sub(" ", text)) is not None
 
@@ -302,7 +302,7 @@ def require_no_names(image: Image.Image, rows: Sequence[float] = ()) -> None:
             for token, text in zip(tokens, texts, strict=True)
         ):
             raise LayoutError("数字を読めない行があり、名前が無いと確かめられない")
-    if any(map(_may_be_name, texts)):
+    if any(map(may_be_name, texts)):
         raise LayoutError("金額の欄に、数字のほかの字があるかもしれない")
 
 

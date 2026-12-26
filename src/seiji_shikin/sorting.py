@@ -365,6 +365,15 @@ def require_readable(pdf: Path, page: int, *forms: int) -> None:
         raise NotConfirmedError(f"PDF の中身が、仕分けたときと違う: {name}") from error
 
 
+def require_donor(name: str, page: int, donor: Donor) -> None:
+    """寄附の明細のうち、この区分と決まったページだけを通す。"""
+    found = _readable()[0].get((name, page))
+    if found is None or found.reason != f"寄附の内訳：{donor}":
+        raise NotConfirmedError(
+            f"寄附者の区分が「{donor}」のページではない: {name} の {page} ページ"
+        )
+
+
 # 会話で読む見込み。ソフトで読む明細のうち、読み直しが要る割合（少ない＝実績、多い＝目安の上限）
 _LOW, _HIGH = 0.033, 0.20
 LIMIT = 700

@@ -229,6 +229,11 @@ describe('閉じていても見えるもの', () => {
 
 const companies = [company('甲組合', [5])];
 
+test('金額が1つも読めない会社には、「読めた分の合計」と出さない', () => {
+  const sums = show(5, { companies: [company('甲組合', [5, null]), company('乙組合', [null])] });
+  expect(sums.text('.givers .sum')).toEqual(['5円読めた分の合計（読めない金額 1件）', '読めない']);
+});
+
 describe('総括表の額が、あとから変わったとき', () => {
   const unknown = (total: number) => {
     const g = giving(total);

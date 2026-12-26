@@ -4,7 +4,7 @@
 読み取りにも人の目にも渡さないよう、その欄を塗りつぶした画像だけを作る。
 
 画像を作る render_…_page は、仕分けで「読む」と確かめたページかを自分で確かめる。確かめずに画像に
-する render_page を使ってよいのは、このファイルと income・donors・amounts だけ。
+する render_page を使ってよいのは、このファイルと income・donors・amounts・left だけ。
 """
 
 import argparse

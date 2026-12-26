@@ -115,7 +115,9 @@ function companyRow(report: Report, company: Company, rank: number): HTMLElement
           'span',
           { class: 'sum' },
           total(company.gifts),
-          ...(lost > 0 ? [h('small', {}, `読めた分の合計（読めない金額 ${lost}件）`)] : []),
+          ...(lost > 0 && !allLost(company.gifts)
+            ? [h('small', {}, `読めた分の合計（読めない金額 ${lost}件）`)]
+            : []),
         ),
         h('span', { class: 'count' }, `${company.gifts.length}件`),
         h('span', { class: 'state' }, states(company.gifts)),
