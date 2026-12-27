@@ -409,7 +409,7 @@ def _not_sure(sheet: Sheet) -> str:
 
 
 def _if_wrong(sheet: Sheet, summary: str) -> str:
-    readme = "README の「ページが無い数字が違ったとき」のとおりに直します。"
+    guide = "docs/confirm/missing.md の「ページが無い数字が違ったとき」のとおりに直します。"
     if sheet.absent and sheet.absent.recorded:
         stop = "先に、下の「確認を取り消す」を押してください。"
     else:
@@ -417,11 +417,11 @@ def _if_wrong(sheet: Sheet, summary: str) -> str:
     if sheet.form is Form.EXPENSE:
         return (
             f"{stop}「支出総額」が違えば、{summary}で直します。"
-            f"支出の表のページが報告書にあれば、{readme}"
+            f"支出の表のページが報告書にあれば、{guide}"
         )
     if sheet.form is Form.BUSINESS:
-        return f"{stop}事業収入の表があれば、そのページの番号を控えて、{readme}"
-    return f"{stop}政党交付金の行か「その6」のページがあったとき、表に名前があったときは、{readme}"
+        return f"{stop}事業収入の表があれば、そのページの番号を控えて、{guide}"
+    return f"{stop}政党交付金の行か「その6」のページがあったとき、表に名前があったときは、{guide}"
 
 
 def grant_page(

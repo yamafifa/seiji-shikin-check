@@ -200,7 +200,7 @@ def test_donations_are_the_same_as_the_ones_read_for_the_donors(
         "政治団体": "政治団体からの寄附",
         "小計": "寄附小計",
     }
-    # 人が確認の画面で額を直したあとは、直した額に合わせてもよい（README の「読みの決まり」）
+    # 人が確認の画面で額を直したあとは、直した額に合わせてもよい（docs/donations-rules.md）
     fixed = {f.key: f.value for f in load_figures() if f.status is Status.FIXED}
     with Path("data/donor_totals.tsv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
