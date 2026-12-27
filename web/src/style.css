@@ -345,7 +345,8 @@ header a,
 .party {
   color: inherit;
 }
-h1:focus {
+h1:focus,
+h2:focus {
   outline: none;
 }
 h3,
@@ -415,6 +416,38 @@ h3,
 }
 .total small {
   font-size: 0.875rem;
+}
+.jump {
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.jump p {
+  margin: 0;
+}
+.jump button {
+  padding: 0.5rem 0 0;
+  color: var(--ink);
+  text-decoration: underline;
+}
+.answer {
+  margin-top: 1.5rem;
+}
+.concerns {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.875rem;
+}
+.concerns > li {
+  margin-top: 0.75rem;
+}
+.concerns p {
+  margin: 0;
+}
+.concerns ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
 }
 .trend {
   margin-top: 1rem;

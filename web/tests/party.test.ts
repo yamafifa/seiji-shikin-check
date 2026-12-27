@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import rawCapitals from '../src/capitals.json';
 import { amount, type Group, type Screen, yearName, yen } from '../src/data';
 import rawDonations from '../src/donations.json';
 import { mount } from '../src/mount';
@@ -8,7 +9,7 @@ import rawPolitical from '../src/political.json';
 import rawReports from '../src/reports.json';
 import { partyAddress, placeOf } from '../src/route';
 import raw from '../src/screen.json';
-import { donationsOf, group, num, report, reportsOf, screenOf } from './make';
+import { donationsOf, group, num, report, reportsOf, screenOf, withoutNames } from './make';
 
 const real: Screen = raw;
 const realReports: Reports = rawReports;
@@ -22,7 +23,8 @@ function open(screen: Screen, reports: Reports, address = '') {
   document.body.replaceChildren(root);
   const [companies, political] = screen === real ? [rawDonations, rawPolitical] : [];
   const none = donationsOf(screen);
-  mount(root, screen, reports, companies ?? none, political ?? none);
+  const capitals = screen === real ? rawCapitals : [];
+  mount(root, screen, reports, companies ?? none, political ?? none, capitals);
   const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
   const text = (selector: string) => all(selector).map((e) => e.textContent);
   const section = (index: number) => {
@@ -473,7 +475,7 @@ describe('元の報告書', () => {
     const screen = screenOf([group('甲党', 1, 1)]);
     const more = [report('R7', '甲党', '使途等報告書', '政党本部', '甲党', 2)];
     const page = open(screen, reportsOf(screen, more), partyAddress('R7', '甲党'));
-    const section = page.section(5);
+    const section = page.section(6);
     expect(texts(section, '.files li')).toEqual([
       '1番目／全部で1個 中身の説明は、一覧に無い',
       '1番目／全部で2個 支出(1)',
@@ -496,15 +498,15 @@ describe('元の報告書', () => {
     const page = open(screen, reportsOf(screen, more), partyAddress('R7', '甲党'));
     expect(texts(page.section(0), '.nothing')[0]).toBe('この年の収支報告書は一覧に無い');
     expect(page.section(0).textContent).not.toMatch(/\d円/);
-    expect(texts(page.section(5), '.files li')).toHaveLength(1);
-    expect(texts(page.section(5), '.nothing')).toContain('この年の収支報告書は一覧に無い');
+    expect(texts(page.section(6), '.files li')).toHaveLength(1);
+    expect(texts(page.section(6), '.nothing')).toContain('この年の収支報告書は一覧に無い');
     expect(page.all('.legend')).toEqual([]);
     page.all('nav button')[1]?.click();
     expect(texts(page.section(0), '.colors .legend')).toEqual([
       screen.sources.join(''),
       screen.uses.join(''),
     ]);
-    expect(texts(page.section(5), '.nothing')).toContain('この年の使途等報告書は一覧に無い');
+    expect(texts(page.section(6), '.nothing')).toContain('この年の使途等報告書は一覧に無い');
   });
 });
 
@@ -522,10 +524,11 @@ describe('本物のデータ', () => {
   });
 
   const count = { empty: 0, both: 0, files: [] as string[] };
+  const sources = new Set(rawCapitals.map((c) => c.source));
   test.each(real.years)(
-    '%s は13党が全部開き、比べる画面と同じ数字で、リンクは総務省の PDF だけ',
+    '%s は13党が全部開き、比べる画面と同じ数字で、リンクは総務省の PDF と資本金の出典だけ',
     (year) => {
-      const words = new RegExp(['違' + '反', '不' + '正', 'すぎ'].join('|'));
+      const words = new RegExp(['違' + '反', '不' + '正', '違' + '法', 'すぎ'].join('|'));
       expect(realReports.years).toEqual(real.years);
       expect(realReports.parties).toHaveLength(13);
       for (const party of realReports.parties) {
@@ -533,7 +536,7 @@ describe('本物のデータ', () => {
         expect(page.text('h1')).toEqual([party]);
         const html = page.root.innerHTML;
         expect(html).not.toMatch(/undefined|NaN|null|\[object/);
-        expect(html).not.toMatch(words);
+        expect(withoutNames(html)).not.toMatch(words);
         const groups = real.groups.filter((g) => g.year === year && g.party === party);
         if (groups.length === 0) {
           count.empty += 1;
@@ -552,7 +555,11 @@ describe('本物のデータ', () => {
         }
         const pdfs = page.all('a[target]');
         const good = /^https:\/\/www\.soumu\.go\.jp\/[\w/-]+\.pdf(#page=\d+)?$/;
-        expect(pdfs.filter((a) => !good.test(a.getAttribute('href') ?? ''))).toEqual([]);
+        const outside = pdfs.filter((a) => !good.test(a.getAttribute('href') ?? ''));
+        const unknown = outside.filter(
+          (a) => !sources.has(a.getAttribute('href') ?? '') || a.closest('.concerns') === null,
+        );
+        expect(unknown).toHaveLength(0);
         expect(pdfs.filter((a) => a.getAttribute('rel') !== 'noopener noreferrer')).toEqual([]);
         expect(page.all('a:not([target])')).toHaveLength(1); // 比べる画面へ戻るリンク
         count.files.push(...page.all('.files a').map((a) => a.getAttribute('href') ?? ''));

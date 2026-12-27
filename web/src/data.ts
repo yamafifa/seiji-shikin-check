@@ -55,9 +55,16 @@ export function oku(yen: number): string {
 
 export const yen = (value: number): string => `${value.toLocaleString('ja-JP')}円`;
 
+/** 数字が無いわけの、画面での言い方。データの「要確認」（政党交付金が公表額と同じにならない）は、
+ * 党の画面の「要確認」のチェックと意味が違うので、別の言葉にする */
+const STATES: Record<string, string> = {
+  不明: '報告書に「不明」とある',
+  要確認: '計算できない',
+};
+
 /** 金額が無いときは、0円と取り違えないように、理由の言葉を出す */
 export const amount = (n: Num, show: (value: number) => string = oku): string =>
-  n.value !== null ? show(n.value) : n.state === '不明' ? '報告書に「不明」とある' : n.state;
+  n.value !== null ? show(n.value) : (STATES[n.state] ?? n.state);
 
 export function yearName(year: string): string {
   const number = Number(year.slice(1));

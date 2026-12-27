@@ -1,6 +1,7 @@
 // 番地に合う画面を出す
 import { type Screen, yearName } from './data';
 import type { Donations } from './donation';
+import type { Capital } from './limitConcern';
 import { partyView, type Reports } from './party';
 import { compareAddress, type Place, partyAddress, placeOf } from './route';
 import { h, tips, yearView } from './view';
@@ -33,6 +34,7 @@ export function mount(
   reports: Reports,
   donations: Donations,
   political: Donations,
+  capitals: Capital[],
 ): void {
   const page = h('div', {});
   let shown: Place = { kind: 'missing' };
@@ -75,7 +77,7 @@ export function mount(
           h('p', { class: 'scope' }, SCOPE),
         ),
         yearButtons(screen.years, year, (to) => change(partyAddress(to, party))),
-        partyView(screen, reports, donations, political, party, year),
+        partyView(screen, reports, donations, political, capitals, party, year),
       );
     } else {
       document.title = TITLE;

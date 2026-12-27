@@ -27,7 +27,7 @@ function open(
   history.replaceState(null, '', partyAddress(year, party));
   const root = document.createElement('main');
   document.body.replaceChildren(root);
-  mount(root, screen, reports, companies, political);
+  mount(root, screen, reports, companies, political, []);
   const one = (title: string) => {
     const section = root.querySelector<HTMLElement>(`section[aria-label="${title}"]`);
     if (!section) throw new Error('区切りが無い');

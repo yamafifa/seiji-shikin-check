@@ -3,12 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- 外のサイトとは通信しない。総務省の PDF は、人がリンクを押したときだけ開く -->
+    <!-- 外のサイトとは通信しない。総務省の PDF と資本金の出典は、人がリンクを押したときだけ開く -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
+    <!-- 押す前に、リンク先のサイトの名前を問い合わせない -->
+    <meta http-equiv="x-dns-prefetch-control" content="off" />
     <link rel="icon" href="data:," />
     <title>政党のお金を見比べる</title>
     <script type="module" src="/src/main.ts"></script>

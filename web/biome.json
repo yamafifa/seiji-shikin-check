@@ -3,6 +3,7 @@
     "includes": [
       "**",
       "!dist",
+      "!src/capitals.json",
       "!src/donations.json",
       "!src/political.json",
       "!src/reports.json",
