@@ -3,6 +3,7 @@ name = "seiji-shikin-check"
 version = "0.1.0"
 description = "全政党の政治資金を見比べるアプリ"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "numpy>=2.5.5",

@@ -638,7 +638,7 @@ class Work:
         except OSError:
             raise HalfSavedError(
                 "記録は書き終わりましたが、数字を作り直せませんでした。端末で readings build と "
-                "screen を順に動かすと、そろいます（README の「読み取りを確認して直す画面」）"
+                "screen を順に動かすと、そろいます（docs/confirm/figures.md）"
             ) from None
 
 

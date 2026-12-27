@@ -428,7 +428,8 @@ def settle(
         if earlier.way is Way.PERSON and place not in listed:
             result[place] = earlier
             notes.append(
-                f"人が入れたページが、いまは対象でない（行は残し、数えない。消し方は README）: "
+                "人が入れたページが、いまは対象でない（行は残し、数えない。"
+                f"消し方は docs/political.md）: "
                 f"{place[0]} の {place[1]} ページ"
             )
     for section in sections:
