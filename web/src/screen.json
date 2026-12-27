@@ -1841,7 +1841,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "carried": {
@@ -1851,7 +1851,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "expense": {
@@ -1861,7 +1861,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "next": {
@@ -1871,7 +1871,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "uses": [
@@ -1883,7 +1883,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1894,7 +1894,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1905,7 +1905,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1916,7 +1916,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1927,7 +1927,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1938,7 +1938,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1949,7 +1949,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     }
    ],
@@ -1960,7 +1960,7 @@
     "page": 15,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "sources": [
@@ -1972,7 +1972,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1983,7 +1983,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -1994,7 +1994,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2005,7 +2005,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "式が無い"
     },
     {
@@ -2016,7 +2016,7 @@
      "page": 3,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2050,7 +2050,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2061,7 +2061,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2072,7 +2072,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2083,7 +2083,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2094,7 +2094,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "式が無い"
      },
      {
@@ -2105,7 +2105,7 @@
       "page": 3,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2190,7 +2190,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2202,7 +2202,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2214,7 +2214,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2226,7 +2226,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2238,7 +2238,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "式が無い"
       },
       {
@@ -2250,7 +2250,7 @@
        "page": 3,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2280,7 +2280,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2292,7 +2292,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2304,7 +2304,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2316,7 +2316,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2328,7 +2328,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2340,7 +2340,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2352,7 +2352,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2364,7 +2364,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -2382,7 +2382,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2394,7 +2394,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -2424,7 +2424,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -2443,7 +2443,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "carried": {
@@ -2453,7 +2453,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "expense": {
@@ -2463,7 +2463,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "next": {
@@ -2473,7 +2473,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "uses": [
@@ -2485,7 +2485,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2496,7 +2496,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2507,7 +2507,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2518,7 +2518,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2529,7 +2529,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2540,7 +2540,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2551,7 +2551,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     }
    ],
@@ -2562,7 +2562,7 @@
     "page": 1,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "sources": [
@@ -2574,7 +2574,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2585,7 +2585,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2596,7 +2596,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2607,7 +2607,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "式が無い"
     },
     {
@@ -2618,7 +2618,7 @@
      "page": 3,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -2652,7 +2652,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2663,7 +2663,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2674,7 +2674,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2685,7 +2685,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2696,7 +2696,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "式が無い"
      },
      {
@@ -2707,7 +2707,7 @@
       "page": 3,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -2792,7 +2792,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2804,7 +2804,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2816,7 +2816,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2828,7 +2828,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2840,7 +2840,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "式が無い"
       },
       {
@@ -2852,7 +2852,7 @@
        "page": 3,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2882,7 +2882,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2894,7 +2894,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2906,7 +2906,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2918,7 +2918,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2930,7 +2930,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2942,7 +2942,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2954,7 +2954,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2966,7 +2966,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -2984,7 +2984,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -2996,7 +2996,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -3026,7 +3026,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -3045,7 +3045,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "carried": {
@@ -3055,7 +3055,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "expense": {
@@ -3065,7 +3065,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "next": {
@@ -3075,7 +3075,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "uses": [
@@ -3087,7 +3087,7 @@
      "page": 26,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3098,7 +3098,7 @@
      "page": 26,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3109,7 +3109,7 @@
      "page": 26,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3120,7 +3120,7 @@
      "page": 26,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3131,7 +3131,7 @@
      "page": 26,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3142,7 +3142,7 @@
      "page": 26,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3153,7 +3153,7 @@
      "page": 26,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     }
    ],
@@ -3164,7 +3164,7 @@
     "page": 26,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "sources": [
@@ -3176,7 +3176,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3187,7 +3187,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3198,7 +3198,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3209,7 +3209,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "式が無い"
     },
     {
@@ -3220,7 +3220,7 @@
      "page": 3,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3254,7 +3254,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3265,7 +3265,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3276,7 +3276,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3287,7 +3287,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3298,7 +3298,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "式が無い"
      },
      {
@@ -3309,7 +3309,7 @@
       "page": 3,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3394,7 +3394,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3406,7 +3406,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3418,7 +3418,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3430,7 +3430,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3442,7 +3442,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "式が無い"
       },
       {
@@ -3454,7 +3454,7 @@
        "page": 3,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3484,7 +3484,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3496,7 +3496,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3508,7 +3508,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3520,7 +3520,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3532,7 +3532,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3544,7 +3544,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3556,7 +3556,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3568,7 +3568,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -3586,7 +3586,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -3598,7 +3598,7 @@
        "page": 26,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -3622,7 +3622,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "carried": {
@@ -3632,7 +3632,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "expense": {
@@ -3642,7 +3642,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "next": {
@@ -3652,7 +3652,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "uses": [
@@ -3664,7 +3664,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3675,7 +3675,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3686,7 +3686,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3697,7 +3697,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3708,7 +3708,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3719,7 +3719,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3730,7 +3730,7 @@
      "page": 15,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     }
    ],
@@ -3741,7 +3741,7 @@
     "page": 15,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "sources": [
@@ -3753,7 +3753,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3764,7 +3764,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3775,7 +3775,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3786,7 +3786,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "式が無い"
     },
     {
@@ -3797,7 +3797,7 @@
      "page": 3,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -3829,7 +3829,7 @@
     "page": 2,
     "more": [],
     "method": "引き算",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "確かめていない（引き算）",
     "from": [
      {
@@ -3840,7 +3840,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3851,7 +3851,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3862,7 +3862,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3873,7 +3873,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3884,7 +3884,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "式が無い"
      },
      {
@@ -3895,7 +3895,7 @@
       "page": 3,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -3998,7 +3998,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4010,7 +4010,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4022,7 +4022,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4034,7 +4034,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4046,7 +4046,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "式が無い"
       },
       {
@@ -4058,7 +4058,7 @@
        "page": 3,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4097,7 +4097,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4109,7 +4109,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4121,7 +4121,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4133,7 +4133,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4145,7 +4145,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4157,7 +4157,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4169,7 +4169,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4181,7 +4181,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -4199,7 +4199,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4211,7 +4211,7 @@
        "page": 15,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -4241,7 +4241,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -4260,7 +4260,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "carried": {
@@ -4270,7 +4270,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "expense": {
@@ -4280,7 +4280,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "next": {
@@ -4290,7 +4290,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "uses": [
@@ -4302,7 +4302,7 @@
      "page": 43,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4313,7 +4313,7 @@
      "page": 43,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4324,7 +4324,7 @@
      "page": 43,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4335,7 +4335,7 @@
      "page": 43,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4346,7 +4346,7 @@
      "page": 43,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4357,7 +4357,7 @@
      "page": 43,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4368,7 +4368,7 @@
      "page": 43,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     }
    ],
@@ -4379,7 +4379,7 @@
     "page": 43,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "sources": [
@@ -4391,7 +4391,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4402,7 +4402,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4413,7 +4413,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4424,7 +4424,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "式が無い"
     },
     {
@@ -4435,7 +4435,7 @@
      "page": 3,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4474,7 +4474,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -4485,7 +4485,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -4496,7 +4496,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -4507,7 +4507,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -4518,7 +4518,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "式が無い"
      },
      {
@@ -4529,7 +4529,7 @@
       "page": 3,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -4624,7 +4624,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4636,7 +4636,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4648,7 +4648,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4660,7 +4660,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4672,7 +4672,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "式が無い"
       },
       {
@@ -4684,7 +4684,7 @@
        "page": 3,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4719,7 +4719,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4731,7 +4731,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4743,7 +4743,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4755,7 +4755,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4767,7 +4767,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4779,7 +4779,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4791,7 +4791,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4803,7 +4803,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -4821,7 +4821,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -4833,7 +4833,7 @@
        "page": 43,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -4863,7 +4863,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -4882,7 +4882,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "carried": {
@@ -4892,7 +4892,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "expense": {
@@ -4902,7 +4902,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "next": {
@@ -4912,7 +4912,7 @@
     "page": 2,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "uses": [
@@ -4924,7 +4924,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4935,7 +4935,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4946,7 +4946,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4957,7 +4957,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4968,7 +4968,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4979,7 +4979,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -4990,7 +4990,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     }
    ],
@@ -5001,7 +5001,7 @@
     "page": 1,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "sources": [
@@ -5013,7 +5013,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -5024,7 +5024,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -5035,7 +5035,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -5046,7 +5046,7 @@
      "page": 2,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "式が無い"
     },
     {
@@ -5057,7 +5057,7 @@
      "page": 3,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -5091,7 +5091,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -5102,7 +5102,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -5113,7 +5113,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -5124,7 +5124,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -5135,7 +5135,7 @@
       "page": 2,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "式が無い"
      },
      {
@@ -5146,7 +5146,7 @@
       "page": 3,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -5210,7 +5210,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5222,7 +5222,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5234,7 +5234,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5246,7 +5246,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5258,7 +5258,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "式が無い"
       },
       {
@@ -5270,7 +5270,7 @@
        "page": 3,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5300,7 +5300,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5312,7 +5312,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5324,7 +5324,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5336,7 +5336,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5348,7 +5348,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5360,7 +5360,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5372,7 +5372,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5384,7 +5384,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -5402,7 +5402,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -5414,7 +5414,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -5444,7 +5444,7 @@
        "page": 2,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -9129,7 +9129,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -9140,7 +9140,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -9151,7 +9151,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -9162,7 +9162,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -9173,7 +9173,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -9184,7 +9184,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -9195,7 +9195,7 @@
      "page": 1,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     }
    ],
@@ -9206,7 +9206,7 @@
     "page": 1,
     "more": [],
     "method": "会話で2回",
-    "status": "未確認",
+    "status": "確認済み",
     "checked": "合う"
    },
    "sources": [
@@ -9262,7 +9262,7 @@
      "page": 3,
      "more": [],
      "method": "会話で2回",
-     "status": "未確認",
+     "status": "確認済み",
      "checked": "合う"
     },
     {
@@ -9356,7 +9356,7 @@
       "page": 3,
       "more": [],
       "method": "会話で2回",
-      "status": "未確認",
+      "status": "確認済み",
       "checked": "合う"
      },
      {
@@ -9511,7 +9511,7 @@
        "page": 3,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -9558,7 +9558,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -9570,7 +9570,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -9582,7 +9582,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -9594,7 +9594,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -9606,7 +9606,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -9618,7 +9618,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       },
       {
@@ -9630,7 +9630,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
@@ -9660,7 +9660,7 @@
        "page": 1,
        "more": [],
        "method": "会話で2回",
-       "status": "未確認",
+       "status": "確認済み",
        "checked": "合う"
       }
      ]
